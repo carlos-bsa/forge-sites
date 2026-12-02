@@ -1,0 +1,129 @@
+package daemon
+
+import (
+	"fmt"
+	"path/filepath"
+	"siteman/internal/api"
+	"sort"
+
+	"siteman/internal/config"
+	"siteman/internal/mariadb"
+	"siteman/internal/php"
+	"siteman/internal/project"
+	"siteman/internal/versions"
+	"siteman/internal/web"
+)
+
+// SiteView is a site as the CLI and the app show it.
+type SiteView = api.SiteView
+
+// Resolve merges the sites found in the scan folders with the ones recorded
+// in config.json. A recorded site with the same name (or path) as a scanned
+// folder overrides it.
+func Resolve(cfg config.Config, scanned []project.Info, installedPHP []string) []SiteView {
+	byName := map[string]config.Site{}
+	byPath := map[string]config.Site{}
+	for _, s := range cfg.Sites {
+		byName[s.Name] = s
+		byPath[filepath.Clean(s.Path)] = s
+	}
+
+	views := map[string]SiteView{}
+	add := func(site config.Site, info project.Info, linked bool) {
+		v := SiteView{
+			Name: site.Name, Path: info.Path, Kind: info.Kind, Host: info.Host,
+			Domains: append([]string{site.Name + "." + cfg.TLD}, site.Domains...),
+			PHP:     versions.PHP(cfg, site, info),
+			Node:    versions.Node(cfg, site, info),
+			MariaDB: versions.MariaDB(cfg, info),
+			DB:      site.DB, Secure: site.Secure, Linked: linked,
+		}
+		if v.DB == "" {
+			v.DB = mariadb.DefaultDBName(site.Name)
+		}
+		scheme := "http://"
+		if v.Secure {
+			scheme = "https://"
+		}
+		v.URL = scheme + v.Domains[0]
+		if !contains(installedPHP, v.PHP.Version) {
+			v.Problems = append(v.Problems, "PHP "+v.PHP.Version+" is not installed (siteman php install "+v.PHP.Version+")")
+		}
+		if v.MariaDB.Version != cfg.MariaDB {
+			v.Problems = append(v.Problems, fmt.Sprintf("%s asks for MariaDB %s; SiteMan runs %s for every site",
+				v.MariaDB.Source, v.MariaDB.Version, cfg.MariaDB))
+		}
+		views[v.Name] = v
+	}
+
+	for _, info := range scanned {
+		if s, ok := byPath[filepath.Clean(info.Path)]; ok {
+			add(s, info, true)
+			continue
+		}
+		name := config.Slug(filepath.Base(info.Path))
+		if !config.ValidLabel(name) {
+			continue
+		}
+		if _, taken := byName[name]; taken {
+			continue // a recorded site uses this name for another folder
+		}
+		add(config.Site{Name: name, Path: info.Path}, info, false)
+	}
+	for _, s := range cfg.Sites {
+		if _, done := views[s.Name]; !done {
+			add(s, project.Inspect(s.Path), true)
+		}
+	}
+
+	out := make([]SiteView, 0, len(views))
+	for _, v := range views {
+		out = append(out, v)
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
+	return out
+}
+
+// WebSites turns site views into web server sites. Sites whose PHP version is
+// missing are still served, as static files, so the page says something.
+func WebSites(root string, views []SiteView, installedPHP []string) []web.Site {
+	var out []web.Site
+	for _, v := range views {
+		info := project.Inspect(v.Path)
+		s := web.Site{
+			Name: v.Name, Domains: v.Domains, Secure: v.Secure,
+			Root:      filepath.Join(v.Path, info.Docroot),
+			WordPress: v.Kind == project.WordPress,
+		}
+		if v.Kind != project.Node && contains(installedPHP, v.PHP.Version) {
+			s.Socket = php.Socket(root, v.PHP.Version)
+		}
+		out = append(out, s)
+	}
+	return out
+}
+
+// PHPVersionsInUse lists the PHP versions the sites need that are installed.
+func PHPVersionsInUse(views []SiteView, installedPHP []string) []string {
+	set := map[string]bool{}
+	for _, v := range views {
+		if v.Kind != project.Node && contains(installedPHP, v.PHP.Version) {
+			set[v.PHP.Version] = true
+		}
+	}
+	out := make([]string, 0, len(set))
+	for v := range set {
+		out = append(out, v)
+	}
+	sort.Strings(out)
+	return out
+}
+
+func contains(list []string, s string) bool {
+	for _, x := range list {
+		if x == s {
+			return true
+		}
+	}
+	return false
+}

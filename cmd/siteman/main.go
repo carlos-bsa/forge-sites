@@ -1,0 +1,293 @@
+// Command siteman is SiteMan's CLI. `siteman daemon` runs the daemon itself;
+// every other command talks to it over the local API.
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"flag"
+	"fmt"
+	"log"
+	"net/http"
+	"os"
+	"os/signal"
+	"path/filepath"
+	"strings"
+	"syscall"
+	"text/tabwriter"
+	"time"
+
+	"siteman/internal/api"
+	"siteman/internal/client"
+	"siteman/internal/daemon"
+	"siteman/internal/doctor"
+	"siteman/internal/mariadb"
+	"siteman/internal/paths"
+	"siteman/internal/php"
+	"siteman/internal/setup"
+)
+
+const usage = `SiteMan: local WordPress and PHP sites in WSL, without Lando.
+
+Usage:
+  siteman sites                         list every site
+  siteman add [path] [--name n] [--php 8.3] [--secure]
+                                        serve a folder as <name>.test
+  siteman remove <name>                 stop serving a site you added
+  siteman php list                      PHP versions installed from the ondrej PPA
+  siteman php use <version> [site]      pin a site to a PHP version ("project" to follow its files)
+  siteman php install <version>         install a PHP version with apt (asks for sudo)
+  siteman db list                       MariaDB versions SiteMan can run
+  siteman db install <version>          download a MariaDB release from mariadb.org (no sudo)
+  siteman db use <version>              run that MariaDB version for every site
+  siteman secure <site> / unsecure <site>
+  siteman status                        daemon, processes and last error
+  siteman doctor                        check ports, PHP, DNS and the daemon
+  siteman setup                         install the systemd unit and DNS drop-in (asks for sudo)
+  siteman start | stop | restart        control the daemon's systemd unit
+  siteman daemon                        run the daemon in this terminal
+`
+
+func main() {
+	log.SetFlags(0)
+	if err := run(os.Args[1:]); err != nil {
+		fmt.Fprintln(os.Stderr, "siteman:", err)
+		os.Exit(1)
+	}
+}
+
+func run(args []string) error {
+	if len(args) == 0 || args[0] == "help" || args[0] == "-h" || args[0] == "--help" {
+		fmt.Print(usage)
+		return nil
+	}
+	root := paths.Root()
+	switch args[0] {
+	case "daemon":
+		return runDaemon(root)
+	case "sites":
+		return sites(root)
+	case "add":
+		return add(root, args[1:])
+	case "remove":
+		if len(args) != 2 {
+			return errors.New("usage: siteman remove <name>")
+		}
+		return call(root, "DELETE", "/v1/sites/"+args[1], nil, "removed "+args[1])
+	case "php":
+		return phpCmd(root, args[1:])
+	case "db":
+		return dbCmd(root, args[1:])
+	case "secure", "unsecure":
+		if len(args) != 2 {
+			return fmt.Errorf("usage: siteman %s <site>", args[0])
+		}
+		return call(root, "POST", "/v1/sites/"+args[1]+"/secure",
+			map[string]bool{"secure": args[0] == "secure"}, args[0]+"d "+args[1])
+	case "status":
+		return status(root)
+	case "doctor":
+		return doctor.Run(os.Stdout, root)
+	case "setup":
+		return setup.Run(root)
+	case "start", "stop", "restart":
+		return setup.Systemctl(args[0])
+	default:
+		return fmt.Errorf("unknown command %q\n\n%s", args[0], usage)
+	}
+}
+
+func runDaemon(root string) error {
+	logger := log.New(os.Stderr, "sitemand: ", log.LstdFlags)
+	d, err := daemon.New(root, logger)
+	if err != nil {
+		return err
+	}
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	logger.Printf("data in %s", root)
+	return d.Run(ctx, 10*time.Second)
+}
+
+func sites(root string) error {
+	c, err := client.Local(root)
+	if err != nil {
+		return err
+	}
+	var views []api.SiteView
+	if err := c.Do("GET", "/v1/sites", nil, &views); err != nil {
+		return err
+	}
+	if len(views) == 0 {
+		fmt.Println("No sites yet. Put a project in a scan folder, or run `siteman add <folder>`.")
+		return nil
+	}
+	tw := tabwriter.NewWriter(os.Stdout, 0, 2, 2, ' ', 0)
+	fmt.Fprintln(tw, "SITE\tURL\tKIND\tPHP\tDB\tHOST\tPATH")
+	for _, v := range views {
+		phpCol := v.PHP.Version + " (" + v.PHP.Source + ")"
+		fmt.Fprintf(tw, "%s\t%s\t%s\t%s\t%s\t%s\t%s\n", v.Name, v.URL, v.Kind, phpCol, v.DB, dash(string(v.Host)), v.Path)
+	}
+	tw.Flush()
+	for _, v := range views {
+		for _, p := range v.Problems {
+			fmt.Printf("! %s: %s\n", v.Name, p)
+		}
+	}
+	return nil
+}
+
+func add(root string, args []string) error {
+	fs := flag.NewFlagSet("add", flag.ContinueOnError)
+	name := fs.String("name", "", "site name (default: the folder name)")
+	phpV := fs.String("php", "", "PHP version for this site (default: from the project, or the default)")
+	secure := fs.Bool("secure", false, "serve over HTTPS")
+	path := "."
+	// Allow the path before or after the flags.
+	if len(args) > 0 && !strings.HasPrefix(args[0], "-") {
+		path, args = args[0], args[1:]
+	}
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if fs.NArg() > 0 {
+		path = fs.Arg(0)
+	}
+	abs, err := filepath.Abs(path)
+	if err != nil {
+		return err
+	}
+	req := api.AddRequest{Path: abs, Name: *name, PHP: *phpV, Secure: *secure}
+	return call(root, "POST", "/v1/sites", req, "added "+abs)
+}
+
+func phpCmd(root string, args []string) error {
+	if len(args) == 0 {
+		return errors.New("usage: siteman php list | use <version> [site] | install <version>")
+	}
+	switch args[0] {
+	case "list":
+		inst := php.Installed()
+		if len(inst) == 0 {
+			fmt.Println("No PHP-FPM versions installed. Try `siteman php install 8.3`.")
+			return nil
+		}
+		for _, v := range inst {
+			fmt.Printf("%s\t%s\n", v, php.FPM(v))
+		}
+		return nil
+	case "install":
+		if len(args) != 2 || !php.ValidVersion(args[1]) {
+			return errors.New("usage: siteman php install <version>, e.g. 8.3")
+		}
+		return setup.InstallPHP(args[1])
+	case "use":
+		if len(args) < 2 {
+			return errors.New("usage: siteman php use <version|project> [site]")
+		}
+		version := args[1]
+		if version == "project" || version == "default" {
+			version = ""
+		} else if !php.ValidVersion(version) {
+			return fmt.Errorf("invalid PHP version %q", version)
+		}
+		site := ""
+		if len(args) > 2 {
+			site = args[2]
+		} else {
+			wd, _ := os.Getwd()
+			site = siteFor(root, wd)
+			if site == "" {
+				return errors.New("not inside a site's folder: name the site, e.g. `siteman php use 8.2 acme`")
+			}
+		}
+		return call(root, "POST", "/v1/sites/"+site+"/php", map[string]string{"version": version},
+			fmt.Sprintf("%s now uses PHP %s", site, dash(version)))
+	default:
+		return fmt.Errorf("unknown php command %q", args[0])
+	}
+}
+
+// siteFor finds the site whose folder contains dir.
+func siteFor(root, dir string) string {
+	c, err := client.Local(root)
+	if err != nil {
+		return ""
+	}
+	var views []api.SiteView
+	if c.Do("GET", "/v1/sites", nil, &views) != nil {
+		return ""
+	}
+	best := ""
+	bestLen := 0
+	for _, v := range views {
+		if (dir == v.Path || strings.HasPrefix(dir, v.Path+string(filepath.Separator))) && len(v.Path) > bestLen {
+			best, bestLen = v.Name, len(v.Path)
+		}
+	}
+	return best
+}
+
+func status(root string) error {
+	c, err := client.Local(root)
+	if err != nil {
+		return err
+	}
+	var st api.Status
+	if err := c.Do("GET", "/v1/status", nil, &st); err != nil {
+		return err
+	}
+	out, _ := json.MarshalIndent(st, "", "  ")
+	fmt.Println(string(out))
+	return nil
+}
+
+func call(root, method, path string, body any, done string) error {
+	c, err := client.Local(root)
+	if err != nil {
+		return err
+	}
+	if err := c.Do(method, path, body, nil); err != nil {
+		return err
+	}
+	fmt.Println(done)
+	return nil
+}
+
+func dash(s string) string {
+	if s == "" {
+		return "-"
+	}
+	return s
+}
+
+func dbCmd(root string, args []string) error {
+	if len(args) == 0 {
+		return errors.New("usage: siteman db list | install <version> | use <version>")
+	}
+	switch args[0] {
+	case "list":
+		seen := map[string]bool{}
+		for _, v := range mariadb.Installed(root) {
+			seen[v] = true
+			fmt.Printf("%s\tdownloaded\t%s\n", v, paths.MariaDB(root, v))
+		}
+		if r, err := mariadb.FindSystem(); err == nil && !seen[r.Version] {
+			fmt.Printf("%s\tsystem (apt)\t%s\n", r.Version, r.Server)
+		}
+		return nil
+	case "install":
+		if len(args) != 2 || !php.ValidVersion(args[1]) {
+			return errors.New("usage: siteman db install <version>, e.g. 10.6")
+		}
+		return mariadb.Install(&http.Client{Timeout: 30 * time.Minute}, root, args[1], os.Stdout)
+	case "use":
+		if len(args) != 2 || !php.ValidVersion(args[1]) {
+			return errors.New("usage: siteman db use <version>, e.g. 10.6")
+		}
+		return call(root, "POST", "/v1/mariadb", map[string]string{"version": args[1]},
+			"SiteMan now runs MariaDB "+args[1]+" (each version keeps its own data)")
+	}
+	return fmt.Errorf("unknown db command %q", args[0])
+}

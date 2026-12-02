@@ -1,0 +1,244 @@
+package daemon
+
+import (
+	"context"
+	"crypto/subtle"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net"
+	"net/http"
+	"os"
+	"path/filepath"
+	"siteman/internal/api"
+	"strings"
+	"time"
+
+	"siteman/internal/config"
+	"siteman/internal/mariadb"
+	"siteman/internal/paths"
+	"siteman/internal/php"
+)
+
+// The API listens on 127.0.0.1 only. WSL forwards localhost to Windows, so the
+// Windows app reaches it too. Every request needs the token from api-token.
+
+func (d *Daemon) serveAPI(addr, token string) (func(), error) {
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /v1/status", func(w http.ResponseWriter, r *http.Request) { reply(w, d.Status(), nil) })
+	mux.HandleFunc("GET /v1/sites", func(w http.ResponseWriter, r *http.Request) { reply(w, d.Views(), nil) })
+	mux.HandleFunc("POST /v1/sync", func(w http.ResponseWriter, r *http.Request) { reply(w, d.Status(), d.Sync()) })
+	mux.HandleFunc("POST /v1/sites", d.handleAdd)
+	mux.HandleFunc("DELETE /v1/sites/{name}", d.handleRemove)
+	mux.HandleFunc("POST /v1/sites/{name}/php", d.handlePHP)
+	mux.HandleFunc("POST /v1/sites/{name}/secure", d.handleSecure)
+	mux.HandleFunc("POST /v1/mariadb", d.handleMariaDB)
+	mux.HandleFunc("GET /v1/ca", d.handleCA)
+
+	ln, err := net.Listen("tcp", addr)
+	if err != nil {
+		return nil, fmt.Errorf("API on %s: %w", addr, err)
+	}
+	srv := &http.Server{Handler: auth(token, mux), ReadHeaderTimeout: 10 * time.Second}
+	go func() { _ = srv.Serve(ln) }()
+	return func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		_ = srv.Shutdown(ctx)
+	}, nil
+}
+
+func auth(token string, next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		got := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
+		if subtle.ConstantTimeCompare([]byte(got), []byte(token)) != 1 {
+			http.Error(w, `{"error":"unauthorized"}`, http.StatusUnauthorized)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+// AddRequest is the body of POST /v1/sites.
+type AddRequest = api.AddRequest
+
+func (d *Daemon) handleAdd(w http.ResponseWriter, r *http.Request) {
+	var req AddRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		reply(w, nil, badRequest(err))
+		return
+	}
+	reply(w, nil, d.Add(req))
+}
+
+// Add records a site and syncs.
+func (d *Daemon) Add(req AddRequest) error {
+	if !filepath.IsAbs(req.Path) {
+		return badRequest(fmt.Errorf("path must be absolute: %s", req.Path))
+	}
+	if st, err := os.Stat(req.Path); err != nil || !st.IsDir() {
+		return badRequest(fmt.Errorf("%s is not a folder", req.Path))
+	}
+	name := req.Name
+	if name == "" {
+		name = config.Slug(filepath.Base(req.Path))
+	}
+	if req.PHP != "" && !php.ValidVersion(req.PHP) {
+		return badRequest(fmt.Errorf("invalid PHP version %q", req.PHP))
+	}
+	err := d.Store.Update(func(c *config.Config) error {
+		for _, s := range c.Sites {
+			if s.Name == name {
+				return badRequest(fmt.Errorf("a site called %s already exists", name))
+			}
+		}
+		c.Sites = append(c.Sites, config.Site{Name: name, Path: filepath.Clean(req.Path),
+			PHP: req.PHP, Secure: req.Secure, Domains: req.Extra})
+		return nil
+	})
+	if err != nil {
+		return err
+	}
+	return d.Sync()
+}
+
+func (d *Daemon) handleRemove(w http.ResponseWriter, r *http.Request) {
+	name := r.PathValue("name")
+	err := d.Store.Update(func(c *config.Config) error {
+		for i, s := range c.Sites {
+			if s.Name == name {
+				c.Sites = append(c.Sites[:i], c.Sites[i+1:]...)
+				return nil
+			}
+		}
+		return notFound(fmt.Errorf("no recorded site called %s (sites found in a scan folder go away when their folder does)", name))
+	})
+	if err == nil {
+		err = d.Sync()
+	}
+	reply(w, nil, err)
+}
+
+func (d *Daemon) handlePHP(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		Version string `json:"version"` // "" = follow the project again
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		reply(w, nil, badRequest(err))
+		return
+	}
+	if req.Version != "" && !php.ValidVersion(req.Version) {
+		reply(w, nil, badRequest(fmt.Errorf("invalid PHP version %q", req.Version)))
+		return
+	}
+	reply(w, nil, d.updateSite(r.PathValue("name"), func(s *config.Site) { s.PHP = req.Version }))
+}
+
+func (d *Daemon) handleSecure(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		Secure bool `json:"secure"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		reply(w, nil, badRequest(err))
+		return
+	}
+	reply(w, nil, d.updateSite(r.PathValue("name"), func(s *config.Site) { s.Secure = req.Secure }))
+}
+
+// handleCA serves the local CA's root certificate (PEM) so the Windows
+// helper can trust it. It exists once Caddy has issued a first certificate.
+func (d *Daemon) handleCA(w http.ResponseWriter, r *http.Request) {
+	data, err := os.ReadFile(CARoot(d.Root))
+	if err != nil {
+		reply(w, nil, notFound(errors.New("no local CA yet; it is created with the first secure site")))
+		return
+	}
+	w.Header().Set("Content-Type", "application/x-pem-file")
+	w.Write(data)
+}
+
+// CARoot is the root certificate of Caddy's local CA.
+func CARoot(root string) string {
+	return filepath.Join(paths.Caddy(root), "pki", "authorities", "local", "root.crt")
+}
+
+func (d *Daemon) handleMariaDB(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		Version string `json:"version"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		reply(w, nil, badRequest(err))
+		return
+	}
+	if !php.ValidVersion(req.Version) {
+		reply(w, nil, badRequest(fmt.Errorf("invalid MariaDB version %q", req.Version)))
+		return
+	}
+	if _, err := mariadb.Find(d.Root, req.Version); err != nil {
+		reply(w, nil, badRequest(err))
+		return
+	}
+	err := d.Store.Update(func(c *config.Config) error { c.MariaDB = req.Version; return nil })
+	if err == nil {
+		err = d.Sync()
+	}
+	reply(w, nil, err)
+}
+
+// updateSite changes a site, recording a scanned site in config.json first.
+func (d *Daemon) updateSite(name string, fn func(*config.Site)) error {
+	var view *SiteView
+	for _, v := range d.Views() {
+		if v.Name == name {
+			v := v
+			view = &v
+		}
+	}
+	if view == nil {
+		return notFound(fmt.Errorf("no site called %s", name))
+	}
+	err := d.Store.Update(func(c *config.Config) error {
+		for i := range c.Sites {
+			if c.Sites[i].Name == name {
+				fn(&c.Sites[i])
+				return nil
+			}
+		}
+		s := config.Site{Name: name, Path: view.Path}
+		fn(&s)
+		c.Sites = append(c.Sites, s)
+		return nil
+	})
+	if err != nil {
+		return err
+	}
+	return d.Sync()
+}
+
+type httpError struct {
+	code int
+	err  error
+}
+
+func (e httpError) Error() string { return e.err.Error() }
+
+func badRequest(err error) error { return httpError{http.StatusBadRequest, err} }
+func notFound(err error) error   { return httpError{http.StatusNotFound, err} }
+
+func reply(w http.ResponseWriter, body any, err error) {
+	w.Header().Set("Content-Type", "application/json")
+	if err != nil {
+		code := http.StatusInternalServerError
+		var he httpError
+		if errors.As(err, &he) {
+			code = he.code
+		}
+		w.WriteHeader(code)
+		_ = json.NewEncoder(w).Encode(map[string]string{"error": err.Error()})
+		return
+	}
+	if body == nil {
+		body = map[string]bool{"ok": true}
+	}
+	_ = json.NewEncoder(w).Encode(body)
+}

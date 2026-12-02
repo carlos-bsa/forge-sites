@@ -1,0 +1,116 @@
+// Package web builds and runs the embedded Caddy server.
+//
+// The config is written as a Caddyfile (readable, and easy to show in the
+// app), adapted to JSON in-process and loaded with caddy.Load. Nothing is
+// written to /etc.
+package web
+
+import (
+	"fmt"
+	"path/filepath"
+	"sort"
+	"strings"
+)
+
+// Site is what the web server needs to know about one site.
+type Site struct {
+	Name      string   // "acme"
+	Domains   []string // full names, the first is the main one: acme.test, extra.test
+	Root      string   // absolute document root
+	Socket    string   // PHP-FPM socket; "" serves static files only
+	Secure    bool
+	WordPress bool
+}
+
+// Options for the whole server.
+type Options struct {
+	HTTPPort, HTTPSPort int
+	Storage             string // Caddy's data folder (local CA, certificates)
+	LogDir              string
+	MailUI              int    // Mailpit's web UI port, 0 = no mailpit route
+	TLD                 string // "test"
+}
+
+// Caddyfile renders the config for sites. Output is deterministic.
+func Caddyfile(opts Options, sites []Site) string {
+	var b strings.Builder
+	fmt.Fprintf(&b, `# Managed by SiteMan. Regenerated whenever a site changes.
+{
+	admin off
+	http_port %d
+	https_port %d
+	local_certs
+	skip_install_trust
+	storage file_system %s
+	persist_config off
+}
+`, opts.HTTPPort, opts.HTTPSPort, quote(opts.Storage))
+
+	sorted := append([]Site(nil), sites...)
+	sort.Slice(sorted, func(i, j int) bool { return sorted[i].Name < sorted[j].Name })
+	for _, s := range sorted {
+		b.WriteString("\n")
+		writeSite(&b, opts, s)
+	}
+
+	if opts.MailUI > 0 {
+		fmt.Fprintf(&b, "\nmailpit.%s {\n\treverse_proxy 127.0.0.1:%d\n}\n", opts.TLD, opts.MailUI)
+	}
+
+	// Anything else on .test gets a clear page instead of a connection error.
+	fmt.Fprintf(&b, "\nhttp://*.%s {\n\trespond \"No SiteMan site answers {host}. Add it in SiteMan.\" 404\n}\n", opts.TLD)
+	return b.String()
+}
+
+func writeSite(b *strings.Builder, opts Options, s Site) {
+	scheme := "http://"
+	if s.Secure {
+		scheme = "https://"
+	}
+	var addrs []string
+	for _, d := range s.Domains {
+		addrs = append(addrs, scheme+d)
+		if d == s.Domains[0] {
+			addrs = append(addrs, scheme+"*."+d) // subdomains of the main domain
+		}
+	}
+	fmt.Fprintf(b, "# site: %s\n%s {\n", s.Name, strings.Join(addrs, ", "))
+	if s.Secure {
+		b.WriteString("\ttls internal\n")
+	}
+	fmt.Fprintf(b, "\troot * %s\n", quote(s.Root))
+	b.WriteString("\tencode zstd gzip\n")
+	if opts.LogDir != "" {
+		fmt.Fprintf(b, "\tlog {\n\t\toutput file %s\n\t}\n", quote(filepath.Join(opts.LogDir, "site-"+s.Name+".log")))
+	}
+	// Never serve secrets or VCS data.
+	b.WriteString("\t@hidden path /.git/* /.env /.env.* /*.sql /*.sql.gz\n\trespond @hidden 404\n")
+	if s.WordPress {
+		b.WriteString("\t@wpconfig path /wp-config.php /wp-config-local.php\n\trespond @wpconfig 404\n")
+		b.WriteString("\t@uploadsphp path_regexp ^/wp-content/uploads/.*\\.php$\n\trespond @uploadsphp 403\n")
+	}
+	if s.Socket != "" {
+		fmt.Fprintf(b, "\tphp_fastcgi unix/%s\n", s.Socket)
+	}
+	b.WriteString("\tfile_server\n}\n")
+	if s.Secure {
+		// Plain HTTP would otherwise hit the *.tld catch-all; send it to HTTPS.
+		var plain []string
+		for _, a := range addrs {
+			plain = append(plain, "http://"+strings.TrimPrefix(a, "https://"))
+		}
+		target := "https://{host}{uri}"
+		if opts.HTTPSPort != 443 {
+			target = fmt.Sprintf("https://{host}:%d{uri}", opts.HTTPSPort)
+		}
+		fmt.Fprintf(b, "%s {\n\tredir %s 308\n}\n", strings.Join(plain, ", "), target)
+	}
+}
+
+// quote wraps a value in double quotes when it has spaces or quotes.
+func quote(s string) string {
+	if strings.ContainsAny(s, " \t\"{}") {
+		return `"` + strings.ReplaceAll(s, `"`, `\"`) + `"`
+	}
+	return s
+}

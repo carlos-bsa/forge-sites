@@ -1,0 +1,96 @@
+package main
+
+import (
+	"encoding/json"
+	"fmt"
+	"os/exec"
+	"runtime"
+	"strings"
+)
+
+// The app runs on Windows and everything else runs in the default WSL
+// distro. These helpers reach into it with wsl.exe. On Linux (for
+// development) the same commands run directly.
+
+// dataDirScript prints SiteMan's data directory the way paths.Root finds it.
+const dataDirScript = `printf %s "${SITEMAN_HOME:-${XDG_DATA_HOME:-$HOME/.local/share}/siteman}"`
+
+// wsl runs a shell script in the default distro and returns its stdout.
+func wsl(script string) (string, error) {
+	var cmd *exec.Cmd
+	if runtime.GOOS == "windows" {
+		cmd = exec.Command("wsl.exe", "-e", "sh", "-lc", script)
+	} else {
+		cmd = exec.Command("sh", "-lc", script)
+	}
+	hideWindow(cmd)
+	out, err := cmd.Output()
+	if ee, ok := err.(*exec.ExitError); ok {
+		return "", fmt.Errorf("%v: %s", err, strings.TrimSpace(string(ee.Stderr)))
+	}
+	return string(out), err
+}
+
+// connection reads the API port and token from WSL.
+func connection() (base, token string, err error) {
+	dir, err := wsl(dataDirScript)
+	if err != nil {
+		return "", "", fmt.Errorf("can't reach WSL: %w", err)
+	}
+	dir = strings.TrimSpace(dir)
+	tok, err := wsl("cat " + shq(dir+"/api-token"))
+	if err != nil || strings.TrimSpace(tok) == "" {
+		return "", "", fmt.Errorf("SiteMan isn't set up in WSL yet: run `siteman setup` there")
+	}
+	port := 53581
+	if cfg, err := wsl("cat " + shq(dir+"/config.json")); err == nil {
+		var c struct {
+			Ports struct {
+				API int `json:"api"`
+			} `json:"ports"`
+		}
+		if json.Unmarshal([]byte(cfg), &c) == nil && c.Ports.API > 0 {
+			port = c.Ports.API
+		}
+	}
+	return fmt.Sprintf("http://127.0.0.1:%d", port), strings.TrimSpace(tok), nil
+}
+
+// distro is the default WSL distro's name, for \\wsl.localhost paths.
+func distro() string {
+	out, err := wsl(`printf %s "$WSL_DISTRO_NAME"`)
+	if err != nil {
+		return ""
+	}
+	return strings.TrimSpace(out)
+}
+
+// toLinuxPath turns a Windows path (\\wsl.localhost\Ubuntu\var\www\x or
+// C:\x) into the path WSL sees.
+func toLinuxPath(p string) (string, error) {
+	if strings.HasPrefix(p, "/") {
+		return p, nil
+	}
+	out, err := wsl("wslpath -u " + shq(p))
+	return strings.TrimSpace(out), err
+}
+
+// toWindowsPath is the reverse, for opening a site's folder in Explorer.
+func toWindowsPath(p string) string {
+	if d := distro(); d != "" {
+		return `\\wsl.localhost\` + d + strings.ReplaceAll(p, "/", `\`)
+	}
+	return p
+}
+
+// sitemanCmd runs the siteman CLI in WSL (doctor, php install ...).
+func sitemanCmd(args ...string) (string, error) {
+	quoted := make([]string, len(args))
+	for i, a := range args {
+		quoted[i] = shq(a)
+	}
+	return wsl("siteman " + strings.Join(quoted, " ") + " 2>&1")
+}
+
+// shq quotes s for sh.
+func shq(s string) string { return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'" }
