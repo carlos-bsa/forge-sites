@@ -90,7 +90,15 @@ func run(args []string) error {
 	case "doctor":
 		return doctor.Run(os.Stdout, root)
 	case "setup":
-		return setup.Run(root)
+		switch {
+		case len(args) == 3 && args[1] == "--for":
+			return setup.RunFor(args[2])
+		case len(args) == 2 && args[1] == "--enable-systemd":
+			return setup.EnableSystemd()
+		case len(args) == 1:
+			return setup.Run(root)
+		}
+		return errors.New("usage: siteman setup | setup --for <user> (as root) | setup --enable-systemd (as root)")
 	case "start", "stop", "restart":
 		return setup.Systemctl(args[0])
 	default:

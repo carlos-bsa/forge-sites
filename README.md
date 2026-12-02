@@ -21,24 +21,20 @@ Local WordPress and PHP sites in WSL, without Lando. A sibling of LandoMan.
 
 ## Set up (once per computer)
 
-In WSL (Ubuntu with systemd; add `[boot]` / `systemd=true` to `/etc/wsl.conf`
-first if `siteman doctor` says it is off):
+Unzip `SiteMan-windows.zip` anywhere on Windows and open `SiteMan.exe`. On first
+run it shows **Set up this computer**; press Start. It:
 
-```sh
-install -m 755 siteman ~/.local/bin/siteman
-siteman setup                 # systemd unit + polkit rule, asks for sudo
-siteman php install 8.3       # and any other versions your sites use
-siteman db install 10.6       # or keep the apt mariadb-server you have
-siteman doctor
-```
+1. checks WSL has Ubuntu,
+2. installs the bundled `siteman` into WSL (`/usr/local/bin`),
+3. turns on systemd in WSL if needed (restarts WSL once),
+4. runs SiteMan in WSL as a service for your user,
+5. installs PHP 8.3 (ondrej PPA) and MariaDB 10.6,
+6. sets up `.test` names in Windows (one admin prompt),
+7. trusts the local HTTPS certificate (Windows asks to confirm).
 
-On Windows, unzip `SiteMan-windows.zip` anywhere, open `SiteMan.exe`, press the
-gear and:
-
-1. **Set up .test names**: one admin prompt; installs the helper service.
-2. **Trust SiteMan's HTTPS certificate**: adds the local CA to your user's
-   certificate store (Windows asks to confirm). Firefox also needs
-   `security.enterprise_roots.enabled`.
+WSL root steps go through `wsl -u root`, so there is no sudo password. The
+same steps by hand, in WSL: `siteman setup`, `siteman php install 8.3`,
+`siteman db install 10.6`.
 
 ## Everyday commands
 

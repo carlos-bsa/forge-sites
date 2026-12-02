@@ -32,6 +32,8 @@ type ui struct {
 	filter *widget.Entry
 	sites  []api.SiteView
 	st     api.Status
+
+	offeredSetup bool
 }
 
 func main() {
@@ -66,7 +68,13 @@ func (u *ui) refresh() {
 	if u.client == nil {
 		base, token, err := connection()
 		if err != nil {
-			fyne.Do(func() { u.status.SetText(err.Error()) })
+			fyne.Do(func() {
+				u.status.SetText(err.Error() + " · open Setup (gear) to set up this computer")
+				if !u.offeredSetup {
+					u.offeredSetup = true
+					u.showFirstRun()
+				}
+			})
 			return
 		}
 		u.client = client.New(base, token)
@@ -259,7 +267,9 @@ func (u *ui) showSetup() {
 			}()
 		})
 	}
-	helper := run("Set up .test names (asks for admin once)", func() (string, error) {
+	full := widget.NewButton("Set up this computer (WSL, PHP, MariaDB, .test, HTTPS)", u.showFirstRun)
+	full.Importance = widget.HighImportance
+	helper := run("Set up .test names only (asks for admin once)", func() (string, error) {
 		return "Done: .test names now open your SiteMan sites.", installHelper()
 	})
 	ca := run("Trust SiteMan's HTTPS certificate", func() (string, error) {
@@ -273,7 +283,7 @@ func (u *ui) showSetup() {
 		return "Done: browsers trust https://*.test after a restart. Firefox: turn on security.enterprise_roots.enabled.", trustCA(pem)
 	})
 	doctor := run("Check everything (siteman doctor)", func() (string, error) { return sitemanCmd("doctor") })
-	content := container.NewBorder(container.NewVBox(helper, ca, doctor), nil, nil, nil, out)
+	content := container.NewBorder(container.NewVBox(full, helper, ca, doctor), nil, nil, nil, out)
 	d := dialog.NewCustom("Setup", "Close", content, u.win)
 	d.Resize(fyne.NewSize(720, 480))
 	d.Show()

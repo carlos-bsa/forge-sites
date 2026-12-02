@@ -8,5 +8,5 @@ go build -trimpath -ldflags "-s -w" -o dist/siteman ./cmd/siteman
 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-s -w" -o dist/siteman-helper.exe ./cmd/siteman-helper
 CGO_ENABLED=1 CC=x86_64-w64-mingw32-gcc GOOS=windows GOARCH=amd64 \
   go build -trimpath -ldflags "-H=windowsgui -s -w" -o dist/SiteMan.exe ./cmd/siteman-app
-(cd dist && rm -f SiteMan-windows.zip && zip -q SiteMan-windows.zip SiteMan.exe siteman-helper.exe)
-echo "dist/siteman (copy to ~/.local/bin in WSL), dist/SiteMan-windows.zip (unzip anywhere on Windows)"
+(cd dist && rm -f SiteMan-windows.zip && zip -q SiteMan-windows.zip SiteMan.exe siteman-helper.exe siteman)
+echo "dist/SiteMan-windows.zip: unzip on Windows and open SiteMan.exe (it installs dist/siteman into WSL)"

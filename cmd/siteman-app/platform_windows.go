@@ -74,3 +74,13 @@ func writeSitesFile(names []string) {
 	}
 	_ = os.WriteFile(path, []byte(body), 0o644)
 }
+
+// restartWSL stops every WSL distro so a wsl.conf change applies.
+func restartWSL() error {
+	cmd := exec.Command("wsl.exe", "--shutdown")
+	hideWindow(cmd)
+	if out, err := cmd.CombinedOutput(); err != nil {
+		return fmt.Errorf("wsl --shutdown: %v %s", err, strings.TrimSpace(string(out)))
+	}
+	return nil
+}

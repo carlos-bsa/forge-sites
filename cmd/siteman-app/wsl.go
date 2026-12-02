@@ -16,14 +16,33 @@ import (
 const dataDirScript = `printf %s "${SITEMAN_HOME:-${XDG_DATA_HOME:-$HOME/.local/share}/siteman}"`
 
 // wsl runs a shell script in the default distro and returns its stdout.
-func wsl(script string) (string, error) {
+func wsl(script string) (string, error) { return wslAs("", script) }
+
+// wslRun runs a script (as root when asRoot) and returns stdout and stderr
+// together, for setup steps whose output the app shows.
+func wslRun(asRoot bool, script string) (string, error) {
+	cmd := wslCmd(map[bool]string{true: "root"}[asRoot], script+" 2>&1")
+	out, err := cmd.Output()
+	return string(out), err
+}
+
+func wslCmd(user, script string) *exec.Cmd {
 	var cmd *exec.Cmd
 	if runtime.GOOS == "windows" {
-		cmd = exec.Command("wsl.exe", "-e", "sh", "-lc", script)
+		args := []string{}
+		if user != "" {
+			args = append(args, "-u", user) // root without a password prompt
+		}
+		cmd = exec.Command("wsl.exe", append(args, "-e", "sh", "-lc", script)...)
 	} else {
 		cmd = exec.Command("sh", "-lc", script)
 	}
 	hideWindow(cmd)
+	return cmd
+}
+
+func wslAs(user, script string) (string, error) {
+	cmd := wslCmd(user, script)
 	out, err := cmd.Output()
 	if ee, ok := err.(*exec.ExitError); ok {
 		return "", fmt.Errorf("%v: %s", err, strings.TrimSpace(string(ee.Stderr)))

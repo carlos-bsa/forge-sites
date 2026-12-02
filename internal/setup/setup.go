@@ -78,15 +78,35 @@ func SystemdRunning() bool {
 	return err == nil
 }
 
-// Run performs setup.
+// Run performs setup for the current user, asking for sudo for root steps.
 func Run(root string) error {
 	u, err := user.Current()
 	if err != nil {
 		return err
 	}
 	if u.Uid == "0" {
-		return errors.New("run `siteman setup` as your own user, not root; it asks for sudo when needed")
+		return errors.New("run `siteman setup` as your own user, not root; it asks for sudo when needed (or `siteman setup --for <user>` as root)")
 	}
+	return run(root, u)
+}
+
+// RunFor performs setup as root for another user. The Windows app uses it
+// through `wsl.exe -u root`, so no sudo password is needed.
+func RunFor(username string) error {
+	if os.Geteuid() != 0 {
+		return errors.New("--for needs root")
+	}
+	u, err := user.Lookup(username)
+	if err != nil {
+		return err
+	}
+	if u.Uid == "0" {
+		return errors.New("SiteMan runs as a normal user, not root")
+	}
+	return run(filepath.Join(u.HomeDir, ".local", "share", "siteman"), u)
+}
+
+func run(root string, u *user.User) error {
 	if !SystemdRunning() {
 		if IsWSL() {
 			return errors.New("systemd isn't running in this WSL distro. Add\n\n  [boot]\n  systemd=true\n\nto /etc/wsl.conf, run `wsl --shutdown` in Windows, reopen WSL and run `siteman setup` again")
@@ -107,11 +127,13 @@ func Run(root string) error {
 		return err
 	}
 	cfg := store.Get()
-	if err := store.Update(func(*config.Config) error { return nil }); err != nil { // write defaults
-		return err
+	if os.Geteuid() != 0 { // as root, leave the user's files to the daemon
+		if err := store.Update(func(*config.Config) error { return nil }); err != nil { // write defaults
+			return err
+		}
 	}
 
-	fmt.Println("SiteMan setup. These steps need sudo:")
+	fmt.Println("SiteMan setup. These steps need root:")
 	steps := []struct {
 		path, body string
 	}{
@@ -129,7 +151,7 @@ func Run(root string) error {
 		}
 	}
 	unit := "siteman@" + u.Username + ".service"
-	cmds := [][]string{{"systemctl", "daemon-reload"}, {"systemctl", "enable", "--now", unit}}
+	cmds := [][]string{{"systemctl", "daemon-reload"}, {"systemctl", "enable", unit}, {"systemctl", "restart", unit}}
 	if !IsWSL() {
 		cmds = append(cmds, []string{"systemctl", "restart", "systemd-resolved"})
 	}
@@ -197,7 +219,18 @@ func sudoWrite(path, body string) error {
 	return sudo("install", "-m", "0644", tmp.Name(), path)
 }
 
+// sudo runs a root step: directly when already root, otherwise through sudo.
 func sudo(args ...string) error {
+	if os.Geteuid() == 0 {
+		fmt.Println("  #", strings.Join(args, " "))
+		cmd := exec.Command(args[0], args[1:]...)
+		cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
+		cmd.Env = append(os.Environ(), "DEBIAN_FRONTEND=noninteractive")
+		if err := cmd.Run(); err != nil {
+			return fmt.Errorf("%s: %w", strings.Join(args, " "), err)
+		}
+		return nil
+	}
 	fmt.Println("  $ sudo", strings.Join(args, " "))
 	cmd := exec.Command("sudo", args...)
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
@@ -205,4 +238,56 @@ func sudo(args ...string) error {
 		return fmt.Errorf("sudo %s: %w", strings.Join(args, " "), err)
 	}
 	return nil
+}
+
+// EnableSystemd turns systemd on in /etc/wsl.conf (as root), keeping the
+// rest of the file. WSL must then be restarted (`wsl --shutdown`).
+func EnableSystemd() error {
+	if os.Geteuid() != 0 {
+		return errors.New("--enable-systemd needs root")
+	}
+	data, err := os.ReadFile(WSLConf)
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	updated := withSystemd(string(data))
+	if updated == string(data) {
+		return nil
+	}
+	return os.WriteFile(WSLConf, []byte(updated), 0o644)
+}
+
+// withSystemd sets systemd=true in the [boot] section of a wsl.conf.
+func withSystemd(conf string) string {
+	lines := strings.Split(strings.TrimRight(conf, "\n"), "\n")
+	if conf == "" {
+		lines = nil
+	}
+	section, boot := "", -1
+	for i, l := range lines {
+		t := strings.TrimSpace(l)
+		if strings.HasPrefix(t, "[") && strings.HasSuffix(t, "]") {
+			section = strings.ToLower(t)
+			if section == "[boot]" {
+				boot = i
+			}
+			continue
+		}
+		if section == "[boot]" {
+			k, _, ok := strings.Cut(t, "=")
+			if ok && strings.TrimSpace(strings.ToLower(k)) == "systemd" {
+				lines[i] = "systemd=true"
+				return strings.Join(lines, "\n") + "\n"
+			}
+		}
+	}
+	if boot >= 0 {
+		lines = append(lines[:boot+1], append([]string{"systemd=true"}, lines[boot+1:]...)...)
+	} else {
+		if len(lines) > 0 {
+			lines = append(lines, "")
+		}
+		lines = append(lines, "[boot]", "systemd=true")
+	}
+	return strings.Join(lines, "\n") + "\n"
 }
