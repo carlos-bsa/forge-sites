@@ -78,8 +78,8 @@ type Status struct {
 type Mail struct {
 	Installed bool   `json:"installed"`
 	Running   bool   `json:"running"`
-	URL       string `json:"url,omitempty"` // the inbox, http://mailpit.test
-	SMTP      string `json:"smtp"`          // 127.0.0.1:1025
+	URL       string `json:"url,omitempty"`   // the inbox, http://mailpit.test
+	SMTP      string `json:"smtp"`            // 127.0.0.1:1025
 	Error     string `json:"error,omitempty"` // why it isn't running: last exit and log lines
 }
 

@@ -37,9 +37,9 @@ func (u *ui) mailPage() fyne.CanvasObject {
 	open := widget.NewButtonWithIcon("Open Inbox", theme.MailComposeIcon(), func() { _ = openPath(m.URL) })
 	open.Importance = widget.HighImportance
 	body := []fyne.CanvasObject{section("Mailpit",
-			container.NewBorder(nil, nil, container.NewHBox(dot(m.Running), widget.NewLabelWithStyle("Mailpit", fyne.TextAlignLeading, fyne.TextStyle{Bold: true})), widget.NewLabel(state)),
-			kv("Inbox", widget.NewLabel(m.URL)),
-			kv("SMTP", widget.NewLabel(m.SMTP+" (no login)")),
+		container.NewBorder(nil, nil, container.NewHBox(dot(m.Running), widget.NewLabelWithStyle("Mailpit", fyne.TextAlignLeading, fyne.TextStyle{Bold: true})), widget.NewLabel(state)),
+		kv("Inbox", widget.NewLabel(m.URL)),
+		kv("SMTP", widget.NewLabel(m.SMTP+" (no login)")),
 	)}
 	body = append(body, problem...)
 	body = append(body, muted("Other apps can send to the SMTP address too. Mail is kept in SiteMan's data folder."))
