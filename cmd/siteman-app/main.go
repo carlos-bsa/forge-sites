@@ -47,6 +47,7 @@ type ui struct {
 	nav     *widget.List
 
 	webProblem      string // another program holds the .test port on Windows
+	stopped         bool   // SiteMan's service is switched off (Stop SiteMan)
 	selectedSite    string
 	selectedService string
 	offeredSetup    bool
@@ -131,11 +132,18 @@ func (u *ui) refresh() {
 	u.mu.Unlock()
 	if c == nil {
 		base, token, err := connection()
+		if err == nil {
+			if on, e := serviceEnabled(); e == nil && !on {
+				err = errStopped
+			}
+		}
 		if err != nil {
+			stopped := err == errStopped
+			fyne.Do(func() { u.stopped = stopped })
 			fyne.Do(func() {
 				changed := u.connErr != err.Error()
 				u.connErr = err.Error()
-				if !u.offeredSetup {
+				if !u.offeredSetup && !stopped {
 					u.offeredSetup = true
 					u.nav.Select(u.pageIndex("Setup"))
 					return
@@ -179,7 +187,7 @@ func (u *ui) refresh() {
 	data, _ := json.Marshal([]any{st, sites, web})
 	fyne.Do(func() {
 		wasErr := u.connErr != ""
-		u.connErr = ""
+		u.connErr, u.stopped = "", false
 		u.st, u.sites, u.webProblem = st, sites, web
 		if string(data) != u.last || wasErr {
 			u.last = string(data)
@@ -187,6 +195,8 @@ func (u *ui) refresh() {
 		}
 	})
 }
+
+var errStopped = fmt.Errorf("SiteMan is stopped, so Lando can use ports 80 and 443. Press Start SiteMan to bring your sites back.")
 
 // connected reports whether the daemon answered the last refresh.
 func (u *ui) connected() bool { return u.connErr == "" && u.last != "" }

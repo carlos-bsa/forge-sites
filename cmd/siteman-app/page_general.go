@@ -23,7 +23,9 @@ func (u *ui) generalPage() fyne.CanvasObject {
 	startup.SetChecked(startupEnabled())
 
 	daemonState := "Not running"
-	if u.connected() {
+	if u.stopped {
+		daemonState = "Stopped"
+	} else if u.connected() {
 		daemonState = "Running in WSL · version " + u.st.Version
 	} else if u.connErr != "" {
 		daemonState = u.connErr
@@ -43,7 +45,8 @@ func (u *ui) generalPage() fyne.CanvasObject {
 			row("Open SiteMan at sign-in", "", startup),
 		),
 		section("SiteMan in WSL",
-			container.NewBorder(nil, nil, container.NewHBox(dot(u.connected()), widget.NewLabel(daemonState)), restart),
+			container.NewBorder(nil, nil, container.NewHBox(dot(u.connected()), widget.NewLabel(shorten(daemonState, 60))), container.NewHBox(restart, u.onOffButton())),
+			muted("SiteMan and Lando both need ports 80 and 443, so only one can run at a time. Stop SiteMan to use Lando; it stays off, even after a restart, until you start it again."),
 		),
 	}
 	if u.connected() {

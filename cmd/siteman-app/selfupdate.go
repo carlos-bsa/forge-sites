@@ -48,14 +48,18 @@ func (u *ui) keepWSLCurrent() {
 		show("Installing the new version. This takes a few seconds.")
 		name, err := wslUser()
 		if err == nil {
-			_, err = wslRun(true, "install -m 755 \"$(wslpath -u "+shq(src)+")\" /usr/local/bin/siteman && siteman setup --for "+shq(name))
+			script := "install -m 755 \"$(wslpath -u " + shq(src) + ")\" /usr/local/bin/siteman"
+			if on, _ := serviceEnabled(); on { // stopped for Lando: update, but leave it off
+				script += " && siteman setup --for " + shq(name)
+			}
+			_, err = wslRun(true, script)
 		}
 		if err != nil {
 			failed = append(failed, "update: "+err.Error())
 		}
 		_ = u.waitConnected(30 * time.Second)
 	}
-	if out, _ := wslRun(false, "siteman mail"); strings.Contains(out, "not installed") {
+	if out, _ := wslRun(false, "siteman mail"); strings.Contains(out, "not installed") && !strings.Contains(out, "connect") {
 		show("Installing Mailpit, which catches your sites' email.")
 		if _, err := wslRun(false, "siteman mail install"); err != nil {
 			failed = append(failed, "Mailpit: "+err.Error())

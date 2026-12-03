@@ -178,9 +178,17 @@ func (u *ui) notConnected(title string) fyne.CanvasObject {
 	if msg == "" {
 		msg = "Connecting to SiteMan in WSL..."
 	}
-	setup := widget.NewButton("Open Setup", func() { u.nav.Select(u.pageIndex("Setup")) })
-	setup.Importance = widget.HighImportance
-	return pageLayout(title, "", nil, group(container.NewVBox(widget.NewLabel(msg), container.NewHBox(setup))))
+	var action fyne.CanvasObject
+	if u.stopped {
+		action = u.onOffButton()
+	} else {
+		setup := widget.NewButton("Open Setup", func() { u.nav.Select(u.pageIndex("Setup")) })
+		setup.Importance = widget.HighImportance
+		action = setup
+	}
+	l := widget.NewLabel(msg)
+	l.Wrapping = fyne.TextWrapWord
+	return pageLayout(title, "", nil, group(container.NewVBox(l, container.NewHBox(action))))
 }
 
 // brandHeader is the top of the sidebar: the Blacksmith wordmark, the app's
