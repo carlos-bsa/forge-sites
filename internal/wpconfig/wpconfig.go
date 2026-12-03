@@ -177,14 +177,18 @@ func managed(v Values) string {
 		def(k, base64.RawStdEncoding.EncodeToString(m.Sum(nil)))
 	}
 	if v.SMTPPort > 0 {
-		b.WriteString("\n// Mail goes to Mailpit (mailpit.test), never out. PHP's mail() is sent\n// there by SiteMan; these make WP Mail SMTP do the same.\n")
+		b.WriteString("\n// Mail goes to Mailpit (mailpit.test), never out. PHP's mail() is sent\n// there by SiteMan; these WP Mail SMTP constants send the plugin there too,\n// whatever its settings in the database say (Other SMTP mailer, no login).\n")
 		def("WPMS_ON", true)
 		def("WPMS_MAILER", "smtp")
 		def("WPMS_SMTP_HOST", "127.0.0.1")
 		def("WPMS_SMTP_PORT", v.SMTPPort)
 		def("WPMS_SSL", "")
 		def("WPMS_SMTP_AUTH", false)
+		def("WPMS_SMTP_USER", "")
+		def("WPMS_SMTP_PASS", "")
 		def("WPMS_SMTP_AUTOTLS", false)
+		def("WPMS_LOGS_ENABLED", true) // Pro's email log, handy while testing
+		def("WPMS_LOGS_LOG_EMAIL_CONTENT", true)
 	}
 	b.WriteString(end + "\n")
 	return b.String()
