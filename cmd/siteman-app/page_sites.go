@@ -67,7 +67,7 @@ func (u *ui) sitesPage() fyne.CanvasObject {
 
 	split := container.NewHSplit(list, detail)
 	split.Offset = 0.3
-	head := pageLayout("Sites", sub, add)
+	head := pageLayout("Sites", sub, add, u.webBanner()...)
 	// The split needs the remaining height, so it sits outside the scroll.
 	return container.NewPadded(container.NewBorder(stripScroll(head), nil, nil, nil, panel(split)))
 }
