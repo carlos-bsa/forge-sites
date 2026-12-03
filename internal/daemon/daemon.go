@@ -152,6 +152,7 @@ func (d *Daemon) Sync() error {
 
 	mailUI := 0
 	if bin, err := mailpit.Find(d.Root); err == nil {
+		_ = os.MkdirAll(mailpit.Dir(d.Root), 0o700) // for mail.db, even when Mailpit came from elsewhere
 		d.Sup.Ensure(mailpit.Spec(d.Root, bin, cfg.Ports.SMTP, cfg.Ports.MailUI))
 		mailUI = cfg.Ports.MailUI
 	} else {
