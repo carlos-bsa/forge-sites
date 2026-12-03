@@ -14,6 +14,7 @@ import (
 	"os/user"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"siteman/internal/config"
 	"siteman/internal/paths"
@@ -181,15 +182,40 @@ func InstallPHP(version string) error {
 			return err
 		}
 	}
-	if err := sudo("apt-get", "update"); err != nil {
-		return err
+	// apt-get update fetches every package list; skip it when the PPA's
+	// list is fresh, and fall back to it if the install can't find a package.
+	install := append([]string{"apt-get", "install", "-y", "--no-install-recommends",
+		"-o", "Dpkg::Options::=--force-confold"}, php.Packages(version)...)
+	if !ppaListFresh(24 * time.Hour) {
+		if err := sudo("apt-get", "update"); err != nil {
+			return err
+		}
+	} else {
+		fmt.Println("  (package lists are less than a day old; skipping apt-get update)")
 	}
-	if err := sudo(append([]string{"apt-get", "install", "-y"}, php.Packages(version)...)...); err != nil {
-		return err
+	if err := sudo(install...); err != nil {
+		fmt.Println("  retrying after apt-get update")
+		if err := sudo("apt-get", "update"); err != nil {
+			return err
+		}
+		if err := sudo(install...); err != nil {
+			return err
+		}
 	}
 	_ = sudo("systemctl", "disable", "--now", "php"+version+"-fpm")
 	fmt.Printf("PHP %s installed. SiteMan picks it up within a few seconds.\n", version)
 	return nil
+}
+
+// ppaListFresh reports whether apt's list for the ondrej PPA is newer than age.
+func ppaListFresh(age time.Duration) bool {
+	matches, _ := filepath.Glob("/var/lib/apt/lists/*ondrej*php*Packages*")
+	for _, m := range matches {
+		if st, err := os.Stat(m); err == nil && time.Since(st.ModTime()) < age {
+			return true
+		}
+	}
+	return false
 }
 
 func ppaPresent() bool {

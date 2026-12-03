@@ -14,6 +14,7 @@ import (
 	"runtime"
 	"sort"
 	"strings"
+	"time"
 
 	"siteman/internal/paths"
 )
@@ -112,8 +113,22 @@ func Install(client *http.Client, root, version string, progress io.Writer) erro
 	}
 	defer os.RemoveAll(tmp)
 
+	// One download per version at a time (the daemon may be fetching it too).
+	lock := filepath.Join(parent, ".installing-"+version)
+	if st, err := os.Stat(lock); err == nil && time.Since(st.ModTime()) < 30*time.Minute {
+		return fmt.Errorf("MariaDB %s is already downloading; it starts by itself when done", version)
+	}
+	if err := os.WriteFile(lock, nil, 0o600); err != nil {
+		return err
+	}
+	defer os.Remove(lock)
+
 	h := sha256.New()
-	if err := untar(io.TeeReader(resp.Body, h), tmp); err != nil {
+	body := io.Reader(resp.Body)
+	if progress != io.Discard {
+		body = &progressReader{r: resp.Body, total: resp.ContentLength, w: progress, lock: lock}
+	}
+	if err := untar(io.TeeReader(body, h), tmp); err != nil {
 		return fmt.Errorf("unpack %s: %w", f.Name, err)
 	}
 	// Read whatever the tar reader left so the hash covers the whole file.
@@ -148,6 +163,33 @@ func Install(client *http.Client, root, version string, progress io.Writer) erro
 	return nil
 }
 
+// progressReader prints how much of a download has arrived, every 5%.
+type progressReader struct {
+	r           io.Reader
+	total, done int64
+	last        int64
+	w           io.Writer
+	lock        string
+}
+
+func (p *progressReader) Read(b []byte) (int, error) {
+	n, err := p.r.Read(b)
+	p.done += int64(n)
+	if p.total > 0 {
+		pct := p.done * 100 / p.total
+		if pct >= p.last+5 || (err == io.EOF && pct != p.last) {
+			p.last = pct
+			fmt.Fprintf(p.w, "  %3d%%  %d of %d MB\n", pct, p.done>>20, p.total>>20)
+			_ = os.Chtimes(p.lock, time.Now(), time.Now()) // still alive
+		}
+	}
+	return n, err
+}
+
+// skipped are tarball folders SiteMan never uses (the test suite alone is
+// most of the files).
+var skipped = []string{"mysql-test/", "sql-bench/", "man/", "docs/", "include/"}
+
 // untar unpacks a .tar.gz into dir, refusing paths that leave it.
 func untar(r io.Reader, dir string) error {
 	gz, err := gzip.NewReader(r)
@@ -163,6 +205,18 @@ func untar(r io.Reader, dir string) error {
 		}
 		if err != nil {
 			return err
+		}
+		if rest, _, ok := strings.Cut(hdr.Name, "/"); ok {
+			inner := strings.TrimPrefix(hdr.Name, rest+"/")
+			skip := false
+			for _, sk := range skipped {
+				if strings.HasPrefix(inner, sk) {
+					skip = true
+				}
+			}
+			if skip {
+				continue
+			}
 		}
 		target := filepath.Join(dir, hdr.Name)
 		if !strings.HasPrefix(target, filepath.Clean(dir)+string(os.PathSeparator)) {
