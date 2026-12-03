@@ -241,6 +241,9 @@ func (u *ui) buildSetup() fyne.CanvasObject {
 		group(rows...),
 		container.NewHBox(start, ca, doctor),
 		logBox,
+		section("Remove SiteMan",
+			row("Uninstall SiteMan", "Removes it from WSL and Windows. Sites and databases stay.",
+				widget.NewButton("Uninstall...", u.uninstall))),
 	)
 }
 

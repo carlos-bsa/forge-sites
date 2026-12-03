@@ -175,7 +175,7 @@ func (u *ui) siteDetail(s api.SiteView) fyne.CanvasObject {
 		kv("Password", password),
 	}
 	if s.WantsMariaDB != "" && s.WantsMariaDB != s.MariaDB.Version {
-		dbRows = append(dbRows, note("pantheon.yml asks for MariaDB "+s.WantsMariaDB+"; the shared server works for most sites, and you can switch this one above."))
+		dbRows = append(dbRows, muted("pantheon.yml asks for MariaDB "+s.WantsMariaDB+". The shared server works for most sites; switch this one above if it doesn't."))
 	}
 
 	// The local config file SiteMan writes for WordPress sites.
@@ -183,7 +183,7 @@ func (u *ui) siteDetail(s api.SiteView) fyne.CanvasObject {
 	if c := s.WPConfig; c != nil {
 		switch c.State {
 		case "written":
-			localRows = append(localRows, row(filepath.Base(c.File), "Written by SiteMan with the database, address, keys and Mailpit. Kept out of git."))
+			localRows = append(localRows, row(filepath.Base(c.File), "Written by SiteMan, kept out of git"))
 		case "theirs":
 			take := widget.NewButton("Let SiteMan manage it", func() {
 				dialog.ShowConfirm("Replace "+filepath.Base(c.File)+"?",
@@ -194,9 +194,9 @@ func (u *ui) siteDetail(s api.SiteView) fyne.CanvasObject {
 						}
 					}, u.win)
 			})
-			localRows = append(localRows, row(filepath.Base(c.File), "Yours, not SiteMan's. Its database settings may not match.", take))
+			localRows = append(localRows, row(filepath.Base(c.File), "Yours, not SiteMan's", take))
 		default:
-			localRows = append(localRows, row("No local file", c.Note))
+			localRows = append(localRows, row("No local file", ""), muted(c.Note))
 		}
 	}
 

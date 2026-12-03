@@ -181,3 +181,31 @@ func (u *ui) notConnected(title string) fyne.CanvasObject {
 	setup.Importance = widget.HighImportance
 	return pageLayout(title, "", nil, group(container.NewVBox(widget.NewLabel(msg), container.NewHBox(setup))))
 }
+
+// brandHeader is the top of the sidebar: the Blacksmith wordmark, the app's
+// name under it and a short gold rule, aligned with the menu below.
+func brandHeader() fyne.CanvasObject {
+	mark := canvas.NewImageFromResource(logo)
+	mark.FillMode = canvas.ImageFillContain
+	markBox := container.NewGridWrap(fyne.NewSize(118, 13), mark) // the wordmark is 9.5:1
+
+	name := canvas.NewText("SiteMan", theme.Color(theme.ColorNameForeground))
+	name.TextSize = 24
+	name.TextStyle = fyne.TextStyle{Bold: true}
+
+	tag := canvas.NewText("Local sites in WSL", colMuted)
+	tag.TextSize = 11
+
+	rule := canvas.NewRectangle(colAccent)
+	ruleBox := container.NewGridWrap(fyne.NewSize(28, 2), rule)
+
+	gap := func(h float32) fyne.CanvasObject {
+		r := canvas.NewRectangle(color.Transparent)
+		r.SetMinSize(fyne.NewSize(1, h))
+		return r
+	}
+	stack := container.NewVBox(gap(8), container.NewHBox(markBox), gap(2), name, tag, gap(6), container.NewHBox(ruleBox), gap(10))
+	inset := canvas.NewRectangle(color.Transparent)
+	inset.SetMinSize(fyne.NewSize(10, 1))
+	return container.NewBorder(nil, widget.NewSeparator(), inset, nil, stack)
+}

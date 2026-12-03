@@ -20,21 +20,28 @@ func (u *ui) mailPage() fyne.CanvasObject {
 		})
 		install.Importance = widget.HighImportance
 		return pageLayout("Mail", intro, nil,
-			group(row("Mailpit isn't installed", "About 15 MB from Mailpit's GitHub releases. Until it's installed, email from your sites fails instead of being sent."),
-				container.NewHBox(install)))
+			group(row("Mailpit isn't installed", "", install),
+				muted("About 15 MB from Mailpit's GitHub releases. Until it's installed, email from your sites fails instead of being sent.")))
 	}
 	state := "Not running"
 	if m.Running {
 		state = "Running"
 	}
+	var problem []fyne.CanvasObject
+	if !m.Running && m.Error != "" {
+		l := widget.NewLabelWithStyle(m.Error, fyne.TextAlignLeading, fyne.TextStyle{Monospace: true})
+		l.Wrapping = fyne.TextWrapWord
+		l.Importance = widget.DangerImportance
+		problem = append(problem, section("Why it stopped", l))
+	}
 	open := widget.NewButtonWithIcon("Open Inbox", theme.MailComposeIcon(), func() { _ = openPath(m.URL) })
 	open.Importance = widget.HighImportance
-	return pageLayout("Mail", intro, open,
-		section("Mailpit",
+	body := []fyne.CanvasObject{section("Mailpit",
 			container.NewBorder(nil, nil, container.NewHBox(dot(m.Running), widget.NewLabelWithStyle("Mailpit", fyne.TextAlignLeading, fyne.TextStyle{Bold: true})), widget.NewLabel(state)),
 			kv("Inbox", widget.NewLabel(m.URL)),
 			kv("SMTP", widget.NewLabel(m.SMTP+" (no login)")),
-		),
-		muted("Other apps can send to the SMTP address too. Mail is kept in SiteMan's data folder."),
-	)
+	)}
+	body = append(body, problem...)
+	body = append(body, muted("Other apps can send to the SMTP address too. Mail is kept in SiteMan's data folder."))
+	return pageLayout("Mail", intro, open, body...)
 }

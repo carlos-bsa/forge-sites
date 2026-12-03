@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"fyne.io/fyne/v2"
+	"fyne.io/fyne/v2/canvas"
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/dialog"
 	"fyne.io/fyne/v2/theme"
@@ -112,7 +113,8 @@ func (u *ui) aboutPage() fyne.CanvasObject {
 	if u.connected() {
 		daemon = u.st.Version
 	}
-	logo := widget.NewIcon(theme.HomeIcon())
+	mark := canvas.NewImageFromResource(logo)
+	mark.FillMode = canvas.ImageFillContain
 	name := widget.NewLabelWithStyle("SiteMan", fyne.TextAlignCenter, fyne.TextStyle{Bold: true})
 	tag := widget.NewLabelWithStyle("Local WordPress and PHP sites in WSL, without Lando.", fyne.TextAlignCenter, fyne.TextStyle{})
 	versions := container.NewGridWithColumns(2,
@@ -129,18 +131,12 @@ func (u *ui) aboutPage() fyne.CanvasObject {
 			_ = openPath(toWindowsPath(strings.TrimSpace(dir) + "/logs"))
 		}
 	})
-	uninstall := widget.NewButton("Uninstall SiteMan...", u.uninstall)
 	top := container.NewVBox(
-		container.NewCenter(container.NewGridWrap(fyne.NewSize(72, 72), logo)),
+		container.NewCenter(container.NewGridWrap(fyne.NewSize(200, 21), mark)),
 		name, tag, container.NewCenter(versions),
 		container.NewCenter(container.NewHBox(data, logs)),
 	)
-	bottom := container.NewVBox(
-		container.NewCenter(uninstall),
-		widget.NewLabelWithStyle("Stops SiteMan and removes it from WSL and Windows. Your sites, databases and settings are kept.",
-			fyne.TextAlignCenter, fyne.TextStyle{}),
-	)
-	return container.NewPadded(container.NewBorder(nil, bottom, nil, nil, container.NewCenter(top)))
+	return container.NewPadded(container.NewCenter(top))
 }
 
 // uninstall removes SiteMan from WSL and Windows after a confirmation.

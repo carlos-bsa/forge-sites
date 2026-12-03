@@ -14,7 +14,6 @@ import (
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/app"
-	"fyne.io/fyne/v2/canvas"
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/dialog"
 	"fyne.io/fyne/v2/theme"
@@ -85,17 +84,11 @@ func main() {
 	u.nav.HideSeparators = true
 	u.nav.OnSelected = func(i widget.ListItemID) { u.show(i) }
 
-	brand := canvas.NewImageFromResource(logo)
-	brand.FillMode = canvas.ImageFillContain
-	brand.SetMinSize(fyne.NewSize(150, 16))
-	title := canvas.NewText("SiteMan", colAccent)
-	title.TextSize = 18
-	title.TextStyle = fyne.TextStyle{Bold: true}
-	side := container.NewBorder(container.NewPadded(container.NewVBox(brand, title)), nil, nil, nil, u.nav)
+	side := container.NewBorder(brandHeader(), nil, nil, nil, u.nav)
 	split := container.NewHSplit(side, u.content)
 	split.Offset = 0.18
 	w.SetContent(split)
-	w.Resize(fyne.NewSize(1100, 700))
+	w.Resize(fyne.NewSize(940, 640))
 	u.nav.Select(1)
 
 	go func() {

@@ -360,6 +360,9 @@ func (d *Daemon) Status() Status {
 		for _, p := range st.Procs {
 			if p.Name == mailpit.SpecName {
 				st.Mail.Running = p.Running
+				if !p.Running {
+					st.Mail.Error = strings.TrimSpace(p.LastErr + "\n" + logTail(filepath.Join(paths.Logs(d.Root), "mailpit.log"), 6))
+				}
 			}
 		}
 	}
@@ -437,4 +440,17 @@ func firstLines(s string, n int) string {
 		lines = lines[:n]
 	}
 	return strings.Join(lines, " ")
+}
+
+// logTail returns the last n lines of a log file.
+func logTail(path string, n int) string {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return ""
+	}
+	lines := strings.Split(strings.TrimSpace(string(data)), "\n")
+	if len(lines) > n {
+		lines = lines[len(lines)-n:]
+	}
+	return strings.Join(lines, "\n")
 }
