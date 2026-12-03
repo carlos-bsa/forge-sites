@@ -1,6 +1,7 @@
 package main
 
 import (
+	_ "embed"
 	"image/color"
 
 	"fyne.io/fyne/v2"
@@ -11,24 +12,37 @@ import (
 	"fyne.io/fyne/v2/widget"
 )
 
-// siteTheme is a dark theme with a teal accent.
+// siteTheme is Blacksmith's dark look: near-black panels with the brand
+// gold as the one accent. Fyne's own font is already Inter, the brand font.
 type siteTheme struct{}
 
+//go:embed bsa-logo.svg
+var logoSVG []byte
+
+// logo is the white Blacksmith wordmark for the sidebar.
+var logo = fyne.NewStaticResource("bsa-logo.svg", logoSVG)
+
 var (
-	colBackground = color.NRGBA{0x12, 0x18, 0x24, 0xff}
-	colPanel      = color.NRGBA{0x1a, 0x21, 0x30, 0xff}
-	colBorder     = color.NRGBA{0x2c, 0x35, 0x48, 0xff}
-	colAccent     = color.NRGBA{0x17, 0x8f, 0x9e, 0xff}
-	colMuted      = color.NRGBA{0x9a, 0xa4, 0xb5, 0xff}
-	colGood       = color.NRGBA{0x22, 0xc5, 0x7e, 0xff}
-	colBad        = color.NRGBA{0xef, 0x5b, 0x5b, 0xff}
+	colBackground = color.NRGBA{0x12, 0x13, 0x14, 0xff}
+	colPanel      = color.NRGBA{0x1b, 0x1d, 0x1e, 0xff} // brand near-black
+	colBorder     = color.NRGBA{0x2e, 0x31, 0x33, 0xff}
+	colGold       = color.NRGBA{0xa6, 0x82, 0x54, 0xff} // brand gold, for filled buttons
+	colAccent     = color.NRGBA{0xc9, 0xa4, 0x6e, 0xff} // brand gold on dark, for text and focus
+	colMuted      = color.NRGBA{0xa0, 0xa2, 0xa4, 0xff}
+	colGood       = color.NRGBA{0x48, 0xca, 0xb6, 0xff} // brand teal on dark
+	colBad        = color.NRGBA{0xdd, 0x54, 0x86, 0xff} // brand rose on dark
 )
+
+// tint is c at the given alpha, for badge and selection backgrounds.
+func tint(c color.NRGBA, a uint8) color.NRGBA { c.A = a; return c }
 
 func (siteTheme) Color(n fyne.ThemeColorName, _ fyne.ThemeVariant) color.Color {
 	switch n {
 	case theme.ColorNameBackground:
 		return colBackground
-	case theme.ColorNamePrimary, theme.ColorNameFocus, theme.ColorNameHyperlink:
+	case theme.ColorNamePrimary:
+		return colGold
+	case theme.ColorNameFocus, theme.ColorNameHyperlink:
 		return colAccent
 	case theme.ColorNameInputBackground, theme.ColorNameButton, theme.ColorNameMenuBackground, theme.ColorNameOverlayBackground:
 		return colPanel
@@ -37,7 +51,7 @@ func (siteTheme) Color(n fyne.ThemeColorName, _ fyne.ThemeVariant) color.Color {
 	case theme.ColorNameDisabled, theme.ColorNamePlaceHolder:
 		return colMuted
 	case theme.ColorNameSelection:
-		return color.NRGBA{0x17, 0x8f, 0x9e, 0x55}
+		return tint(colGold, 0x66)
 	}
 	return theme.DefaultTheme().Color(n, theme.VariantDark)
 }
@@ -131,9 +145,9 @@ func badge(text string, c color.Color) fyne.CanvasObject {
 	t := canvas.NewText(text, c)
 	t.TextSize = 11
 	t.TextStyle = fyne.TextStyle{Bold: true}
-	bg := canvas.NewRectangle(color.NRGBA{0x17, 0x8f, 0x9e, 0x33})
+	bg := canvas.NewRectangle(tint(colAccent, 0x2e))
 	if c == colBad {
-		bg.FillColor = color.NRGBA{0xef, 0x5b, 0x5b, 0x33}
+		bg.FillColor = tint(colBad, 0x2e)
 	}
 	bg.CornerRadius = 4
 	return container.NewStack(bg, container.NewPadded(t))
@@ -152,7 +166,7 @@ func dot(ok bool) fyne.CanvasObject {
 func (u *ui) code(text string) fyne.CanvasObject {
 	t := widget.NewLabelWithStyle(text, fyne.TextAlignLeading, fyne.TextStyle{Monospace: true})
 	cp := widget.NewButtonWithIcon("Copy", theme.ContentCopyIcon(), func() { u.app.Clipboard().SetContent(text) })
-	bg := canvas.NewRectangle(color.NRGBA{0x0b, 0x10, 0x1a, 0xff})
+	bg := canvas.NewRectangle(colBackground)
 	bg.CornerRadius = 6
 	return container.NewStack(bg, container.NewPadded(container.NewBorder(nil, nil, nil, container.NewVBox(cp), t)))
 }
