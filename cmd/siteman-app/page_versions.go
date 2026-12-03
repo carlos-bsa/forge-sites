@@ -7,6 +7,7 @@ import (
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
+	"fyne.io/fyne/v2/dialog"
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 
@@ -19,6 +20,40 @@ var (
 	phpVersions     = []string{"8.5", "8.4", "8.3", "8.2", "8.1", "8.0", "7.4"}
 	mariadbVersions = []string{"11.8", "11.4", "10.11", "10.6", "10.5", "10.4"}
 )
+
+// sitesButton is a "3 sites" button that lists the sites matching match,
+// each with how it got that version, and opens one in the Sites page.
+func (u *ui) sitesButton(title string, match func(api.SiteView) bool, why func(api.SiteView) string) fyne.CanvasObject {
+	var list []api.SiteView
+	for _, s := range u.sites {
+		if match(s) {
+			list = append(list, s)
+		}
+	}
+	if len(list) == 0 {
+		return nil
+	}
+	sort.Slice(list, func(i, j int) bool { return list[i].Name < list[j].Name })
+	b := widget.NewButtonWithIcon(fmt.Sprintf("%d site%s", len(list), plural(len(list))), theme.ListIcon(), nil)
+	b.OnTapped = func() {
+		var rows []fyne.CanvasObject
+		var d dialog.Dialog
+		for _, s := range list {
+			s := s
+			open := widget.NewButton("Open", func() {
+				d.Hide()
+				u.selectedSite = s.Name
+				u.nav.Select(u.pageIndex("Sites"))
+				u.redraw()
+			})
+			rows = append(rows, row(s.Name, s.Domains[0]+" · "+why(s), open))
+		}
+		d = dialog.NewCustom(title, "Close", container.NewVScroll(group(rows...)), u.win)
+		d.Resize(fyne.NewSize(560, 420))
+		d.Show()
+	}
+	return b
+}
 
 func (u *ui) sitesUsing(match func(api.SiteView) bool) int {
 	n := 0
@@ -50,9 +85,7 @@ func (u *ui) phpPage() fyne.CanvasObject {
 		if installed {
 			detail = "Installed"
 		}
-		if n > 0 {
-			detail += fmt.Sprintf(" · used by %d site%s", n, plural(n))
-		}
+		_ = n
 		title := container.NewHBox(widget.NewLabelWithStyle("PHP "+v, fyne.TextAlignLeading, fyne.TextStyle{Bold: true}))
 		if v == u.st.Settings.DefaultPHP {
 			title.Add(badge("Default", colAccent))
@@ -61,6 +94,10 @@ func (u *ui) phpPage() fyne.CanvasObject {
 			title.Add(badge("Needed", colBad))
 		}
 		var right []fyne.CanvasObject
+		if b := u.sitesButton("Sites on PHP "+v, func(s api.SiteView) bool { return s.PHP.Version == v },
+			func(s api.SiteView) string { return phpWhy(s.PHP.Source) }); b != nil {
+			right = append(right, b)
+		}
 		if installed && v != u.st.Settings.DefaultPHP {
 			right = append(right, widget.NewButton("Make Default", func() {
 				u.call("POST", "/v1/settings", api.Settings{DefaultPHP: v})
@@ -197,10 +234,14 @@ func (u *ui) serviceDetail(key string) fyne.CanvasObject {
 			case installed:
 				detail = "Installed, not running (no site uses it)"
 			}
-			if n > 0 {
-				detail += fmt.Sprintf(" · %d site%s", n, plural(n))
-			}
+			_ = n
 			var right []fyne.CanvasObject
+			if b := u.sitesButton("Sites on MariaDB "+v, func(s api.SiteView) bool { return s.MariaDB.Version == v },
+				func(s api.SiteView) string {
+					return "database " + s.DB + " on " + s.DBHost + ", " + phpWhy(s.MariaDB.Source)
+				}); b != nil {
+				right = append(right, b)
+			}
 			if installed && v != set.MariaDB {
 				right = append(right, widget.NewButton("Make Default", func() {
 					u.call("POST", "/v1/settings", api.Settings{MariaDB: v})
@@ -247,4 +288,15 @@ func lessVersion(a, b string) bool {
 		return a1 < b1
 	}
 	return a2 < b2
+}
+
+// phpWhy says in words where a version choice came from.
+func phpWhy(source string) string {
+	switch source {
+	case "isolated":
+		return "picked in SiteMan"
+	case "default":
+		return "the default"
+	}
+	return "from " + source
 }
