@@ -26,6 +26,7 @@ import (
 	"siteman/internal/paths"
 	"siteman/internal/php"
 	"siteman/internal/setup"
+	"siteman/internal/shim"
 )
 
 const usage = `SiteMan: local WordPress and PHP sites in WSL, without Lando.
@@ -38,6 +39,7 @@ Usage:
   siteman php list                      PHP versions installed from the ondrej PPA
   siteman php use <version> [site]      pin a site to a PHP version ("project" to follow its files)
   siteman php install <version>         install a PHP version with apt (asks for sudo)
+  siteman php which                     the PHP that "php" runs in this folder
   siteman db list                       MariaDB versions SiteMan can run
   siteman db install <version>          download a MariaDB release from mariadb.org (no sudo)
   siteman db use <version>              run that MariaDB version for every site
@@ -53,6 +55,14 @@ Usage:
 
 func main() {
 	log.SetFlags(0)
+	// Linked as /usr/local/bin/php: run the PHP of the site we are in.
+	if filepath.Base(os.Args[0]) == "php" {
+		if err := shim.Exec(paths.Root(), os.Args[1:]); err != nil {
+			fmt.Fprintln(os.Stderr, "siteman php:", err)
+			os.Exit(1)
+		}
+		return
+	}
 	if err := run(os.Args[1:]); err != nil {
 		fmt.Fprintln(os.Stderr, "siteman:", err)
 		os.Exit(1)
@@ -206,6 +216,11 @@ func phpCmd(root string, args []string) error {
 		for _, v := range inst {
 			fmt.Printf("%s\t%s\n", v, php.FPM(v))
 		}
+		return nil
+	case "which":
+		dir, _ := os.Getwd()
+		choice, bin := shim.Resolve(root, dir)
+		fmt.Printf("PHP %s (%s): %s\n", choice.Version, choice.Source, bin)
 		return nil
 	case "install":
 		if len(args) != 2 || !php.ValidVersion(args[1]) {

@@ -256,6 +256,46 @@ func (u *ui) runLong(title string, fn func() (string, error)) {
 	}()
 }
 
+// runLive runs a WSL script in a window that shows its output as it comes,
+// for long installs (apt, downloads).
+func (u *ui) runLive(title string, asRoot bool, script string) {
+	out := widget.NewMultiLineEntry()
+	out.TextStyle = fyne.TextStyle{Monospace: true}
+	out.Wrapping = fyne.TextWrapOff
+	out.SetMinRowsVisible(14)
+	status := widget.NewLabel("Running... this can take a few minutes.")
+	bar := widget.NewProgressBarInfinite()
+	d := dialog.NewCustom(title, "Close", container.NewBorder(container.NewVBox(status, bar), nil, nil, nil, out), u.win)
+	d.Resize(fyne.NewSize(820, 480))
+	d.Show()
+	var lines []string
+	go func() {
+		err := wslStream(asRoot, script, func(l string) {
+			fyne.Do(func() {
+				lines = append(lines, l)
+				if len(lines) > 400 {
+					lines = lines[len(lines)-400:]
+				}
+				out.SetText(strings.Join(lines, "\n"))
+				out.CursorRow = len(lines)
+				out.Refresh()
+			})
+		})
+		fyne.Do(func() {
+			bar.Stop()
+			bar.Hide()
+			if err != nil {
+				status.SetText("Failed: " + err.Error())
+				status.Importance = widget.DangerImportance
+				status.Refresh()
+			} else {
+				status.SetText("Done.")
+			}
+		})
+		u.refresh()
+	}()
+}
+
 // wslUser is the WSL user SiteMan runs as.
 func wslUser() (string, error) {
 	out, err := wsl("id -un")

@@ -16,7 +16,7 @@ import (
 // The versions offered for install. PHP comes from the ondrej/php PPA,
 // MariaDB from mariadb.org; Pantheon sites use 10.4 and 10.6.
 var (
-	phpVersions     = []string{"8.4", "8.3", "8.2", "8.1", "8.0", "7.4"}
+	phpVersions     = []string{"8.5", "8.4", "8.3", "8.2", "8.1", "8.0", "7.4"}
 	mariadbVersions = []string{"11.8", "11.4", "10.11", "10.6", "10.5", "10.4"}
 )
 
@@ -68,7 +68,7 @@ func (u *ui) phpPage() fyne.CanvasObject {
 		}
 		if !installed {
 			right = append(right, widget.NewButtonWithIcon("Install", theme.DownloadIcon(), func() {
-				u.runLong("Installing PHP "+v, func() (string, error) { return wslRun(true, "siteman php install "+v) })
+				u.runLive("Installing PHP "+v, true, "siteman php install "+v)
 			}))
 		}
 		left := container.NewVBox(title, note(detail))
@@ -208,7 +208,7 @@ func (u *ui) serviceDetail(key string) fyne.CanvasObject {
 			}
 			if !installed && !(inUse && st.Downloading) {
 				right = append(right, widget.NewButtonWithIcon("Install", theme.DownloadIcon(), func() {
-					u.runLong("Installing MariaDB "+v, func() (string, error) { return wslRun(false, "siteman db install "+v) })
+					u.runLive("Installing MariaDB "+v, false, "siteman db install "+v)
 				}))
 			}
 			left := container.NewHBox(dot(inUse && st.Ready), container.NewVBox(title, note(detail)))

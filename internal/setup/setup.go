@@ -18,6 +18,7 @@ import (
 	"siteman/internal/config"
 	"siteman/internal/paths"
 	"siteman/internal/php"
+	"siteman/internal/shim"
 )
 
 // Files setup writes. Tests and dry runs read them from here.
@@ -149,6 +150,10 @@ func run(root string, u *user.User) error {
 		if err := sudoWrite(s.path, s.body); err != nil {
 			return err
 		}
+	}
+	// `php` in a terminal follows the site you are in (see package shim).
+	if err := sudo("ln", "-sfn", bin, shim.Link); err != nil {
+		return err
 	}
 	unit := "siteman@" + u.Username + ".service"
 	cmds := [][]string{{"systemctl", "daemon-reload"}, {"systemctl", "enable", unit}, {"systemctl", "restart", unit}}
@@ -321,6 +326,10 @@ func Uninstall(username string, deleteData bool) error {
 			return err
 		}
 		fmt.Println("  removed", data, "(SiteMan's settings and every database it ran)")
+	}
+	if target, err := os.Readlink(shim.Link); err == nil && filepath.Base(target) == "siteman" {
+		_ = os.Remove(shim.Link)
+		fmt.Println("  removed", shim.Link)
 	}
 	if err := os.Remove("/usr/local/bin/siteman"); err == nil {
 		fmt.Println("  removed /usr/local/bin/siteman")

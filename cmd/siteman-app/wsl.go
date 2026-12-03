@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bufio"
 	"encoding/json"
 	"fmt"
 	"os/exec"
@@ -24,6 +25,24 @@ func wslRun(asRoot bool, script string) (string, error) {
 	cmd := wslCmd(map[bool]string{true: "root"}[asRoot], script+" 2>&1")
 	out, err := cmd.Output()
 	return string(out), err
+}
+
+// wslStream runs a script and passes each output line to line as it comes.
+func wslStream(asRoot bool, script string, line func(string)) error {
+	cmd := wslCmd(map[bool]string{true: "root"}[asRoot], script+" 2>&1")
+	out, err := cmd.StdoutPipe()
+	if err != nil {
+		return err
+	}
+	if err := cmd.Start(); err != nil {
+		return err
+	}
+	sc := bufio.NewScanner(out)
+	sc.Buffer(make([]byte, 64*1024), 1024*1024)
+	for sc.Scan() {
+		line(strings.TrimRight(sc.Text(), "\r"))
+	}
+	return cmd.Wait()
 }
 
 func wslCmd(user, script string) *exec.Cmd {

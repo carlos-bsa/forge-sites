@@ -44,6 +44,20 @@ func Installed() []string {
 	return out
 }
 
+// SystemDefault is the version Ubuntu's own `php` command runs (its
+// update-alternatives choice), "" when there is none.
+func SystemDefault() string {
+	target, err := filepath.EvalSymlinks(filepath.Join(BinDir, "php"))
+	if err != nil {
+		return ""
+	}
+	v := strings.TrimPrefix(filepath.Base(target), "php")
+	if !ValidVersion(v) {
+		return ""
+	}
+	return v
+}
+
 // Less compares "8.2" < "8.10" numerically.
 func Less(a, b string) bool {
 	pa, pb := strings.Split(a, "."), strings.Split(b, ".")

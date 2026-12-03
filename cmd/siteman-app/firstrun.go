@@ -83,13 +83,11 @@ func (u *ui) setupSteps() []step {
 			log(out)
 			return err
 		}},
-		{"PHP " + defaultPHP, func(log func(string)) error {
-			if out, _ := wslRun(false, "siteman php list"); strings.Contains(out, "php-fpm") {
-				log(out)
-				return nil
-			}
-			log("installing from the ondrej/php PPA, this takes a few minutes")
-			out, err := wslRun(true, "siteman php install "+defaultPHP)
+		{"PHP (your current default)", func(log func(string)) error {
+			// The version Ubuntu's php points at, else 8.3; install its FPM if missing.
+			script := `v=$(readlink -f /usr/bin/php 2>/dev/null | sed -n 's/.*php\([0-9]*\.[0-9]*\)$/\1/p'); v=${v:-` + defaultPHP + `}; ` +
+				`if [ -x /usr/sbin/php-fpm$v ]; then echo "PHP $v is ready"; else echo "Installing PHP $v"; siteman php install $v; fi`
+			out, err := wslRun(true, script)
 			log(tail(out, 8))
 			return err
 		}},

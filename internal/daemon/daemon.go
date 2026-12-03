@@ -64,9 +64,18 @@ type WebServer interface {
 
 // New opens config.json under root.
 func New(root string, logger *log.Logger) (*Daemon, error) {
+	_, statErr := os.Stat(paths.Config(root))
 	store, err := config.Open(paths.Config(root))
 	if err != nil {
 		return nil, err
+	}
+	if os.IsNotExist(statErr) {
+		// First start: use the PHP the user already runs, not a fixed version.
+		if v := php.SystemDefault(); v != "" {
+			if err := store.Update(func(c *config.Config) error { c.DefaultPHP = v; return nil }); err != nil {
+				return nil, err
+			}
+		}
 	}
 	return &Daemon{Root: root, Store: store, Sup: supervisor.New(), Web: &web.Server{}, Log: logger}, nil
 }
