@@ -49,10 +49,7 @@ func Resolve(cfg config.Config, scanned []project.Info, installedPHP []string) [
 		if !contains(installedPHP, v.PHP.Version) {
 			v.Problems = append(v.Problems, "PHP "+v.PHP.Version+" is not installed (siteman php install "+v.PHP.Version+")")
 		}
-		if v.MariaDB.Version != cfg.MariaDB {
-			v.Problems = append(v.Problems, fmt.Sprintf("%s asks for MariaDB %s; SiteMan runs %s for every site",
-				v.MariaDB.Source, v.MariaDB.Version, cfg.MariaDB))
-		}
+		v.DBHost = fmt.Sprintf("127.0.0.1:%d", mariadb.Port(v.MariaDB.Version, cfg.MariaDB, cfg.Ports.MariaDB))
 		views[v.Name] = v
 	}
 
@@ -126,4 +123,19 @@ func contains(list []string, s string) bool {
 		}
 	}
 	return false
+}
+
+// MariaDBVersionsInUse lists the default MariaDB version plus every version a
+// site asks for, default first.
+func MariaDBVersionsInUse(cfg config.Config, views []SiteView) []string {
+	out := []string{cfg.MariaDB}
+	seen := map[string]bool{cfg.MariaDB: true}
+	for _, v := range views {
+		if ver := v.MariaDB.Version; ver != "" && !seen[ver] {
+			seen[ver] = true
+			out = append(out, ver)
+		}
+	}
+	sort.Slice(out[1:], func(i, j int) bool { return php.Less(out[1+i], out[1+j]) })
+	return out
 }

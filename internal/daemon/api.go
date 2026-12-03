@@ -33,6 +33,7 @@ func (d *Daemon) serveAPI(addr, token string) (func(), error) {
 	mux.HandleFunc("POST /v1/sites/{name}/php", d.handlePHP)
 	mux.HandleFunc("POST /v1/sites/{name}/secure", d.handleSecure)
 	mux.HandleFunc("POST /v1/mariadb", d.handleMariaDB)
+	mux.HandleFunc("POST /v1/settings", d.handleSettings)
 	mux.HandleFunc("GET /v1/ca", d.handleCA)
 
 	ln, err := net.Listen("tcp", addr)
@@ -160,6 +161,44 @@ func (d *Daemon) handleCA(w http.ResponseWriter, r *http.Request) {
 // CARoot is the root certificate of Caddy's local CA.
 func CARoot(root string) string {
 	return filepath.Join(paths.Caddy(root), "pki", "authorities", "local", "root.crt")
+}
+
+func (d *Daemon) handleSettings(w http.ResponseWriter, r *http.Request) {
+	var req api.Settings
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		reply(w, nil, badRequest(err))
+		return
+	}
+	if req.DefaultPHP != "" && !php.ValidVersion(req.DefaultPHP) {
+		reply(w, nil, badRequest(fmt.Errorf("invalid PHP version %q", req.DefaultPHP)))
+		return
+	}
+	if req.MariaDB != "" && !php.ValidVersion(req.MariaDB) {
+		reply(w, nil, badRequest(fmt.Errorf("invalid MariaDB version %q", req.MariaDB)))
+		return
+	}
+	for _, f := range req.ScanFolders {
+		if !filepath.IsAbs(f) {
+			reply(w, nil, badRequest(fmt.Errorf("project folder %q must be a full WSL path", f)))
+			return
+		}
+	}
+	err := d.Store.Update(func(c *config.Config) error {
+		if req.DefaultPHP != "" {
+			c.DefaultPHP = req.DefaultPHP
+		}
+		if req.MariaDB != "" {
+			c.MariaDB = req.MariaDB
+		}
+		if req.ScanFolders != nil {
+			c.ScanFolders = req.ScanFolders
+		}
+		return nil
+	})
+	if err == nil {
+		err = d.Sync()
+	}
+	reply(w, d.Status(), err)
 }
 
 func (d *Daemon) handleMariaDB(w http.ResponseWriter, r *http.Request) {

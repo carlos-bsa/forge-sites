@@ -46,6 +46,8 @@ Usage:
   siteman doctor                        check ports, PHP, DNS and the daemon
   siteman setup                         install the systemd unit and DNS drop-in (asks for sudo)
   siteman start | stop | restart        control the daemon's systemd unit
+  siteman uninstall --for <user> [--delete-data]
+                                        remove SiteMan's service and files (as root)
   siteman daemon                        run the daemon in this terminal
 `
 
@@ -99,6 +101,26 @@ func run(args []string) error {
 			return setup.Run(root)
 		}
 		return errors.New("usage: siteman setup | setup --for <user> (as root) | setup --enable-systemd (as root)")
+	case "uninstall":
+		user, del := "", false
+		for i := 1; i < len(args); i++ {
+			switch {
+			case args[i] == "--for" && i+1 < len(args):
+				user = args[i+1]
+				i++
+			case args[i] == "--delete-data":
+				del = true
+			default:
+				return errors.New("usage: siteman uninstall --for <user> [--delete-data] (as root)")
+			}
+		}
+		if user == "" {
+			return errors.New("usage: siteman uninstall --for <user> [--delete-data] (as root)")
+		}
+		return setup.Uninstall(user, del)
+	case "version":
+		fmt.Println("siteman", api.Version)
+		return nil
 	case "start", "stop", "restart":
 		return setup.Systemctl(args[0])
 	default:

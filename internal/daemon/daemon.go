@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"net/http"
 	"os"
 	"path/filepath"
 	"siteman/internal/api"
@@ -40,11 +41,18 @@ type Daemon struct {
 	lastErr  string
 	lastSync time.Time
 
-	dbMu      sync.Mutex
-	dbBusy    bool            // a database pass is running
-	dbVersion string          // version the bootstrap ran for
-	dbMade    map[string]bool // databases known to exist
-	dbErr     string
+	dbMu sync.Mutex
+	dbs  map[string]*dbState // by MariaDB version
+}
+
+// dbState tracks one MariaDB version's server.
+type dbState struct {
+	busy        bool            // a database pass is running
+	booted      bool            // root logins set up
+	made        map[string]bool // databases known to exist
+	err         string
+	downloading bool
+	dlFailed    time.Time // last failed download, retried after a while
 }
 
 // WebServer is the part of web.Server the daemon uses (tests swap it).
@@ -88,17 +96,33 @@ func (d *Daemon) Sync() error {
 		}
 	}
 
-	if len(views) > 0 {
-		spec, err := mariadb.Prepare(d.Root, cfg.MariaDB, cfg.Ports.MariaDB)
+	wantDB := map[string]bool{}
+	for _, version := range MariaDBVersionsInUse(cfg, views) {
+		port := mariadb.Port(version, cfg.MariaDB, cfg.Ports.MariaDB)
+		if port == 0 {
+			errs = append(errs, "unsupported MariaDB version "+version)
+			continue
+		}
+		if _, err := mariadb.Find(d.Root, version); err != nil {
+			d.downloadMariaDB(version)
+			continue
+		}
+		spec, err := mariadb.Prepare(d.Root, version, port)
 		if err != nil {
 			errs = append(errs, err.Error())
-			d.Sup.Stop("mariadb")
-		} else {
-			d.Sup.Ensure(spec)
-			d.ensureDatabases(cfg.MariaDB, views)
+			d.dbMu.Lock()
+			d.state(version).err = firstLines(err.Error(), 2)
+			d.dbMu.Unlock()
+			continue
 		}
-	} else {
-		d.Sup.Stop("mariadb")
+		wantDB[spec.Name] = true
+		d.Sup.Ensure(spec)
+		d.ensureDatabases(version, views)
+	}
+	for _, name := range d.Sup.Names() {
+		if strings.HasPrefix(name, "mariadb") && !wantDB[name] {
+			d.Sup.Stop(name)
+		}
 	}
 
 	cf := web.Caddyfile(web.Options{
@@ -113,6 +137,19 @@ func (d *Daemon) Sync() error {
 		errs = append(errs, err.Error())
 	}
 
+	// Tell each site about its database server's state.
+	d.dbMu.Lock()
+	for i, v := range views {
+		st := d.state(v.MariaDB.Version)
+		switch {
+		case st.downloading:
+			views[i].Problems = append(views[i].Problems, "MariaDB "+v.MariaDB.Version+" is downloading")
+		case st.err != "":
+			views[i].Problems = append(views[i].Problems, "MariaDB "+v.MariaDB.Version+": "+st.err)
+		}
+	}
+	d.dbMu.Unlock()
+
 	d.views, d.lastSync = views, time.Now()
 	d.lastErr = strings.Join(errs, "; ")
 	if d.lastErr != "" {
@@ -121,45 +158,83 @@ func (d *Daemon) Sync() error {
 	return nil
 }
 
-// ensureDatabases waits for MariaDB in the background, then creates any
-// site database that is missing. One pass runs at a time; the next sync
-// picks up whatever this one missed.
-func (d *Daemon) ensureDatabases(version string, views []SiteView) {
-	d.dbMu.Lock()
-	if d.dbBusy {
-		d.dbMu.Unlock()
-		return
+// state returns a version's tracking state; call with dbMu held.
+func (d *Daemon) state(version string) *dbState {
+	if d.dbs == nil {
+		d.dbs = map[string]*dbState{}
 	}
-	if d.dbVersion != version {
-		d.dbMade, d.dbVersion = map[string]bool{}, ""
+	st := d.dbs[version]
+	if st == nil {
+		st = &dbState{made: map[string]bool{}}
+		d.dbs[version] = st
 	}
-	var missing []string
-	for _, v := range views {
-		if v.DB != "" && !d.dbMade[v.DB] {
-			missing = append(missing, v.DB)
-		}
-	}
-	if len(missing) == 0 && d.dbVersion == version {
-		d.dbMu.Unlock()
-		return
-	}
-	d.dbBusy = true
-	d.dbMu.Unlock()
+	return st
+}
 
+// downloadMariaDB fetches a missing version from mariadb.org in the
+// background; the next sync starts it. A failure is retried after 10 minutes.
+func (d *Daemon) downloadMariaDB(version string) {
+	d.dbMu.Lock()
+	st := d.state(version)
+	if st.downloading || time.Since(st.dlFailed) < 10*time.Minute {
+		d.dbMu.Unlock()
+		return
+	}
+	st.downloading, st.err = true, ""
+	d.dbMu.Unlock()
 	go func() {
-		err := d.databasePass(version, missing)
+		d.Log.Printf("downloading MariaDB %s", version)
+		err := mariadb.Install(&http.Client{Timeout: 30 * time.Minute}, d.Root, version, nil)
 		d.dbMu.Lock()
-		defer d.dbMu.Unlock()
-		d.dbBusy = false
-		d.dbErr = ""
+		st.downloading = false
 		if err != nil {
-			d.dbErr = err.Error()
-			d.Log.Printf("mariadb: %v", err)
+			st.err, st.dlFailed = "download failed: "+err.Error(), time.Now()
+			d.Log.Printf("MariaDB %s: %v", version, err)
+		}
+		d.dbMu.Unlock()
+		if err == nil {
+			d.Log.Printf("MariaDB %s downloaded", version)
+			_ = d.Sync()
 		}
 	}()
 }
 
-func (d *Daemon) databasePass(version string, missing []string) error {
+// ensureDatabases waits for a version's server in the background, then
+// creates the missing databases of the sites that use it. One pass per
+// version runs at a time; the next sync picks up whatever it missed.
+func (d *Daemon) ensureDatabases(version string, views []SiteView) {
+	d.dbMu.Lock()
+	st := d.state(version)
+	if st.busy {
+		d.dbMu.Unlock()
+		return
+	}
+	var missing []string
+	for _, v := range views {
+		if v.MariaDB.Version == version && v.DB != "" && !st.made[v.DB] {
+			missing = append(missing, v.DB)
+		}
+	}
+	if len(missing) == 0 && st.booted {
+		d.dbMu.Unlock()
+		return
+	}
+	st.busy = true
+	d.dbMu.Unlock()
+
+	go func() {
+		err := d.databasePass(version, st, missing)
+		d.dbMu.Lock()
+		defer d.dbMu.Unlock()
+		st.busy, st.err = false, ""
+		if err != nil {
+			st.err = err.Error()
+			d.Log.Printf("MariaDB %s: %v", version, err)
+		}
+	}()
+}
+
+func (d *Daemon) databasePass(version string, st *dbState, missing []string) error {
 	r, err := mariadb.Find(d.Root, version)
 	if err != nil {
 		return err
@@ -171,14 +246,14 @@ func (d *Daemon) databasePass(version string, missing []string) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	d.dbMu.Lock()
-	needBoot := d.dbVersion != version
+	booted := st.booted
 	d.dbMu.Unlock()
-	if needBoot {
+	if !booted {
 		if err := c.Bootstrap(ctx); err != nil {
 			return err
 		}
 		d.dbMu.Lock()
-		d.dbVersion = version
+		st.booted = true
 		d.dbMu.Unlock()
 	}
 	for _, db := range missing {
@@ -186,9 +261,9 @@ func (d *Daemon) databasePass(version string, missing []string) error {
 			return err
 		}
 		d.dbMu.Lock()
-		d.dbMade[db] = true
+		st.made[db] = true
 		d.dbMu.Unlock()
-		d.Log.Printf("database %s ready", db)
+		d.Log.Printf("database %s ready on MariaDB %s", db, version)
 	}
 	return nil
 }
@@ -211,11 +286,18 @@ func (d *Daemon) Status() Status {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	cfg := d.Store.Get()
+	var dbs []DBStatus
 	d.dbMu.Lock()
-	db := DBStatus{Version: cfg.MariaDB, Port: cfg.Ports.MariaDB, Ready: d.dbVersion == cfg.MariaDB, Error: d.dbErr}
+	for _, version := range MariaDBVersionsInUse(cfg, d.views) {
+		st := d.state(version)
+		dbs = append(dbs, DBStatus{Version: version, Port: mariadb.Port(version, cfg.MariaDB, cfg.Ports.MariaDB),
+			Default: version == cfg.MariaDB, Ready: st.booted && st.err == "", Downloading: st.downloading, Error: st.err})
+	}
 	d.dbMu.Unlock()
-	return Status{Root: d.Root, LastSync: d.lastSync, LastErr: d.lastErr,
-		PHP: php.Installed(), Procs: d.Sup.States(), Sites: len(d.views), MariaDB: db}
+	set := api.Settings{DefaultPHP: cfg.DefaultPHP, MariaDB: cfg.MariaDB, ScanFolders: cfg.ScanFolders,
+		TLD: cfg.TLD, HTTPPort: cfg.Ports.HTTP, HTTPSPort: cfg.Ports.HTTPS, DNSPort: cfg.Ports.DNS}
+	return Status{Version: api.Version, Settings: set, Root: d.Root, LastSync: d.lastSync, LastErr: d.lastErr,
+		PHP: php.Installed(), Procs: d.Sup.States(), Sites: len(d.views), MariaDB: dbs}
 }
 
 // Run syncs, serves the API, re-syncs every interval (to pick up new folders)
@@ -280,4 +362,13 @@ func EnsureToken(root string) (string, error) {
 		return "", err
 	}
 	return token, nil
+}
+
+// firstLines keeps the start of a long error for status and site problems.
+func firstLines(s string, n int) string {
+	lines := strings.Split(strings.TrimSpace(s), "\n")
+	if len(lines) > n {
+		lines = lines[:n]
+	}
+	return strings.Join(lines, " ")
 }

@@ -120,7 +120,7 @@ func TestSystemServer(t *testing.T) {
 	r, _ := Find(root, version)
 	c := NewClient(root, r)
 	if err := c.WaitReady(30 * time.Second); err != nil {
-		log, _ := os.ReadFile(filepath.Join(paths.Logs(root), "mariadb.log"))
+		log, _ := os.ReadFile(LogFile(root, version))
 		t.Fatalf("%v\n%s", err, log)
 	}
 	ctx := context.Background()
@@ -138,5 +138,20 @@ func TestSystemServer(t *testing.T) {
 	out, err := exec.Command(r.Client, "--no-defaults", "-h", "127.0.0.1", "-P", "33306", "-uroot", "-e", "SELECT CURRENT_USER()").CombinedOutput()
 	if err != nil || !strings.Contains(string(out), "root@") {
 		t.Fatalf("tcp login: %v %s", err, out)
+	}
+}
+
+func TestPort(t *testing.T) {
+	for v, want := range map[string]int{"10.6": 3306, "10.4": 3104, "10.11": 3111, "11.4": 3204, "x": 0} {
+		if got := Port(v, "10.6", 3306); got != want {
+			t.Errorf("Port(%s) = %d, want %d", v, got, want)
+		}
+	}
+}
+
+func TestMissingLibs(t *testing.T) {
+	ldd := []byte("\tlinux-vdso.so.1 (0x00007ffc)\n\tlibaio.so.1 => not found\n\tlibz.so.1 => /lib/x86_64-linux-gnu/libz.so.1 (0x1)\n\tlibncurses.so.5 => not found\n")
+	if got := strings.Join(missingLibs(ldd), ","); got != "libaio.so.1,libncurses.so.5" {
+		t.Fatal(got)
 	}
 }

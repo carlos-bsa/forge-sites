@@ -291,3 +291,40 @@ func withSystemd(conf string) string {
 	}
 	return strings.Join(lines, "\n") + "\n"
 }
+
+// Uninstall removes what setup added, as root, for username: the service,
+// the polkit rule, the DNS drop-in and /usr/local/bin/siteman. Sites, their
+// databases and SiteMan's data folder stay unless deleteData is set. PHP and
+// apt packages are left installed.
+func Uninstall(username string, deleteData bool) error {
+	if os.Geteuid() != 0 {
+		return errors.New("uninstall needs root (the app runs it with `wsl -u root`; by hand: sudo siteman uninstall --for $USER)")
+	}
+	u, err := user.Lookup(username)
+	if err != nil {
+		return err
+	}
+	unit := "siteman@" + u.Username + ".service"
+	_ = sudo("systemctl", "disable", "--now", unit)
+	for _, p := range []string{UnitPath, PolkitPath, ResolvedPath} {
+		if err := os.Remove(p); err == nil {
+			fmt.Println("  removed", p)
+		}
+	}
+	_ = sudo("systemctl", "daemon-reload")
+	if !IsWSL() {
+		_ = sudo("systemctl", "restart", "systemd-resolved")
+	}
+	if deleteData {
+		data := filepath.Join(u.HomeDir, ".local", "share", "siteman")
+		if err := os.RemoveAll(data); err != nil {
+			return err
+		}
+		fmt.Println("  removed", data, "(SiteMan's settings and every database it ran)")
+	}
+	if err := os.Remove("/usr/local/bin/siteman"); err == nil {
+		fmt.Println("  removed /usr/local/bin/siteman")
+	}
+	fmt.Println("SiteMan is uninstalled from WSL. Your site folders were not touched.")
+	return nil
+}

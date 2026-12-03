@@ -21,28 +21,48 @@ type SiteView struct {
 	Node     versions.Choice `json:"node"`
 	MariaDB  versions.Choice `json:"mariadb"`
 	DB       string          `json:"db,omitempty"`
+	DBHost   string          `json:"db_host,omitempty"` // "127.0.0.1:3104", for wp-config's DB_HOST
 	Secure   bool            `json:"secure"`
 	Linked   bool            `json:"linked"` // added explicitly, not only found in a scan folder
 	Problems []string        `json:"problems,omitempty"`
 }
 
+// Version is SiteMan's version, shared by the daemon, CLI and app.
+const Version = "0.2.0"
+
+// Settings is the part of config.json the app edits (POST /v1/settings sets
+// the fields that are not empty).
+type Settings struct {
+	DefaultPHP  string   `json:"default_php,omitempty"`
+	MariaDB     string   `json:"mariadb,omitempty"`
+	ScanFolders []string `json:"scan_folders,omitempty"`
+	TLD         string   `json:"tld,omitempty"`
+	HTTPPort    int      `json:"http_port,omitempty"`
+	HTTPSPort   int      `json:"https_port,omitempty"`
+	DNSPort     int      `json:"dns_port,omitempty"`
+}
+
 // Status is GET /v1/status.
 type Status struct {
+	Version  string      `json:"version"`
+	Settings Settings    `json:"settings"`
 	Root     string      `json:"root"`
 	LastSync time.Time   `json:"last_sync"`
 	LastErr  string      `json:"last_error,omitempty"`
 	PHP      []string    `json:"php_installed"`
 	Procs    []ProcState `json:"processes"`
 	Sites    int         `json:"sites"`
-	MariaDB  DBStatus    `json:"mariadb"`
+	MariaDB  []DBStatus  `json:"mariadb"`
 }
 
 // DBStatus is the database server's state.
 type DBStatus struct {
-	Version string `json:"version"`
-	Port    int    `json:"port"`
-	Ready   bool   `json:"ready"`
-	Error   string `json:"error,omitempty"`
+	Version     string `json:"version"`
+	Port        int    `json:"port"`
+	Default     bool   `json:"default"`
+	Ready       bool   `json:"ready"`
+	Downloading bool   `json:"downloading,omitempty"`
+	Error       string `json:"error,omitempty"`
 }
 
 // AddRequest links a folder as a site.

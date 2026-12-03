@@ -108,8 +108,28 @@ func serverVersion(bin string) string {
 	return ""
 }
 
-// Socket is the server's unix socket.
-func Socket(root string) string { return filepath.Join(paths.Run(root), "mariadb.sock") }
+// Socket is a version's unix socket.
+func Socket(root, version string) string {
+	return filepath.Join(paths.Run(root), "mariadb-"+version+".sock")
+}
+
+// Port is the TCP port a version listens on. The default version uses the
+// configured port (3306); the others get a fixed port from their version so
+// a site's DB_HOST never changes: 10.4 -> 3104, 10.6 -> 3106, 10.11 -> 3111,
+// 11.4 -> 3204.
+func Port(version, defaultVersion string, defaultPort int) int {
+	if version == defaultVersion {
+		return defaultPort
+	}
+	var major, minor int
+	if _, err := fmt.Sscanf(version, "%d.%d", &major, &minor); err != nil || major < 10 || minor > 99 {
+		return 0
+	}
+	return 3000 + (major-9)*100 + minor
+}
+
+// SpecName is the supervisor name of a version's server.
+func SpecName(version string) string { return "mariadb" + version }
 
 // DataDir is where a version keeps its databases.
 func DataDir(root, version string) string { return paths.MariaDBData(root, version) }
@@ -119,16 +139,21 @@ func cnf(root string, r Release, port int) string {
 	data := DataDir(root, r.Version)
 	var b strings.Builder
 	fmt.Fprintf(&b, "# Managed by SiteMan. Regenerated on every start.\n[mariadbd]\n")
-	fmt.Fprintf(&b, "basedir = %s\ndatadir = %s\nsocket = %s\n", r.Base, data, Socket(root))
+	fmt.Fprintf(&b, "basedir = %s\ndatadir = %s\nsocket = %s\n", r.Base, data, Socket(root, r.Version))
 	fmt.Fprintf(&b, "port = %d\nbind-address = 127.0.0.1\n", port)
 	fmt.Fprintf(&b, "pid-file = %s\nlog-error = %s\n",
-		filepath.Join(paths.Run(root), "mariadb.pid"), filepath.Join(paths.Logs(root), "mariadb.log"))
+		filepath.Join(paths.Run(root), "mariadb-"+r.Version+".pid"), LogFile(root, r.Version))
 	b.WriteString("character-set-server = utf8mb4\ncollation-server = utf8mb4_unicode_ci\n")
 	b.WriteString("max_allowed_packet = 256M\ninnodb_buffer_pool_size = 256M\nskip-name-resolve\n")
 	if os.Geteuid() == 0 {
 		b.WriteString("user = root\n")
 	}
 	return b.String()
+}
+
+// LogFile is a version's error log.
+func LogFile(root, version string) string {
+	return filepath.Join(paths.Logs(root), "mariadb-"+version+".log")
 }
 
 func cnfPath(root, version string) string {
@@ -151,19 +176,21 @@ func Prepare(root, version string, port int) (supervisor.Spec, error) {
 	if err := os.WriteFile(conf, []byte(cnf(root, r, port)), 0o600); err != nil {
 		return supervisor.Spec{}, err
 	}
-	if err := initData(root, r, conf); err != nil {
+	env := libEnv(root, r)
+	if err := initData(root, r, conf, env); err != nil {
 		return supervisor.Spec{}, err
 	}
 	return supervisor.Spec{
-		Name:    "mariadb",
+		Name:    SpecName(version),
 		Path:    r.Server,
 		Args:    []string{"--defaults-file=" + conf},
-		LogFile: filepath.Join(paths.Logs(root), "mariadb.out"),
+		Env:     env,
+		LogFile: filepath.Join(paths.Logs(root), "mariadb-"+version+".out"),
 	}, nil
 }
 
 // initData runs mariadb-install-db once per version.
-func initData(root string, r Release, conf string) error {
+func initData(root string, r Release, conf string, env []string) error {
 	data := DataDir(root, r.Version)
 	if _, err := os.Stat(filepath.Join(data, "mysql")); err == nil {
 		return nil
@@ -172,12 +199,13 @@ func initData(root string, r Release, conf string) error {
 		return err
 	}
 	args := []string{"--defaults-file=" + conf, "--basedir=" + r.Base, "--datadir=" + data,
-		"--auth-root-authentication-method=normal", "--skip-test-db"}
+		"--auth-root-authentication-method=normal"}
 	if os.Geteuid() == 0 {
 		args = append(args, "--user=root")
 	}
 	cmd := exec.Command(r.Install, args...)
 	cmd.Dir = r.Base // the tarball's script finds its files relative to here
+	cmd.Env = append(os.Environ(), env...)
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		_ = os.RemoveAll(data) // so the next start tries again from scratch
@@ -190,15 +218,28 @@ func initData(root string, r Release, conf string) error {
 type Client struct {
 	Bin    string // the mariadb client
 	Socket string
+	Env    []string
 }
 
-// NewClient returns a client for the server a release runs.
-func NewClient(root string, r Release) Client { return Client{Bin: r.Client, Socket: Socket(root)} }
+// NewClient returns a client for the server a release runs. It prefers the
+// system's mariadb client when there is one: newer clients talk to older
+// servers, and old tarball clients may miss libraries on new Ubuntu.
+func NewClient(root string, r Release) Client {
+	bin := r.Client
+	for _, c := range []string{filepath.Join(SystemBase, "bin", "mariadb"), filepath.Join(SystemBase, "bin", "mysql")} {
+		if _, err := os.Stat(c); err == nil {
+			bin = c
+			break
+		}
+	}
+	return Client{Bin: bin, Socket: Socket(root, r.Version), Env: libEnv(root, r)}
+}
 
 // Exec runs SQL as root.
 func (c Client) Exec(ctx context.Context, sql string) (string, error) {
 	cmd := exec.CommandContext(ctx, c.Bin, "--no-defaults", "--user=root", "--socket="+c.Socket,
 		"--batch", "--skip-column-names", "-e", sql)
+	cmd.Env = append(os.Environ(), c.Env...)
 	var out, errb bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &out, &errb
 	if err := cmd.Run(); err != nil {
@@ -225,7 +266,7 @@ func (c Client) WaitReady(timeout time.Duration) error {
 		}
 		time.Sleep(300 * time.Millisecond)
 	}
-	return errors.New("MariaDB did not start; see logs/mariadb.log")
+	return errors.New("MariaDB did not start; see its mariadb-<version>.log in SiteMan's logs folder")
 }
 
 // Bootstrap lets root log in over TCP from 127.0.0.1 and ::1 without a
@@ -236,6 +277,7 @@ func (c Client) Bootstrap(ctx context.Context) error {
 		fmt.Fprintf(&b, "CREATE USER IF NOT EXISTS 'root'@'%s' IDENTIFIED BY '';", host)
 		fmt.Fprintf(&b, "GRANT ALL PRIVILEGES ON *.* TO 'root'@'%s' WITH GRANT OPTION;", host)
 	}
+	b.WriteString("DROP DATABASE IF EXISTS test;")
 	_, err := c.Exec(ctx, b.String())
 	return err
 }
