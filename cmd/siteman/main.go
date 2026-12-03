@@ -11,6 +11,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"os/exec"
 	"os/signal"
 	"path/filepath"
 	"strings"
@@ -49,6 +50,7 @@ Usage:
   siteman db install <version>          download a MariaDB release from mariadb.org (no sudo)
   siteman db use <version>              use that MariaDB for every site
   siteman db use <version> <site>       move one site to another version ("default" to undo)
+  siteman db stop | start               stop MariaDB (it stays off) or start it again
   siteman wpconfig <site> [--replace]   write the site's wp-config-local.php now
   siteman mail                          Mailpit's state and inbox address
   siteman mail install                  download Mailpit, which catches the sites' email
@@ -368,6 +370,27 @@ func dbCmd(root string, args []string) error {
 			fmt.Printf("%s\tdownloaded\t%s\n", v, paths.MariaDB(root, v))
 		}
 		return nil
+	case "stop", "start":
+		// Ubuntu's server is systemd's: switch it (and keep it that way), then tell the daemon.
+		on := args[0] == "start"
+		if _, err := mariadb.FindSystem(); err == nil {
+			verb := []string{"systemctl", "disable", "--now", "mariadb"}
+			if on {
+				verb = []string{"systemctl", "enable", "--now", "mariadb"}
+			}
+			if os.Geteuid() != 0 {
+				verb = append([]string{"sudo"}, verb...)
+			}
+			cmd := exec.Command(verb[0], verb[1:]...)
+			cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
+			if err := cmd.Run(); err != nil {
+				return err
+			}
+		}
+		if os.Geteuid() == 0 {
+			return nil // as root (from the app) the app tells the daemon itself
+		}
+		return call(root, "POST", "/v1/mariadb/power", map[string]bool{"on": on}, map[bool]string{true: "MariaDB started", false: "MariaDB stopped (it stays off until you start it)"}[on])
 	case "grant":
 		// As root, from setup: create SiteMan's user in the system MariaDB.
 		if len(args) != 3 || args[1] != "--for" {

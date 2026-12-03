@@ -111,7 +111,16 @@ func (d *Daemon) Sync() error {
 		errs = append(errs, err.Error())
 	}
 	wantDB := map[string]bool{}
-	for _, version := range MariaDBVersionsInUse(cfg, views) {
+	dbVersions := MariaDBVersionsInUse(cfg, views)
+	if cfg.MariaDBOff {
+		dbVersions = nil // stopped: every mariadb* process is stopped below
+		d.dbMu.Lock()
+		for _, st := range d.dbs {
+			st.booted = false
+		}
+		d.dbMu.Unlock()
+	}
+	for _, version := range dbVersions {
 		if version == cfg.MariaDB && source == "system" {
 			d.ensureDatabases(version, views, login, true) // systemd runs it
 			continue
@@ -177,6 +186,10 @@ func (d *Daemon) Sync() error {
 	for i, v := range views {
 		if v.MariaDB.Version == "" {
 			views[i].Problems = append(views[i].Problems, "No MariaDB yet: run Setup to pick the version to install")
+			continue
+		}
+		if cfg.MariaDBOff {
+			views[i].Problems = append(views[i].Problems, "MariaDB is stopped: start it from Services")
 			continue
 		}
 		st := d.state(v.MariaDB.Version)
@@ -347,7 +360,7 @@ func (d *Daemon) Status() Status {
 	}
 	st := Status{Version: api.Version, Settings: set, MariaDBInstalled: inst, Root: d.Root, LastSync: d.lastSync, LastErr: d.lastErr,
 		PHP: php.Installed(), Procs: d.Sup.States(), Sites: len(d.views), MariaDB: dbs,
-		MariaDBSource: source, MariaDBSystem: sysVersion}
+		MariaDBSource: source, MariaDBSystem: sysVersion, MariaDBOff: cfg.MariaDBOff}
 	if l, err := mariadb.EnsureLogin(d.Root); err == nil {
 		st.DBUser, st.DBPassword = l.User, l.Password
 	}

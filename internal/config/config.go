@@ -47,8 +47,10 @@ type Config struct {
 	// MariaDBSource is "system" (Ubuntu's server), "siteman" (a version
 	// SiteMan downloaded and runs) or "" (the system one when installed).
 	MariaDBSource string `json:"mariadb_source,omitempty"`
-	Ports         Ports  `json:"ports"`
-	Sites         []Site `json:"sites"`
+	// MariaDBOff is set by Stop MariaDB: SiteMan runs no MariaDB until Start.
+	MariaDBOff bool   `json:"mariadb_off,omitempty"`
+	Ports      Ports  `json:"ports"`
+	Sites      []Site `json:"sites"`
 }
 
 // Default is the config a fresh install starts with.

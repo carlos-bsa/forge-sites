@@ -69,6 +69,7 @@ type Status struct {
 	// runs) or "" (none yet: Setup asks which version to install).
 	MariaDBSource string `json:"mariadb_source"`
 	MariaDBSystem string `json:"mariadb_system,omitempty"` // Ubuntu's version, if installed
+	MariaDBOff    bool   `json:"mariadb_off,omitempty"`    // stopped with Stop MariaDB
 	DBUser        string `json:"db_user,omitempty"`
 	DBPassword    string `json:"db_password,omitempty"`
 	Mail          Mail   `json:"mail"`

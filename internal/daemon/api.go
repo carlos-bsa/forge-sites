@@ -35,6 +35,7 @@ func (d *Daemon) serveAPI(addr, token string) (func(), error) {
 	mux.HandleFunc("POST /v1/sites/{name}/mariadb", d.handleSiteMariaDB)
 	mux.HandleFunc("POST /v1/sites/{name}/wpconfig", d.handleLocalConfig)
 	mux.HandleFunc("POST /v1/mariadb", d.handleMariaDB)
+	mux.HandleFunc("POST /v1/mariadb/power", d.handleMariaDBPower)
 	mux.HandleFunc("POST /v1/php/{version}/reload", d.handlePHPReload)
 	mux.HandleFunc("POST /v1/settings", d.handleSettings)
 	mux.HandleFunc("GET /v1/ca", d.handleCA)
@@ -300,4 +301,22 @@ func (d *Daemon) handlePHPReload(w http.ResponseWriter, r *http.Request) {
 	}
 	d.Sup.Stop("php" + v)
 	reply(w, nil, d.Sync())
+}
+
+// handleMariaDBPower stops or starts the MariaDB servers SiteMan runs. The
+// system server (Ubuntu's) is switched by systemd as root, which the app
+// and `siteman db stop|start` do before calling this.
+func (d *Daemon) handleMariaDBPower(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		On bool `json:"on"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		reply(w, nil, badRequest(err))
+		return
+	}
+	err := d.Store.Update(func(c *config.Config) error { c.MariaDBOff = !req.On; return nil })
+	if err == nil {
+		err = d.Sync()
+	}
+	reply(w, nil, err)
 }

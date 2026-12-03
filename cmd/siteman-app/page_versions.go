@@ -138,10 +138,15 @@ func (u *ui) servicesPage() fyne.CanvasObject {
 	}
 	set := u.st.Settings
 	dbOK, dbDetail := false, "Not running"
+	if u.st.MariaDBOff {
+		dbDetail = "Stopped"
+	}
 	for _, d := range u.st.MariaDB {
 		if d.Default {
 			dbOK = d.Ready
-			dbDetail = fmt.Sprintf("%s · Port %d", d.Version, d.Port)
+			if !u.st.MariaDBOff {
+				dbDetail = fmt.Sprintf("%s · Port %d", d.Version, d.Port)
+			}
 		}
 	}
 	if n := len(u.st.MariaDB); n > 1 {
@@ -274,7 +279,7 @@ func (u *ui) serviceDetail(key string) fyne.CanvasObject {
 			rows = append(rows, container.NewBorder(nil, nil, left, container.NewHBox(right...)))
 		}
 		body = []fyne.CanvasObject{
-			widget.NewLabelWithStyle("MariaDB", fyne.TextAlignLeading, fyne.TextStyle{Bold: true}),
+			container.NewBorder(nil, nil, widget.NewLabelWithStyle("MariaDB", fyne.TextAlignLeading, fyne.TextStyle{Bold: true}), u.mariadbPowerButton()),
 			muted(u.mariadbIntro()),
 			section("Versions", rows...),
 		}
@@ -345,4 +350,56 @@ func (u *ui) dbPort() int {
 		}
 	}
 	return 3306
+}
+
+// mariadbPowerButton stops or starts MariaDB. Ubuntu's server is switched
+// with systemd (and stays that way after a restart); the ones SiteMan runs
+// are switched in the daemon.
+func (u *ui) mariadbPowerButton() fyne.CanvasObject {
+	if u.st.Settings.MariaDB == "" {
+		return nil
+	}
+	on := u.st.MariaDBOff
+	label, title := "Stop MariaDB", "Stopping MariaDB"
+	if on {
+		label, title = "Start MariaDB", "Starting MariaDB"
+	}
+	run := func() {
+		u.runLong(title, func() (string, error) {
+			var out string
+			if u.st.MariaDBSource == "system" || u.st.MariaDBSystem != "" {
+				verb := map[bool]string{true: "enable --now", false: "disable --now"}[on]
+				o, err := wslRun(true, "systemctl "+verb+" mariadb")
+				out = o
+				if err != nil {
+					return out, err
+				}
+			}
+			u.mu.Lock()
+			c := u.client
+			u.mu.Unlock()
+			if c == nil {
+				return out, fmt.Errorf("SiteMan isn't running in WSL")
+			}
+			if err := c.Do("POST", "/v1/mariadb/power", map[string]bool{"on": on}, nil); err != nil {
+				return out, err
+			}
+			return strings.TrimSpace(out + "\n" + map[bool]string{true: "MariaDB is running.", false: "MariaDB is stopped. It stays off, even after a restart, until you press Start MariaDB."}[on]), nil
+		})
+	}
+	b := widget.NewButton(label, func() {
+		if on {
+			run()
+			return
+		}
+		dialog.ShowConfirm("Stop MariaDB?", "Your sites lose their databases until you start it again. Nothing is deleted.", func(ok bool) {
+			if ok {
+				run()
+			}
+		}, u.win)
+	})
+	if on {
+		b.Importance = widget.HighImportance
+	}
+	return b
 }
