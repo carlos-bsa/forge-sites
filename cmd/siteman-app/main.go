@@ -46,6 +46,7 @@ type ui struct {
 	content *fyne.Container
 	nav     *widget.List
 
+	webProblem      string // another program holds the .test port on Windows
 	selectedSite    string
 	selectedService string
 	offeredSetup    bool
@@ -174,11 +175,12 @@ func (u *ui) refresh() {
 	}
 	writeSitesFile(names)
 	st.LastSync = time.Time{} // changes every sync; not worth a redraw
-	data, _ := json.Marshal([]any{st, sites})
+	web := checkWeb(st.Settings.HTTPPort, st.Settings.TLD)
+	data, _ := json.Marshal([]any{st, sites, web})
 	fyne.Do(func() {
 		wasErr := u.connErr != ""
 		u.connErr = ""
-		u.st, u.sites = st, sites
+		u.st, u.sites, u.webProblem = st, sites, web
 		if string(data) != u.last || wasErr {
 			u.last = string(data)
 			u.redraw()

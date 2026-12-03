@@ -159,7 +159,8 @@ func dot(ok bool) fyne.CanvasObject {
 	if ok {
 		c.FillColor = colGood
 	}
-	return container.NewGridWrap(fyne.NewSize(10, 10), c)
+	// Centred in its row, so it lines up with the label next to it.
+	return container.NewCenter(container.NewGridWrap(fyne.NewSize(10, 10), c))
 }
 
 // code is a monospace block with a Copy button.
@@ -208,4 +209,21 @@ func brandHeader() fyne.CanvasObject {
 	inset := canvas.NewRectangle(color.Transparent)
 	inset.SetMinSize(fyne.NewSize(10, 1))
 	return container.NewBorder(nil, widget.NewSeparator(), inset, nil, stack)
+}
+
+// dotSpace takes a dot's width, to indent a line under a dotted title.
+func dotSpace() fyne.CanvasObject {
+	r := canvas.NewRectangle(color.Transparent)
+	r.SetMinSize(fyne.NewSize(10, 1))
+	return r
+}
+
+// shorten cuts s to n characters with an ellipsis, for one-line details
+// that would otherwise widen the window.
+func shorten(s string, n int) string {
+	r := []rune(s)
+	if len(r) <= n {
+		return s
+	}
+	return string(r[:n-1]) + "…"
 }

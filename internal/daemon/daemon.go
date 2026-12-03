@@ -352,6 +352,7 @@ func (d *Daemon) Status() Status {
 		st.DBUser, st.DBPassword = l.User, l.Password
 	}
 	st.Mail.SMTP = fmt.Sprintf("127.0.0.1:%d", cfg.Ports.SMTP)
+	st.Mail.UIPort = cfg.Ports.MailUI
 	if _, err := mailpit.Find(d.Root); err == nil {
 		st.Mail.Installed = true
 		st.Mail.URL = "http://mailpit." + cfg.TLD
@@ -363,6 +364,9 @@ func (d *Daemon) Status() Status {
 				st.Mail.Running = p.Running
 				if !p.Running {
 					st.Mail.Error = strings.TrimSpace(p.LastErr + "\n" + logTail(filepath.Join(paths.Logs(d.Root), "mailpit.log"), 6))
+				} else if err := mailpit.Check(cfg.Ports.MailUI); err != nil {
+					st.Mail.Running = false
+					st.Mail.Error = err.Error() + "\n" + logTail(filepath.Join(paths.Logs(d.Root), "mailpit.log"), 6)
 				}
 			}
 		}

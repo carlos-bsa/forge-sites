@@ -168,8 +168,9 @@ func (u *ui) servicesPage() fyne.CanvasObject {
 			if s.key == u.selectedService {
 				b.Importance = widget.MediumImportance
 			}
-			body := container.NewHBox(dot(s.ok), container.NewVBox(
-				widget.NewLabelWithStyle(s.name, fyne.TextAlignLeading, fyne.TextStyle{Bold: true}), note(s.detail)))
+			body := container.NewVBox(
+				container.NewHBox(dot(s.ok), widget.NewLabelWithStyle(s.name, fyne.TextAlignLeading, fyne.TextStyle{Bold: true})),
+				container.NewHBox(dotSpace(), note(s.detail)))
 			listRows = append(listRows, container.NewStack(b, container.NewPadded(body)))
 		}
 	}
@@ -230,7 +231,7 @@ func (u *ui) serviceDetail(key string) fyne.CanvasObject {
 			case inUse && st.Downloading:
 				detail = "Downloading..."
 			case inUse && st.Error != "":
-				detail = st.Error
+				detail = shorten(st.Error, 60)
 			case inUse && st.Ready:
 				detail = fmt.Sprintf("Running on port %d", st.Port)
 			case inUse:
@@ -265,7 +266,8 @@ func (u *ui) serviceDetail(key string) fyne.CanvasObject {
 					u.runLive("Installing MariaDB "+v, false, "siteman db install "+v)
 				}))
 			}
-			left := container.NewHBox(dot(inUse && st.Ready), container.NewVBox(title, note(detail)))
+			title.Objects = append([]fyne.CanvasObject{dot(inUse && st.Ready)}, title.Objects...)
+			left := container.NewVBox(title, container.NewHBox(dotSpace(), note(detail)))
 			rows = append(rows, container.NewBorder(nil, nil, left, container.NewHBox(right...)))
 		}
 		body = []fyne.CanvasObject{

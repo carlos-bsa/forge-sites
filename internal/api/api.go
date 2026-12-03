@@ -80,6 +80,7 @@ type Mail struct {
 	Running   bool   `json:"running"`
 	URL       string `json:"url,omitempty"`   // the inbox, http://mailpit.test
 	SMTP      string `json:"smtp"`            // 127.0.0.1:1025
+	UIPort    int    `json:"ui_port"`         // Mailpit's own web port (8025), reachable from Windows as localhost
 	Error     string `json:"error,omitempty"` // why it isn't running: last exit and log lines
 }
 

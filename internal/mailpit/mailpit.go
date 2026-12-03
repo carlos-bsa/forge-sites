@@ -8,6 +8,7 @@ package mailpit
 import (
 	"archive/tar"
 	"compress/gzip"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -16,6 +17,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"time"
 
 	"siteman/internal/paths"
 	"siteman/internal/supervisor"
@@ -114,4 +116,22 @@ func Install(client *http.Client, root string, progress io.Writer) error {
 		fmt.Fprintf(progress, "Mailpit installed in %s\n", dest)
 		return nil
 	}
+}
+
+// Check asks the web port whether Mailpit is the one answering: its API
+// reports a version. Another mail catcher on the same port fails this.
+func Check(uiPort int) error {
+	c := &http.Client{Timeout: 2 * time.Second}
+	resp, err := c.Get(fmt.Sprintf("http://127.0.0.1:%d/api/v1/info", uiPort))
+	if err != nil {
+		return fmt.Errorf("Mailpit's web page (port %d) doesn't answer: %v", uiPort, err)
+	}
+	defer resp.Body.Close()
+	var info struct {
+		Version string `json:"Version"`
+	}
+	if resp.StatusCode != http.StatusOK || json.NewDecoder(resp.Body).Decode(&info) != nil || info.Version == "" {
+		return fmt.Errorf("something other than Mailpit answers on port %d (%s); another mail catcher may be running in WSL", uiPort, resp.Status)
+	}
+	return nil
 }

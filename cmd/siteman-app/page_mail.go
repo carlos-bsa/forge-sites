@@ -1,6 +1,8 @@
 package main
 
 import (
+	"fmt"
+
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/theme"
@@ -34,13 +36,18 @@ func (u *ui) mailPage() fyne.CanvasObject {
 		l.Importance = widget.DangerImportance
 		problem = append(problem, section("Why it stopped", l))
 	}
-	open := widget.NewButtonWithIcon("Open Inbox", theme.MailComposeIcon(), func() { _ = openPath(m.URL) })
+	inbox := m.URL
+	if u.webProblem != "" && m.UIPort > 0 {
+		inbox = fmt.Sprintf("http://localhost:%d", m.UIPort) // straight to Mailpit, past whatever holds port 80
+	}
+	open := widget.NewButtonWithIcon("Open Inbox", theme.MailComposeIcon(), func() { _ = openPath(inbox) })
 	open.Importance = widget.HighImportance
-	body := []fyne.CanvasObject{section("Mailpit",
+	body := u.webBanner()
+	body = append(body, section("Mailpit",
 		container.NewBorder(nil, nil, container.NewHBox(dot(m.Running), widget.NewLabelWithStyle("Mailpit", fyne.TextAlignLeading, fyne.TextStyle{Bold: true})), widget.NewLabel(state)),
 		kv("Inbox", widget.NewLabel(m.URL)),
 		kv("SMTP", widget.NewLabel(m.SMTP+" (no login)")),
-	)}
+	))
 	body = append(body, problem...)
 	body = append(body, muted("Other apps can send to the SMTP address too. Mail is kept in SiteMan's data folder."))
 	return pageLayout("Mail", intro, open, body...)
