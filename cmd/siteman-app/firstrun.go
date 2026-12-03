@@ -119,23 +119,30 @@ func (u *ui) setupSteps() []step {
 	}
 }
 
-// showFirstRun shows the setup checklist and runs it on Start.
-func (u *ui) showFirstRun() {
+// setupPage shows the setup checklist and runs it on Start.
+func (u *ui) setupPage() fyne.CanvasObject {
+	if u.setupView == nil {
+		u.setupView = u.buildSetup()
+	}
+	return u.setupView
+}
+
+func (u *ui) buildSetup() fyne.CanvasObject {
 	steps := u.setupSteps()
 	marks := make([]*widget.Label, len(steps))
-	rows := container.NewVBox()
+	var rows []fyne.CanvasObject
 	for i, s := range steps {
 		marks[i] = widget.NewLabel("○  " + s.name)
-		rows.Add(marks[i])
+		rows = append(rows, marks[i])
 	}
 	logBox := widget.NewMultiLineEntry()
 	logBox.TextStyle = fyne.TextStyle{Monospace: true}
-	logBox.SetMinRowsVisible(8)
-	var d *dialog.CustomDialog
+	logBox.SetMinRowsVisible(10)
 	start := widget.NewButton("Start", nil)
 	start.Importance = widget.HighImportance
 	start.OnTapped = func() {
 		start.Disable()
+		logBox.SetText("")
 		go func() {
 			ok := true
 			for i, s := range steps {
@@ -161,18 +168,38 @@ func (u *ui) showFirstRun() {
 			if ok {
 				fyne.Do(func() {
 					logBox.SetText(strings.TrimSpace(logBox.Text + "\nAll set. Sites in /var/www/websites open as <folder>.test."))
-					start.SetText("Done")
+					start.SetText("Run again")
+					start.Enable()
 				})
 				u.refresh()
 			}
 		}()
 	}
-	intro := widget.NewLabel("SiteMan sets up WSL and Windows for local sites. You'll see one admin prompt and one certificate prompt.")
-	intro.Wrapping = fyne.TextWrapWord
-	content := container.NewBorder(container.NewVBox(intro, rows, start), nil, nil, nil, logBox)
-	d = dialog.NewCustom("Set up this computer", "Close", content, u.win)
-	d.Resize(fyne.NewSize(720, 600))
-	d.Show()
+	ca := widget.NewButton("Trust HTTPS certificate again", func() {
+		go func() {
+			pem, err := u.getRaw("/v1/ca")
+			if err == nil {
+				err = trustCA(pem)
+			}
+			fyne.Do(func() {
+				if err != nil {
+					dialog.ShowError(err, u.win)
+				} else {
+					dialog.ShowInformation("HTTPS", "Done. Restart your browser.", u.win)
+				}
+			})
+		}()
+	})
+	doctor := widget.NewButton("Check everything", func() {
+		u.runLong("siteman doctor", func() (string, error) { return sitemanCmd("doctor") })
+	})
+	return pageLayout("Setup",
+		"Sets up WSL and Windows for local sites. Safe to run again: finished steps are skipped. You'll see one admin prompt and one certificate prompt.",
+		nil,
+		group(rows...),
+		container.NewHBox(start, ca, doctor),
+		logBox,
+	)
 }
 
 // waitConnected waits for the daemon's API to answer.

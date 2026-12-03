@@ -3,6 +3,8 @@
 package main
 
 import (
+	"crypto/x509"
+	"encoding/pem"
 	"fmt"
 	"os"
 	"os/exec"
@@ -23,7 +25,12 @@ func openPath(p string) error {
 }
 
 // installHelper runs siteman-helper.exe install elevated (one UAC prompt).
-func installHelper() error {
+func installHelper() error { return runHelper("install") }
+
+// uninstallHelper removes the helper service, NRPT rule and hosts block.
+func uninstallHelper() error { return runHelper("uninstall") }
+
+func runHelper(verb string) error {
 	self, err := os.Executable()
 	if err != nil {
 		return err
@@ -32,12 +39,12 @@ func installHelper() error {
 	if _, err := os.Stat(helper); err != nil {
 		return fmt.Errorf("siteman-helper.exe should be next to SiteMan.exe (%s)", helper)
 	}
-	ps := fmt.Sprintf(`$p = Start-Process -FilePath '%s' -ArgumentList 'install' -Verb RunAs -Wait -PassThru; exit $p.ExitCode`,
-		strings.ReplaceAll(helper, "'", "''"))
+	ps := fmt.Sprintf(`$p = Start-Process -FilePath '%s' -ArgumentList '%s' -Verb RunAs -Wait -PassThru; exit $p.ExitCode`,
+		strings.ReplaceAll(helper, "'", "''"), verb)
 	cmd := exec.Command("powershell", "-NoProfile", "-Command", ps)
 	hideWindow(cmd)
 	if out, err := cmd.CombinedOutput(); err != nil {
-		return fmt.Errorf("helper install failed or was cancelled: %v %s", err, strings.TrimSpace(string(out)))
+		return fmt.Errorf("helper "+verb+" failed or was cancelled: %v %s", err, strings.TrimSpace(string(out)))
 	}
 	return nil
 }
@@ -81,6 +88,62 @@ func restartWSL() error {
 	hideWindow(cmd)
 	if out, err := cmd.CombinedOutput(); err != nil {
 		return fmt.Errorf("wsl --shutdown: %v %s", err, strings.TrimSpace(string(out)))
+	}
+	return nil
+}
+
+// untrustCA removes the local CA from the user's Trusted Root store.
+func untrustCA(pemData []byte) error {
+	block, _ := pem.Decode(pemData)
+	if block == nil {
+		return fmt.Errorf("no certificate")
+	}
+	cert, err := x509.ParseCertificate(block.Bytes)
+	if err != nil {
+		return err
+	}
+	cmd := exec.Command("certutil", "-user", "-delstore", "Root", cert.SerialNumber.Text(16))
+	hideWindow(cmd)
+	if out, err := cmd.CombinedOutput(); err != nil {
+		return fmt.Errorf("certutil: %v %s", err, strings.TrimSpace(string(out)))
+	}
+	return nil
+}
+
+// openTerminal opens a WSL shell in dir (Windows Terminal when present).
+func openTerminal(dir string) error {
+	if _, err := exec.LookPath("wt.exe"); err == nil {
+		return exec.Command("wt.exe", "wsl.exe", "--cd", dir).Start()
+	}
+	return exec.Command("cmd", "/c", "start", "wsl.exe", "--cd", dir).Start()
+}
+
+const runKey = `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`
+
+func startupEnabled() bool {
+	cmd := exec.Command("reg", "query", runKey, "/v", "SiteMan")
+	hideWindow(cmd)
+	return cmd.Run() == nil
+}
+
+// setStartup opens SiteMan at sign-in, or stops doing so.
+func setStartup(on bool) error {
+	var cmd *exec.Cmd
+	if on {
+		self, err := os.Executable()
+		if err != nil {
+			return err
+		}
+		cmd = exec.Command("reg", "add", runKey, "/v", "SiteMan", "/t", "REG_SZ", "/d", `"`+self+`"`, "/f")
+	} else {
+		if !startupEnabled() {
+			return nil
+		}
+		cmd = exec.Command("reg", "delete", runKey, "/v", "SiteMan", "/f")
+	}
+	hideWindow(cmd)
+	if out, err := cmd.CombinedOutput(); err != nil {
+		return fmt.Errorf("reg: %v %s", err, strings.TrimSpace(string(out)))
 	}
 	return nil
 }

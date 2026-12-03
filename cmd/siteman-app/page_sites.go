@@ -1,0 +1,225 @@
+package main
+
+import (
+	"fmt"
+	"net/url"
+	"sort"
+	"strings"
+
+	"fyne.io/fyne/v2"
+	"fyne.io/fyne/v2/container"
+	"fyne.io/fyne/v2/dialog"
+	"fyne.io/fyne/v2/theme"
+	"fyne.io/fyne/v2/widget"
+
+	"siteman/internal/api"
+)
+
+func (u *ui) sitesPage() fyne.CanvasObject {
+	if !u.connected() {
+		return u.notConnected("Sites")
+	}
+	add := widget.NewButton("Add Site...", u.addSite)
+	sites := append([]api.SiteView(nil), u.sites...)
+	sort.Slice(sites, func(i, j int) bool { return sites[i].Name < sites[j].Name })
+	sub := "Every folder inside your project folders, plus sites you added one by one."
+	if len(sites) == 0 {
+		return pageLayout("Sites", sub, add, group(muted("No sites yet. Put a project in "+
+			strings.Join(u.st.Settings.ScanFolders, ", ")+", or press Add Site.")))
+	}
+
+	sel := 0
+	for i, s := range sites {
+		if s.Name == u.selectedSite {
+			sel = i
+		}
+	}
+	detail := container.NewStack()
+	list := widget.NewList(
+		func() int { return len(sites) },
+		func() fyne.CanvasObject {
+			name := widget.NewLabelWithStyle("name", fyne.TextAlignLeading, fyne.TextStyle{Bold: true})
+			return container.NewBorder(nil, nil, nil, widget.NewIcon(nil), container.NewVBox(name, note("domain")))
+		},
+		func(i widget.ListItemID, o fyne.CanvasObject) {
+			s := sites[i]
+			b := o.(*fyne.Container)
+			v := b.Objects[0].(*fyne.Container)
+			v.Objects[0].(*widget.Label).SetText(s.Name)
+			v.Objects[1].(*widget.Label).SetText(s.Domains[0])
+			icon := b.Objects[1].(*widget.Icon)
+			switch {
+			case len(s.Problems) > 0:
+				icon.SetResource(theme.WarningIcon())
+			default:
+				icon.SetResource(nil)
+			}
+		},
+	)
+	list.HideSeparators = true
+	list.OnSelected = func(i widget.ListItemID) {
+		u.selectedSite = sites[i].Name
+		detail.Objects = []fyne.CanvasObject{u.siteDetail(sites[i])}
+		detail.Refresh()
+	}
+	list.Select(sel)
+
+	split := container.NewHSplit(list, detail)
+	split.Offset = 0.3
+	head := pageLayout("Sites", sub, add)
+	// The split needs the remaining height, so it sits outside the scroll.
+	return container.NewPadded(container.NewBorder(stripScroll(head), nil, nil, nil, panel(split)))
+}
+
+// stripScroll unwraps pageLayout's scroll so a header can sit above a split.
+func stripScroll(o fyne.CanvasObject) fyne.CanvasObject {
+	if s, ok := o.(*container.Scroll); ok {
+		return s.Content
+	}
+	return o
+}
+
+func (u *ui) siteDetail(s api.SiteView) fyne.CanvasObject {
+	link, _ := url.Parse(s.URL)
+	title := widget.NewLabelWithStyle(s.Name, fyne.TextAlignLeading, fyne.TextStyle{Bold: true})
+	actions := container.NewHBox(
+		iconButton(theme.ComputerIcon(), "Open in browser", func() { _ = openPath(s.URL) }),
+		iconButton(theme.FolderOpenIcon(), "Open folder", func() { _ = openPath(toWindowsPath(s.Path)) }),
+		iconButton(theme.MediaPlayIcon(), "Terminal here", func() { _ = openTerminal(s.Path) }),
+	)
+	if s.Linked {
+		actions.Add(iconButton(theme.ContentRemoveIcon(), "Remove", func() {
+			dialog.ShowConfirm("Remove "+s.Name+"?", "SiteMan stops serving it. The folder and its database stay.", func(ok bool) {
+				if ok {
+					u.selectedSite = ""
+					u.call("DELETE", "/v1/sites/"+s.Name, nil)
+				}
+			}, u.win)
+		}))
+	}
+	head := container.NewVBox(
+		container.NewBorder(nil, nil, nil, actions, title),
+		widget.NewHyperlink(s.URL, link),
+		muted(s.Path),
+	)
+	kind := string(s.Kind)
+	if s.Host != "" {
+		kind += " on " + string(s.Host)
+	}
+
+	secure := widget.NewCheck("", func(on bool) {
+		if on != s.Secure {
+			u.call("POST", "/v1/sites/"+s.Name+"/secure", map[string]bool{"secure": on})
+		}
+	})
+	secure.SetChecked(s.Secure)
+
+	auto := "Automatic (" + s.PHP.Version + " from " + s.PHP.Source + ")"
+	if s.PHP.Source == "isolated" {
+		auto = "Automatic"
+	}
+	phpSel := widget.NewSelect(append([]string{auto}, u.st.PHP...), nil)
+	if s.PHP.Source == "isolated" {
+		phpSel.SetSelected(s.PHP.Version)
+	} else {
+		phpSel.SetSelected(auto)
+	}
+	phpSel.OnChanged = func(v string) {
+		if strings.HasPrefix(v, "Automatic") {
+			v = ""
+		}
+		u.call("POST", "/v1/sites/"+s.Name+"/php", map[string]string{"version": v})
+	}
+
+	siteRows := []fyne.CanvasObject{
+		kv("Kind", widget.NewLabel(kind)),
+		kv("HTTPS", secure),
+		kv("Domains", widget.NewLabel(strings.Join(s.Domains, ", ")+"  (and *."+s.Domains[0]+")")),
+		kv("PHP", container.NewGridWrap(fyne.NewSize(300, 38), phpSel)),
+	}
+
+	host, port, _ := strings.Cut(s.DBHost, ":")
+	dbRows := []fyne.CanvasObject{
+		kv("Database", widget.NewLabel(s.DB)),
+		kv("Server", widget.NewLabel("MariaDB "+s.MariaDB.Version+" ("+s.MariaDB.Source+")")),
+		kv("Host", widget.NewLabel(s.DBHost)),
+		kv("User", widget.NewLabel("root, no password")),
+	}
+	wpConfig := fmt.Sprintf("define( 'DB_NAME', '%s' );\ndefine( 'DB_USER', 'root' );\ndefine( 'DB_PASSWORD', '' );\ndefine( 'DB_HOST', '%s:%s' );", s.DB, host, port)
+
+	body := []fyne.CanvasObject{head}
+	if len(s.Problems) > 0 {
+		var probs []fyne.CanvasObject
+		for _, p := range s.Problems {
+			l := widget.NewLabel("! " + p)
+			l.Importance = widget.DangerImportance
+			l.Wrapping = fyne.TextWrapWord
+			probs = append(probs, l)
+		}
+		body = append(body, group(probs...))
+	}
+	body = append(body,
+		section("Site", siteRows...),
+		section("Database", dbRows...),
+		muted("For wp-config.php (or wp-config-local.php on Pantheon sites):"),
+		u.code(wpConfig),
+	)
+	return container.NewVScroll(container.NewPadded(container.NewVBox(body...)))
+}
+
+func iconButton(icon fyne.Resource, _ string, fn func()) *widget.Button {
+	b := widget.NewButtonWithIcon("", icon, fn)
+	b.Importance = widget.LowImportance
+	return b
+}
+
+func (u *ui) addSite() {
+	path := widget.NewEntry()
+	path.SetPlaceHolder("/var/www/websites/my-site")
+	name := widget.NewEntry()
+	name.SetPlaceHolder("default: the folder name")
+	phpSel := widget.NewSelect(append([]string{"From the project"}, u.st.PHP...), nil)
+	phpSel.SetSelected("From the project")
+	secure := widget.NewCheck("Serve over HTTPS", nil)
+	browse := widget.NewButtonWithIcon("", theme.FolderOpenIcon(), func() { u.pickFolder(path.SetText) })
+	form := []*widget.FormItem{
+		widget.NewFormItem("Folder in WSL", container.NewBorder(nil, nil, nil, browse, path)),
+		widget.NewFormItem("Name", name),
+		widget.NewFormItem("PHP", phpSel),
+		widget.NewFormItem("", secure),
+	}
+	dlg := dialog.NewForm("Add a site", "Add", "Cancel", form, func(ok bool) {
+		if !ok {
+			return
+		}
+		v := phpSel.Selected
+		if strings.HasPrefix(v, "From") {
+			v = ""
+		}
+		u.selectedSite = strings.TrimSpace(name.Text)
+		u.call("POST", "/v1/sites", api.AddRequest{Path: strings.TrimSpace(path.Text),
+			Name: strings.TrimSpace(name.Text), PHP: v, Secure: secure.Checked})
+	}, u.win)
+	dlg.Resize(fyne.NewSize(560, 300))
+	dlg.Show()
+}
+
+// pickFolder opens a folder picker and passes the WSL path of the choice.
+func (u *ui) pickFolder(set func(string)) {
+	d := dialog.NewFolderOpen(func(uri fyne.ListableURI, err error) {
+		if err != nil || uri == nil {
+			return
+		}
+		go func() {
+			p, err := toLinuxPath(uri.Path())
+			fyne.Do(func() {
+				if err != nil {
+					dialog.ShowError(err, u.win)
+					return
+				}
+				set(p)
+			})
+		}()
+	}, u.win)
+	d.Show()
+}

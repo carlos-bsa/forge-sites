@@ -53,6 +53,8 @@ type Status struct {
 	Procs    []ProcState `json:"processes"`
 	Sites    int         `json:"sites"`
 	MariaDB  []DBStatus  `json:"mariadb"`
+	// MariaDBInstalled lists the versions that can run (downloaded or apt).
+	MariaDBInstalled []string `json:"mariadb_installed"`
 }
 
 // DBStatus is the database server's state.

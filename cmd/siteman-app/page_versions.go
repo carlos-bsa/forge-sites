@@ -1,0 +1,250 @@
+package main
+
+import (
+	"fmt"
+	"slices"
+	"sort"
+
+	"fyne.io/fyne/v2"
+	"fyne.io/fyne/v2/container"
+	"fyne.io/fyne/v2/theme"
+	"fyne.io/fyne/v2/widget"
+
+	"siteman/internal/api"
+)
+
+// The versions offered for install. PHP comes from the ondrej/php PPA,
+// MariaDB from mariadb.org; Pantheon sites use 10.4 and 10.6.
+var (
+	phpVersions     = []string{"8.4", "8.3", "8.2", "8.1", "8.0", "7.4"}
+	mariadbVersions = []string{"11.8", "11.4", "10.11", "10.6", "10.5", "10.4"}
+)
+
+func (u *ui) sitesUsing(match func(api.SiteView) bool) int {
+	n := 0
+	for _, s := range u.sites {
+		if match(s) {
+			n++
+		}
+	}
+	return n
+}
+
+func (u *ui) phpPage() fyne.CanvasObject {
+	if !u.connected() {
+		return u.notConnected("PHP")
+	}
+	versions := append([]string(nil), phpVersions...)
+	for _, v := range u.st.PHP {
+		if !slices.Contains(versions, v) {
+			versions = append(versions, v)
+		}
+	}
+	sort.Slice(versions, func(i, j int) bool { return lessVersion(versions[j], versions[i]) })
+	var rows []fyne.CanvasObject
+	for _, v := range versions {
+		v := v
+		installed := slices.Contains(u.st.PHP, v)
+		n := u.sitesUsing(func(s api.SiteView) bool { return s.PHP.Version == v })
+		detail := "Not installed"
+		if installed {
+			detail = "Installed"
+		}
+		if n > 0 {
+			detail += fmt.Sprintf(" · used by %d site%s", n, plural(n))
+		}
+		title := container.NewHBox(widget.NewLabelWithStyle("PHP "+v, fyne.TextAlignLeading, fyne.TextStyle{Bold: true}))
+		if v == u.st.Settings.DefaultPHP {
+			title.Add(badge("Default", colAccent))
+		}
+		if !installed && n > 0 {
+			title.Add(badge("Needed", colBad))
+		}
+		var right []fyne.CanvasObject
+		if installed && v != u.st.Settings.DefaultPHP {
+			right = append(right, widget.NewButton("Make Default", func() {
+				u.call("POST", "/v1/settings", api.Settings{DefaultPHP: v})
+			}))
+		}
+		if !installed {
+			right = append(right, widget.NewButtonWithIcon("Install", theme.DownloadIcon(), func() {
+				u.runLong("Installing PHP "+v, func() (string, error) { return wslRun(true, "siteman php install "+v) })
+			}))
+		}
+		left := container.NewVBox(title, note(detail))
+		rows = append(rows, container.NewBorder(nil, nil,
+			container.NewHBox(widget.NewIcon(theme.FileTextIcon()), left), container.NewHBox(right...)))
+	}
+	return pageLayout("PHP",
+		"Every installed version runs its own PHP-FPM pool in WSL. Sites use the version in pantheon.yml, then the one you pick, then the default.",
+		nil,
+		section("Versions", rows...),
+		muted("Installed with apt from the ondrej/php PPA, with the WordPress extensions (mysql, gd, imagick, intl, mbstring, xml, zip, redis...)."),
+	)
+}
+
+func (u *ui) servicesPage() fyne.CanvasObject {
+	if !u.connected() {
+		return u.notConnected("Services")
+	}
+	type svc struct {
+		key, name, detail string
+		ok                bool
+	}
+	running := map[string]bool{}
+	for _, p := range u.st.Procs {
+		running[p.Name] = p.Running
+	}
+	set := u.st.Settings
+	dbOK, dbDetail := false, "Not running"
+	for _, d := range u.st.MariaDB {
+		if d.Default {
+			dbOK = d.Ready
+			dbDetail = fmt.Sprintf("%s · Port %d", d.Version, d.Port)
+		}
+	}
+	if n := len(u.st.MariaDB); n > 1 {
+		dbDetail += fmt.Sprintf(" · %d versions", n)
+	}
+	core := []svc{
+		{"web", "Web server (Caddy)", fmt.Sprintf("Ports %d and %d", set.HTTPPort, set.HTTPSPort), true},
+		{"dns", "DNS (*." + set.TLD + ")", fmt.Sprintf("Port %d", set.DNSPort), true},
+	}
+	dbs := []svc{{"mariadb", "MariaDB", dbDetail, dbOK}}
+	if u.selectedService == "" {
+		u.selectedService = "mariadb"
+	}
+
+	detail := container.NewStack()
+	var listRows []fyne.CanvasObject
+	add := func(heading string, items []svc) {
+		listRows = append(listRows, muted(heading))
+		for _, s := range items {
+			s := s
+			b := widget.NewButton("", func() {
+				u.selectedService = s.key
+				detail.Objects = []fyne.CanvasObject{u.serviceDetail(s.key)}
+				detail.Refresh()
+			})
+			b.Importance = widget.LowImportance
+			if s.key == u.selectedService {
+				b.Importance = widget.MediumImportance
+			}
+			body := container.NewHBox(dot(s.ok), container.NewVBox(
+				widget.NewLabelWithStyle(s.name, fyne.TextAlignLeading, fyne.TextStyle{Bold: true}), note(s.detail)))
+			listRows = append(listRows, container.NewStack(b, container.NewPadded(body)))
+		}
+	}
+	add("Core", core)
+	add("Database", dbs)
+	detail.Objects = []fyne.CanvasObject{u.serviceDetail(u.selectedService)}
+
+	split := container.NewHSplit(container.NewVScroll(container.NewVBox(listRows...)), detail)
+	split.Offset = 0.35
+	head := stripScroll(pageLayout("Services", "Databases and the tools around your sites. Everything listens on 127.0.0.1 only.", nil))
+	return container.NewPadded(container.NewBorder(head, nil, nil, nil, panel(split)))
+}
+
+func (u *ui) serviceDetail(key string) fyne.CanvasObject {
+	set := u.st.Settings
+	var body []fyne.CanvasObject
+	switch key {
+	case "web":
+		body = []fyne.CanvasObject{
+			widget.NewLabelWithStyle("Web server (Caddy)", fyne.TextAlignLeading, fyne.TextStyle{Bold: true}),
+			muted("Built into SiteMan. Serves every site at <name>." + set.TLD + " and its subdomains, with HTTPS from a local certificate authority."),
+			group(kv("HTTP port", widget.NewLabel(fmt.Sprint(set.HTTPPort))), kv("HTTPS port", widget.NewLabel(fmt.Sprint(set.HTTPSPort))),
+				kv("Sites", widget.NewLabel(fmt.Sprint(len(u.sites))))),
+		}
+	case "dns":
+		body = []fyne.CanvasObject{
+			widget.NewLabelWithStyle("DNS (*."+set.TLD+")", fyne.TextAlignLeading, fyne.TextStyle{Bold: true}),
+			muted("Answers every ." + set.TLD + " name with 127.0.0.1. On Windows, the SiteMan helper answers ." + set.TLD + " for your browsers (Setup)."),
+			group(kv("Port in WSL", widget.NewLabel(fmt.Sprint(set.DNSPort))), kv("Windows", widget.NewLabel("127.0.0.1:53 via the SiteMan helper"))),
+		}
+	default:
+		status := map[string]api.DBStatus{}
+		for _, d := range u.st.MariaDB {
+			status[d.Version] = d
+		}
+		versions := append([]string(nil), mariadbVersions...)
+		for _, v := range append(append([]string(nil), u.st.MariaDBInstalled...), keys(status)...) {
+			if !slices.Contains(versions, v) {
+				versions = append(versions, v)
+			}
+		}
+		sort.Slice(versions, func(i, j int) bool { return lessVersion(versions[j], versions[i]) })
+		var rows []fyne.CanvasObject
+		for _, v := range versions {
+			v := v
+			st, inUse := status[v]
+			installed := slices.Contains(u.st.MariaDBInstalled, v)
+			n := u.sitesUsing(func(s api.SiteView) bool { return s.MariaDB.Version == v })
+			title := container.NewHBox(widget.NewLabelWithStyle("MariaDB "+v, fyne.TextAlignLeading, fyne.TextStyle{Bold: true}))
+			if v == set.MariaDB {
+				title.Add(badge("Default", colAccent))
+			}
+			detail := "Not installed"
+			switch {
+			case inUse && st.Downloading:
+				detail = "Downloading..."
+			case inUse && st.Error != "":
+				detail = st.Error
+			case inUse && st.Ready:
+				detail = fmt.Sprintf("Running on port %d", st.Port)
+			case inUse:
+				detail = "Starting"
+			case installed:
+				detail = "Installed, not running (no site uses it)"
+			}
+			if n > 0 {
+				detail += fmt.Sprintf(" · %d site%s", n, plural(n))
+			}
+			var right []fyne.CanvasObject
+			if installed && v != set.MariaDB {
+				right = append(right, widget.NewButton("Make Default", func() {
+					u.call("POST", "/v1/settings", api.Settings{MariaDB: v})
+				}))
+			}
+			if !installed && !(inUse && st.Downloading) {
+				right = append(right, widget.NewButtonWithIcon("Install", theme.DownloadIcon(), func() {
+					u.runLong("Installing MariaDB "+v, func() (string, error) { return wslRun(false, "siteman db install "+v) })
+				}))
+			}
+			left := container.NewHBox(dot(inUse && st.Ready), container.NewVBox(title, note(detail)))
+			rows = append(rows, container.NewBorder(nil, nil, left, container.NewHBox(right...)))
+		}
+		body = []fyne.CanvasObject{
+			widget.NewLabelWithStyle("MariaDB", fyne.TextAlignLeading, fyne.TextStyle{Bold: true}),
+			muted("User root, no password. Each version a site asks for (pantheon.yml database: version) runs side by side on its own port: the default on 3306, 10.4 on 3104, 10.6 on 3106, 10.11 on 3111. Missing versions download by themselves."),
+			section("Versions", rows...),
+		}
+	}
+	return container.NewVScroll(container.NewPadded(container.NewVBox(body...)))
+}
+
+func keys[V any](m map[string]V) []string {
+	var out []string
+	for k := range m {
+		out = append(out, k)
+	}
+	return out
+}
+
+func plural(n int) string {
+	if n == 1 {
+		return ""
+	}
+	return "s"
+}
+
+// lessVersion compares "10.4" < "10.11" numerically.
+func lessVersion(a, b string) bool {
+	var a1, a2, b1, b2 int
+	fmt.Sscanf(a, "%d.%d", &a1, &a2)
+	fmt.Sscanf(b, "%d.%d", &b1, &b2)
+	if a1 != b1 {
+		return a1 < b1
+	}
+	return a2 < b2
+}

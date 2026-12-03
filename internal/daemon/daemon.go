@@ -14,6 +14,7 @@ import (
 	"os"
 	"path/filepath"
 	"siteman/internal/api"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -296,7 +297,11 @@ func (d *Daemon) Status() Status {
 	d.dbMu.Unlock()
 	set := api.Settings{DefaultPHP: cfg.DefaultPHP, MariaDB: cfg.MariaDB, ScanFolders: cfg.ScanFolders,
 		TLD: cfg.TLD, HTTPPort: cfg.Ports.HTTP, HTTPSPort: cfg.Ports.HTTPS, DNSPort: cfg.Ports.DNS}
-	return Status{Version: api.Version, Settings: set, Root: d.Root, LastSync: d.lastSync, LastErr: d.lastErr,
+	inst := mariadb.Installed(d.Root)
+	if sys, err := mariadb.FindSystem(); err == nil && !slices.Contains(inst, sys.Version) {
+		inst = append(inst, sys.Version)
+	}
+	return Status{Version: api.Version, Settings: set, MariaDBInstalled: inst, Root: d.Root, LastSync: d.lastSync, LastErr: d.lastErr,
 		PHP: php.Installed(), Procs: d.Sup.States(), Sites: len(d.views), MariaDB: dbs}
 }
 

@@ -1,0 +1,190 @@
+package main
+
+import (
+	"fmt"
+	"strings"
+
+	"fyne.io/fyne/v2"
+	"fyne.io/fyne/v2/container"
+	"fyne.io/fyne/v2/dialog"
+	"fyne.io/fyne/v2/theme"
+	"fyne.io/fyne/v2/widget"
+
+	"siteman/internal/api"
+)
+
+func (u *ui) generalPage() fyne.CanvasObject {
+	startup := widget.NewCheck("", func(on bool) {
+		if err := setStartup(on); err != nil {
+			dialog.ShowError(err, u.win)
+		}
+	})
+	startup.SetChecked(startupEnabled())
+
+	daemonState := "Not running"
+	if u.connected() {
+		daemonState = "Running in WSL · version " + u.st.Version
+	} else if u.connErr != "" {
+		daemonState = u.connErr
+	}
+	restart := widget.NewButton("Restart", func() {
+		u.runLong("Restarting SiteMan", func() (string, error) {
+			name, err := wslUser()
+			if err != nil {
+				return "", err
+			}
+			return wslRun(true, "systemctl restart siteman@"+shq(name)+".service && echo Restarted.")
+		})
+	})
+
+	body := []fyne.CanvasObject{
+		section("Startup",
+			row("Open SiteMan at sign-in", "", startup),
+		),
+		section("SiteMan in WSL",
+			container.NewBorder(nil, nil, container.NewHBox(dot(u.connected()), widget.NewLabel(daemonState)), restart),
+		),
+	}
+	if u.connected() {
+		folders := u.st.Settings.ScanFolders
+		var rows []fyne.CanvasObject
+		for _, f := range folders {
+			f := f
+			rm := iconButton(theme.ContentRemoveIcon(), "Remove", func() {
+				dialog.ShowConfirm("Stop scanning "+f+"?", "Its sites stop being served. Nothing is deleted.", func(ok bool) {
+					if ok {
+						u.setFolders(without(folders, f))
+					}
+				}, u.win)
+			})
+			rows = append(rows, container.NewBorder(nil, nil, widget.NewIcon(theme.FolderIcon()), rm, widget.NewLabel(f)))
+		}
+		if len(rows) == 0 {
+			rows = append(rows, muted("No project folders."))
+		}
+		addFolder := widget.NewButtonWithIcon("Add folder", theme.ContentAddIcon(), func() {
+			entry := widget.NewEntry()
+			entry.SetPlaceHolder("/var/www/websites")
+			browse := widget.NewButtonWithIcon("", theme.FolderOpenIcon(), func() { u.pickFolder(entry.SetText) })
+			dialog.ShowForm("Add a project folder", "Add", "Cancel",
+				[]*widget.FormItem{widget.NewFormItem("Folder in WSL", container.NewBorder(nil, nil, nil, browse, entry))},
+				func(ok bool) {
+					if p := strings.TrimSpace(entry.Text); ok && p != "" {
+						u.setFolders(append(append([]string(nil), folders...), p))
+					}
+				}, u.win)
+		})
+		rows = append(rows, container.NewHBox(addFolder))
+		body = append(body,
+			section("Project folders", rows...),
+			muted(fmt.Sprintf("Every folder inside a project folder is served as <folder>.%s.", u.st.Settings.TLD)),
+		)
+	}
+	return pageLayout("General", "SiteMan runs your sites, PHP and MariaDB in WSL in the background.", nil, body...)
+}
+
+func (u *ui) setFolders(folders []string) {
+	if folders == nil {
+		folders = []string{}
+	}
+	u.call("POST", "/v1/settings", api.Settings{ScanFolders: folders})
+}
+
+func without(list []string, item string) []string {
+	out := []string{}
+	for _, s := range list {
+		if s != item {
+			out = append(out, s)
+		}
+	}
+	return out
+}
+
+func (u *ui) soonPage(title, text string) func() fyne.CanvasObject {
+	return func() fyne.CanvasObject {
+		return pageLayout(title, text, nil, group(container.NewHBox(badge("Coming next", colAccent),
+			widget.NewLabel("This part of SiteMan isn't built yet."))))
+	}
+}
+
+func (u *ui) aboutPage() fyne.CanvasObject {
+	daemon := "not running"
+	if u.connected() {
+		daemon = u.st.Version
+	}
+	logo := widget.NewIcon(theme.HomeIcon())
+	name := widget.NewLabelWithStyle("SiteMan", fyne.TextAlignCenter, fyne.TextStyle{Bold: true})
+	tag := widget.NewLabelWithStyle("Local WordPress and PHP sites in WSL, without Lando.", fyne.TextAlignCenter, fyne.TextStyle{})
+	versions := container.NewGridWithColumns(2,
+		widget.NewLabelWithStyle("App", fyne.TextAlignTrailing, fyne.TextStyle{}), widget.NewLabelWithStyle(api.Version, fyne.TextAlignLeading, fyne.TextStyle{Bold: true}),
+		widget.NewLabelWithStyle("Daemon", fyne.TextAlignTrailing, fyne.TextStyle{}), widget.NewLabelWithStyle(daemon, fyne.TextAlignLeading, fyne.TextStyle{Bold: true}),
+	)
+	data := widget.NewButton("Data Folder", func() {
+		if dir, err := wsl(dataDirScript); err == nil {
+			_ = openPath(toWindowsPath(strings.TrimSpace(dir)))
+		}
+	})
+	logs := widget.NewButton("Logs", func() {
+		if dir, err := wsl(dataDirScript); err == nil {
+			_ = openPath(toWindowsPath(strings.TrimSpace(dir) + "/logs"))
+		}
+	})
+	uninstall := widget.NewButton("Uninstall SiteMan...", u.uninstall)
+	top := container.NewVBox(
+		container.NewCenter(container.NewGridWrap(fyne.NewSize(72, 72), logo)),
+		name, tag, container.NewCenter(versions),
+		container.NewCenter(container.NewHBox(data, logs)),
+	)
+	bottom := container.NewVBox(
+		container.NewCenter(uninstall),
+		widget.NewLabelWithStyle("Stops SiteMan and removes it from WSL and Windows. Your sites, databases and settings are kept.",
+			fyne.TextAlignCenter, fyne.TextStyle{}),
+	)
+	return container.NewPadded(container.NewBorder(nil, bottom, nil, nil, container.NewCenter(top)))
+}
+
+// uninstall removes SiteMan from WSL and Windows after a confirmation.
+func (u *ui) uninstall() {
+	wipe := widget.NewCheck("Also delete SiteMan's databases and settings in WSL", nil)
+	msg := widget.NewLabel("This stops SiteMan, removes its service and files from WSL, the .test names from Windows (one admin prompt) and its HTTPS certificate.\n\nSite folders are never touched. PHP and MariaDB packages installed with apt stay.")
+	msg.Wrapping = fyne.TextWrapWord
+	d := dialog.NewCustomConfirm("Uninstall SiteMan?", "Uninstall", "Cancel", container.NewVBox(msg, wipe), func(ok bool) {
+		if !ok {
+			return
+		}
+		u.runLong("Uninstalling SiteMan", func() (string, error) {
+			var log strings.Builder
+			pem, _ := u.getRaw("/v1/ca") // read before the daemon stops
+			name, err := wslUser()
+			if err != nil {
+				return "", err
+			}
+			cmd := "siteman uninstall --for " + shq(name)
+			if wipe.Checked {
+				cmd += " --delete-data"
+			}
+			out, err := wslRun(true, cmd)
+			log.WriteString(out)
+			if err != nil {
+				return log.String(), err
+			}
+			if err := uninstallHelper(); err != nil {
+				fmt.Fprintf(&log, "\n.test names: %v", err)
+			} else {
+				log.WriteString("\nRemoved the .test names from Windows.")
+			}
+			if len(pem) > 0 {
+				if err := untrustCA(pem); err != nil {
+					fmt.Fprintf(&log, "\nHTTPS certificate: %v", err)
+				} else {
+					log.WriteString("\nRemoved SiteMan's HTTPS certificate.")
+				}
+			}
+			_ = setStartup(false)
+			log.WriteString("\n\nSiteMan is uninstalled. You can delete this SiteMan folder.")
+			return log.String(), nil
+		})
+	}, u.win)
+	d.Resize(fyne.NewSize(560, 280))
+	d.Show()
+}
