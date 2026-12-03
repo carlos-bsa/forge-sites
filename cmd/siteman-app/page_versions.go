@@ -99,6 +99,9 @@ func (u *ui) phpPage() fyne.CanvasObject {
 			func(s api.SiteView) string { return phpWhy(s.PHP.Source) }); b != nil {
 			right = append(right, b)
 		}
+		if installed {
+			right = append(right, widget.NewButton("Extensions", func() { u.extensionsDialog(v) }))
+		}
 		if installed && v != u.st.Settings.DefaultPHP {
 			right = append(right, widget.NewButton("Make Default", func() {
 				u.call("POST", "/v1/settings", api.Settings{DefaultPHP: v})

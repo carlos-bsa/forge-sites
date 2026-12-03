@@ -42,6 +42,9 @@ Usage:
   siteman php use <version> [site]      pin a site to a PHP version ("project" to follow its files)
   siteman php install <version>         install a PHP version with apt (asks for sudo)
   siteman php which                     the PHP that "php" runs in this folder
+  siteman php ext <version>             extensions installed and available for a version
+  siteman php ext install <version> <ext...>
+                                        install extensions (redis, xdebug...) with apt
   siteman db list                       MariaDB versions SiteMan can use
   siteman db install <version>          download a MariaDB release from mariadb.org (no sudo)
   siteman db use <version>              use that MariaDB for every site
@@ -243,6 +246,33 @@ func phpCmd(root string, args []string) error {
 			return errors.New("usage: siteman php install <version>, e.g. 8.3")
 		}
 		return setup.InstallPHP(args[1])
+	case "ext":
+		// siteman php ext <version> | ext install <version> <name...>
+		if len(args) == 2 && php.ValidVersion(args[1]) {
+			exts, err := php.Extensions(args[1])
+			if err != nil {
+				return err
+			}
+			for _, e := range exts {
+				fmt.Printf("%s\t%s\n", e.Name, map[bool]string{true: "installed", false: "available"}[e.Installed])
+			}
+			return nil
+		}
+		if len(args) >= 4 && args[1] == "install" {
+			if err := setup.InstallExtensions(args[2], args[3:]); err != nil {
+				return err
+			}
+			if os.Geteuid() != 0 { // as root (from the app) the app restarts PHP itself
+				return call(root, "POST", "/v1/php/"+args[2]+"/reload", nil, "PHP "+args[2]+" restarted")
+			}
+			return nil
+		}
+		return errors.New("usage: siteman php ext <version> | php ext install <version> <extension...>")
+	case "reload":
+		if len(args) != 2 || !php.ValidVersion(args[1]) {
+			return errors.New("usage: siteman php reload <version>")
+		}
+		return call(root, "POST", "/v1/php/"+args[1]+"/reload", nil, "PHP "+args[1]+" restarted")
 	case "use":
 		if len(args) < 2 {
 			return errors.New("usage: siteman php use <version|project> [site]")

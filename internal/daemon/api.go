@@ -35,6 +35,7 @@ func (d *Daemon) serveAPI(addr, token string) (func(), error) {
 	mux.HandleFunc("POST /v1/sites/{name}/mariadb", d.handleSiteMariaDB)
 	mux.HandleFunc("POST /v1/sites/{name}/wpconfig", d.handleLocalConfig)
 	mux.HandleFunc("POST /v1/mariadb", d.handleMariaDB)
+	mux.HandleFunc("POST /v1/php/{version}/reload", d.handlePHPReload)
 	mux.HandleFunc("POST /v1/settings", d.handleSettings)
 	mux.HandleFunc("GET /v1/ca", d.handleCA)
 
@@ -288,4 +289,15 @@ func reply(w http.ResponseWriter, body any, err error) {
 		body = map[string]bool{"ok": true}
 	}
 	_ = json.NewEncoder(w).Encode(body)
+}
+
+// handlePHPReload restarts a version's PHP-FPM, so new extensions load.
+func (d *Daemon) handlePHPReload(w http.ResponseWriter, r *http.Request) {
+	v := r.PathValue("version")
+	if !php.ValidVersion(v) {
+		reply(w, nil, badRequest(fmt.Errorf("invalid PHP version %q", v)))
+		return
+	}
+	d.Sup.Stop("php" + v)
+	reply(w, nil, d.Sync())
 }

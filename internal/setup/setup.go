@@ -217,10 +217,20 @@ func InstallPHP(version string) error {
 			return err
 		}
 	}
-	// apt-get update fetches every package list; skip it when the PPA's
-	// list is fresh, and fall back to it if the install can't find a package.
+	if err := aptInstall(php.Packages(version)); err != nil {
+		return err
+	}
+	_ = sudo("systemctl", "disable", "--now", "php"+version+"-fpm")
+	fmt.Printf("PHP %s installed. SiteMan picks it up within a few seconds.\n", version)
+	return nil
+}
+
+// aptInstall installs packages without extras SiteMan doesn't need.
+// apt-get update fetches every package list; it is skipped when the PPA's
+// list is fresh, and run anyway if the install can't find a package.
+func aptInstall(pkgs []string) error {
 	install := append([]string{"apt-get", "install", "-y", "--no-install-recommends",
-		"-o", "Dpkg::Options::=--force-confold"}, php.Packages(version)...)
+		"-o", "Dpkg::Options::=--force-confold"}, pkgs...)
 	if !ppaListFresh(24 * time.Hour) {
 		if err := sudo("apt-get", "update"); err != nil {
 			return err
@@ -233,12 +243,32 @@ func InstallPHP(version string) error {
 		if err := sudo("apt-get", "update"); err != nil {
 			return err
 		}
-		if err := sudo(install...); err != nil {
-			return err
-		}
+		return sudo(install...)
 	}
-	_ = sudo("systemctl", "disable", "--now", "php"+version+"-fpm")
-	fmt.Printf("PHP %s installed. SiteMan picks it up within a few seconds.\n", version)
+	return nil
+}
+
+// InstallExtensions installs PHP extensions for one version ("redis",
+// "xdebug" ...) from the ondrej PPA.
+func InstallExtensions(version string, names []string) error {
+	if !php.ValidVersion(version) {
+		return fmt.Errorf("invalid PHP version %q", version)
+	}
+	var pkgs []string
+	for _, n := range names {
+		if !php.ValidExt(n) {
+			return fmt.Errorf("invalid extension name %q", n)
+		}
+		pkgs = append(pkgs, "php"+version+"-"+n)
+	}
+	if len(pkgs) == 0 {
+		return errors.New("name at least one extension")
+	}
+	if err := aptInstall(pkgs); err != nil {
+		return err
+	}
+	_ = sudo("systemctl", "disable", "--now", "php"+version+"-fpm") // a new package may re-enable it
+	fmt.Printf("Installed for PHP %s: %s\n", version, strings.Join(names, ", "))
 	return nil
 }
 
