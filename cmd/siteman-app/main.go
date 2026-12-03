@@ -92,6 +92,7 @@ func main() {
 	u.nav.Select(1)
 
 	go func() {
+		u.keepWSLCurrent()
 		u.refresh()
 		for range time.Tick(10 * time.Second) {
 			u.refresh()
