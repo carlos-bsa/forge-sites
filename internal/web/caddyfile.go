@@ -54,7 +54,7 @@ func Caddyfile(opts Options, sites []Site) string {
 	}
 
 	if opts.MailUI > 0 {
-		fmt.Fprintf(&b, "\nmailpit.%s {\n\treverse_proxy 127.0.0.1:%d\n}\n", opts.TLD, opts.MailUI)
+		fmt.Fprintf(&b, "\nhttp://mailpit.%s, https://mailpit.%s {\n\treverse_proxy 127.0.0.1:%d\n}\n", opts.TLD, opts.TLD, opts.MailUI)
 	}
 
 	// Anything else on .test gets a clear page instead of a connection error.

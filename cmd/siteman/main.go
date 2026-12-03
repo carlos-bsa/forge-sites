@@ -22,9 +22,11 @@ import (
 	"siteman/internal/client"
 	"siteman/internal/daemon"
 	"siteman/internal/doctor"
+	"siteman/internal/mailpit"
 	"siteman/internal/mariadb"
 	"siteman/internal/paths"
 	"siteman/internal/php"
+	"siteman/internal/sendmail"
 	"siteman/internal/setup"
 	"siteman/internal/shim"
 )
@@ -40,9 +42,13 @@ Usage:
   siteman php use <version> [site]      pin a site to a PHP version ("project" to follow its files)
   siteman php install <version>         install a PHP version with apt (asks for sudo)
   siteman php which                     the PHP that "php" runs in this folder
-  siteman db list                       MariaDB versions SiteMan can run
+  siteman db list                       MariaDB versions SiteMan can use
   siteman db install <version>          download a MariaDB release from mariadb.org (no sudo)
-  siteman db use <version>              run that MariaDB version for every site
+  siteman db use <version>              use that MariaDB for every site
+  siteman db use <version> <site>       move one site to another version ("default" to undo)
+  siteman wpconfig <site> [--replace]   write the site's wp-config-local.php now
+  siteman mail                          Mailpit's state and inbox address
+  siteman mail install                  download Mailpit, which catches the sites' email
   siteman secure <site> / unsecure <site>
   siteman status                        daemon, processes and last error
   siteman doctor                        check ports, PHP, DNS and the daemon
@@ -91,6 +97,16 @@ func run(args []string) error {
 		return phpCmd(root, args[1:])
 	case "db":
 		return dbCmd(root, args[1:])
+	case "mail":
+		return mailCmd(root, args[1:])
+	case "sendmail":
+		return sendmailCmd(args[1:])
+	case "wpconfig":
+		if len(args) < 2 || len(args) > 3 || (len(args) == 3 && args[2] != "--replace") {
+			return errors.New("usage: siteman wpconfig <site> [--replace]")
+		}
+		return call(root, "POST", "/v1/sites/"+args[1]+"/wpconfig",
+			map[string]bool{"replace": len(args) == 3}, "local config written for "+args[1])
 	case "secure", "unsecure":
 		if len(args) != 2 {
 			return fmt.Errorf("usage: siteman %s <site>", args[0])
@@ -296,7 +312,9 @@ func call(root, method, path string, body any, done string) error {
 	if err := c.Do(method, path, body, nil); err != nil {
 		return err
 	}
-	fmt.Println(done)
+	if done != "" {
+		fmt.Println(done)
+	}
 	return nil
 }
 
@@ -313,26 +331,80 @@ func dbCmd(root string, args []string) error {
 	}
 	switch args[0] {
 	case "list":
-		seen := map[string]bool{}
+		if r, err := mariadb.FindSystem(); err == nil {
+			fmt.Printf("%s\tsystem\t%s\n", r.Version, r.Server)
+		}
 		for _, v := range mariadb.Installed(root) {
-			seen[v] = true
 			fmt.Printf("%s\tdownloaded\t%s\n", v, paths.MariaDB(root, v))
 		}
-		if r, err := mariadb.FindSystem(); err == nil && !seen[r.Version] {
-			fmt.Printf("%s\tsystem (apt)\t%s\n", r.Version, r.Server)
-		}
 		return nil
+	case "grant":
+		// As root, from setup: create SiteMan's user in the system MariaDB.
+		if len(args) != 3 || args[1] != "--for" {
+			return errors.New("usage: siteman db grant --for <user> (as root)")
+		}
+		v, err := setup.GrantMariaDB(args[2])
+		if err == nil && v != "" {
+			fmt.Printf("MariaDB %s (system): SiteMan's user is ready\n", v)
+		}
+		return err
 	case "install":
 		if len(args) != 2 || !php.ValidVersion(args[1]) {
 			return errors.New("usage: siteman db install <version>, e.g. 10.6")
 		}
 		return mariadb.Install(&http.Client{Timeout: 30 * time.Minute}, root, args[1], os.Stdout)
 	case "use":
+		if len(args) == 3 {
+			v := args[1]
+			if v == "default" {
+				v = ""
+			} else if !php.ValidVersion(v) {
+				return errors.New("usage: siteman db use <version|default> <site>")
+			}
+			return call(root, "POST", "/v1/sites/"+args[2]+"/mariadb", map[string]string{"version": v},
+				args[2]+" now uses MariaDB "+args[1])
+		}
 		if len(args) != 2 || !php.ValidVersion(args[1]) {
-			return errors.New("usage: siteman db use <version>, e.g. 10.6")
+			return errors.New("usage: siteman db use <version> [site], e.g. 10.6")
 		}
 		return call(root, "POST", "/v1/mariadb", map[string]string{"version": args[1]},
-			"SiteMan now runs MariaDB "+args[1]+" (each version keeps its own data)")
+			"every site now uses MariaDB "+args[1]+" (each version keeps its own data)")
 	}
 	return fmt.Errorf("unknown db command %q", args[0])
+}
+
+func mailCmd(root string, args []string) error {
+	if len(args) == 1 && args[0] == "install" {
+		if err := mailpit.Install(&http.Client{Timeout: 10 * time.Minute}, root, os.Stdout); err != nil {
+			return err
+		}
+		_ = call(root, "POST", "/v1/sync", nil, "")
+		return nil
+	}
+	if len(args) != 0 {
+		return errors.New("usage: siteman mail [install]")
+	}
+	c, err := client.Local(root)
+	if err != nil {
+		return err
+	}
+	var st api.Status
+	if err := c.Do("GET", "/v1/status", nil, &st); err != nil {
+		return err
+	}
+	if !st.Mail.Installed {
+		fmt.Println("Mailpit is not installed: siteman mail install")
+		return nil
+	}
+	fmt.Printf("Mailpit running: %v\nInbox: %s\nSMTP:  %s\n", st.Mail.Running, st.Mail.URL, st.Mail.SMTP)
+	return nil
+}
+
+// sendmailCmd is PHP's sendmail_path: `siteman sendmail --smtp host:port -t -i`.
+func sendmailCmd(args []string) error {
+	addr := "127.0.0.1:1025"
+	if len(args) >= 2 && args[0] == "--smtp" {
+		addr, args = args[1], args[2:]
+	}
+	return sendmail.Run(addr, args, os.Stdin)
 }

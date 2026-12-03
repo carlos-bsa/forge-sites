@@ -64,7 +64,7 @@ func main() {
 		{"PHP", theme.FileTextIcon(), u.phpPage},
 		{"Services", theme.StorageIcon(), u.servicesPage},
 		{"Node", theme.ListIcon(), u.soonPage("Node", "node, npm and npx per project, following .nvmrc and .node-version, then the site's version, then the default. Official Node.js builds, side by side.")},
-		{"Mail", theme.MailComposeIcon(), u.soonPage("Mail", "Mailpit catches every email your sites send, so nothing leaves your PC. PHP's sendmail is pointed at it automatically, and you read the mail at mailpit.test.")},
+		{"Mail", theme.MailComposeIcon(), u.mailPage},
 		{"Dumps", theme.DocumentIcon(), u.soonPage("Dumps", "Send dump() output, queries and logs to SiteMan instead of the page, with no changes to your projects.")},
 		{"Debugger", theme.SearchIcon(), u.soonPage("Debugger", "Step through requests with Xdebug. It loads only for requests that ask for it, so everything else stays fast.")},
 		{"AI", theme.ComputerIcon(), u.soonPage("AI", "Let Claude Code and other AI tools see your sites' URLs, PHP versions, logs and mail, and install versions for you.")},

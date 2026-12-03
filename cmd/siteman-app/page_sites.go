@@ -1,8 +1,9 @@
 package main
 
 import (
-	"fmt"
 	"net/url"
+	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 
@@ -138,14 +139,66 @@ func (u *ui) siteDetail(s api.SiteView) fyne.CanvasObject {
 		kv("PHP", container.NewGridWrap(fyne.NewSize(300, 38), phpSel)),
 	}
 
-	host, port, _ := strings.Cut(s.DBHost, ":")
+	// MariaDB: the shared server unless the site was moved to another version.
+	shared := "Shared (MariaDB " + u.st.Settings.MariaDB + ")"
+	if u.st.Settings.MariaDB == "" {
+		shared = "Shared (none yet)"
+	}
+	dbOpts := []string{shared}
+	for _, v := range u.st.MariaDBInstalled {
+		if v != u.st.Settings.MariaDB {
+			dbOpts = append(dbOpts, "MariaDB "+v)
+		}
+	}
+	if s.MariaDB.Source == "isolated" && !slices.Contains(dbOpts, "MariaDB "+s.MariaDB.Version) {
+		dbOpts = append(dbOpts, "MariaDB "+s.MariaDB.Version)
+	}
+	dbSel := widget.NewSelect(dbOpts, nil)
+	if s.MariaDB.Source == "isolated" {
+		dbSel.SetSelected("MariaDB " + s.MariaDB.Version)
+	} else {
+		dbSel.SetSelected(shared)
+	}
+	dbSel.OnChanged = func(v string) {
+		v = strings.TrimPrefix(v, "MariaDB ")
+		if strings.HasPrefix(v, "Shared") {
+			v = ""
+		}
+		u.call("POST", "/v1/sites/"+s.Name+"/mariadb", map[string]string{"version": v})
+	}
+	password := widget.NewLabel(u.st.DBPassword)
 	dbRows := []fyne.CanvasObject{
 		kv("Database", widget.NewLabel(s.DB)),
-		kv("Server", widget.NewLabel("MariaDB "+s.MariaDB.Version+" ("+s.MariaDB.Source+")")),
+		kv("Server", container.NewGridWrap(fyne.NewSize(300, 38), dbSel)),
 		kv("Host", widget.NewLabel(s.DBHost)),
-		kv("User", widget.NewLabel("root, no password")),
+		kv("User", widget.NewLabel(u.st.DBUser)),
+		kv("Password", password),
 	}
-	wpConfig := fmt.Sprintf("define( 'DB_NAME', '%s' );\ndefine( 'DB_USER', 'root' );\ndefine( 'DB_PASSWORD', '' );\ndefine( 'DB_HOST', '%s:%s' );", s.DB, host, port)
+	if s.WantsMariaDB != "" && s.WantsMariaDB != s.MariaDB.Version {
+		dbRows = append(dbRows, note("pantheon.yml asks for MariaDB "+s.WantsMariaDB+"; the shared server works for most sites, and you can switch this one above."))
+	}
+
+	// The local config file SiteMan writes for WordPress sites.
+	var localRows []fyne.CanvasObject
+	if c := s.WPConfig; c != nil {
+		switch c.State {
+		case "written":
+			localRows = append(localRows, row(filepath.Base(c.File), "Written by SiteMan with the database, address, keys and Mailpit. Kept out of git."))
+		case "theirs":
+			take := widget.NewButton("Let SiteMan manage it", func() {
+				dialog.ShowConfirm("Replace "+filepath.Base(c.File)+"?",
+					"SiteMan keeps your current file as "+filepath.Base(c.File)+".before-siteman and writes its own. Add your own settings below its END line.",
+					func(ok bool) {
+						if ok {
+							u.call("POST", "/v1/sites/"+s.Name+"/wpconfig", map[string]bool{"replace": true})
+						}
+					}, u.win)
+			})
+			localRows = append(localRows, row(filepath.Base(c.File), "Yours, not SiteMan's. Its database settings may not match.", take))
+		default:
+			localRows = append(localRows, row("No local file", c.Note))
+		}
+	}
 
 	body := []fyne.CanvasObject{head}
 	if len(s.Problems) > 0 {
@@ -161,9 +214,10 @@ func (u *ui) siteDetail(s api.SiteView) fyne.CanvasObject {
 	body = append(body,
 		section("Site", siteRows...),
 		section("Database", dbRows...),
-		muted("For wp-config.php (or wp-config-local.php on Pantheon sites):"),
-		u.code(wpConfig),
 	)
+	if len(localRows) > 0 {
+		body = append(body, section("Local config", localRows...))
+	}
 	return container.NewVScroll(container.NewPadded(container.NewVBox(body...)))
 }
 

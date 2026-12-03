@@ -32,11 +32,12 @@ func Resolve(cfg config.Config, scanned []project.Info, installedPHP []string) [
 	add := func(site config.Site, info project.Info, linked bool) {
 		v := SiteView{
 			Name: site.Name, Path: info.Path, Kind: info.Kind, Host: info.Host,
-			Domains: append([]string{site.Name + "." + cfg.TLD}, site.Domains...),
-			PHP:     versions.PHP(cfg, site, info),
-			Node:    versions.Node(cfg, site, info),
-			MariaDB: versions.MariaDB(cfg, info),
-			DB:      site.DB, Secure: site.Secure, Linked: linked,
+			Domains:      append([]string{site.Name + "." + cfg.TLD}, site.Domains...),
+			PHP:          versions.PHP(cfg, site, info),
+			Node:         versions.Node(cfg, site, info),
+			MariaDB:      versions.MariaDB(cfg, site),
+			WantsMariaDB: info.MariaDB,
+			DB:           site.DB, Secure: site.Secure, Linked: linked,
 		}
 		if v.DB == "" {
 			v.DB = mariadb.DefaultDBName(site.Name)
@@ -125,17 +126,24 @@ func contains(list []string, s string) bool {
 	return false
 }
 
-// MariaDBVersionsInUse lists the default MariaDB version plus every version a
-// site asks for, default first.
+// MariaDBVersionsInUse lists the shared MariaDB version plus every version a
+// site was moved to, shared first. With no shared version yet, the list
+// starts with the site versions.
 func MariaDBVersionsInUse(cfg config.Config, views []SiteView) []string {
-	out := []string{cfg.MariaDB}
-	seen := map[string]bool{cfg.MariaDB: true}
+	var out []string
+	seen := map[string]bool{"": true}
+	if cfg.MariaDB != "" {
+		out = append(out, cfg.MariaDB)
+		seen[cfg.MariaDB] = true
+	}
 	for _, v := range views {
 		if ver := v.MariaDB.Version; ver != "" && !seen[ver] {
 			seen[ver] = true
 			out = append(out, ver)
 		}
 	}
-	sort.Slice(out[1:], func(i, j int) bool { return php.Less(out[1+i], out[1+j]) })
+	if len(out) > 1 {
+		sort.Slice(out[1:], func(i, j int) bool { return php.Less(out[1+i], out[1+j]) })
+	}
 	return out
 }

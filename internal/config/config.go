@@ -22,6 +22,7 @@ type Site struct {
 	PHP     string   `json:"php,omitempty"`     // machine override ("isolated"); "" follows the project
 	Node    string   `json:"node,omitempty"`    // machine override
 	DB      string   `json:"db,omitempty"`      // database name; "" means none
+	MariaDB string   `json:"mariadb,omitempty"` // another MariaDB version for this site only; "" = the shared one
 	Secure  bool     `json:"secure"`            // HTTPS with a redirect from HTTP
 }
 
@@ -42,9 +43,12 @@ type Config struct {
 	ScanFolders []string `json:"scan_folders"`
 	DefaultPHP  string   `json:"default_php"`
 	DefaultNode string   `json:"default_node,omitempty"`
-	MariaDB     string   `json:"mariadb,omitempty"` // active MariaDB version
-	Ports       Ports    `json:"ports"`
-	Sites       []Site   `json:"sites"`
+	MariaDB     string   `json:"mariadb,omitempty"` // the MariaDB every site uses
+	// MariaDBSource is "system" (Ubuntu's server), "siteman" (a version
+	// SiteMan downloaded and runs) or "" (the system one when installed).
+	MariaDBSource string `json:"mariadb_source,omitempty"`
+	Ports         Ports  `json:"ports"`
+	Sites         []Site `json:"sites"`
 }
 
 // Default is the config a fresh install starts with.
@@ -53,7 +57,6 @@ func Default() Config {
 		TLD:         "test",
 		ScanFolders: []string{"/var/www/websites"},
 		DefaultPHP:  "8.3",
-		MariaDB:     "10.6",
 		Ports: Ports{
 			HTTP: 80, HTTPS: 443, DNS: 53535, API: 53581,
 			MariaDB: 3306, SMTP: 1025, MailUI: 8025,

@@ -124,7 +124,11 @@ func TestSystemServer(t *testing.T) {
 		t.Fatalf("%v\n%s", err, log)
 	}
 	ctx := context.Background()
-	if err := c.Bootstrap(ctx); err != nil {
+	login, err := EnsureLogin(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := c.Bootstrap(ctx, login); err != nil {
 		t.Fatal(err)
 	}
 	if err := c.EnsureDatabase(ctx, "my_site"); err != nil {
@@ -138,6 +142,22 @@ func TestSystemServer(t *testing.T) {
 	out, err := exec.Command(r.Client, "--no-defaults", "-h", "127.0.0.1", "-P", "33306", "-uroot", "-e", "SELECT CURRENT_USER()").CombinedOutput()
 	if err != nil || !strings.Contains(string(out), "root@") {
 		t.Fatalf("tcp login: %v %s", err, out)
+	}
+	// The SiteMan login, as wp-config-local.php uses it.
+	out, err = exec.Command(r.Client, "--no-defaults", "-h", "127.0.0.1", "-P", "33306", "-u"+login.User, "-p"+login.Password,
+		"-e", "SELECT CURRENT_USER()").CombinedOutput()
+	if err != nil || !strings.Contains(string(out), "siteman@") {
+		t.Fatalf("siteman login: %v %s", err, out)
+	}
+	// Seen as a system server: SiteMan logs in with its own user and finds the port.
+	old := SystemSockets
+	SystemSockets = []string{Socket(root, version)}
+	defer func() { SystemSockets = old }()
+	if port, err := SystemClient(login).ServerPort(ctx); err != nil || port != 33306 {
+		t.Fatalf("system port = %d, %v", port, err)
+	}
+	if err := SystemClient(login).EnsureDatabase(ctx, "other"); err != nil {
+		t.Fatal(err)
 	}
 }
 

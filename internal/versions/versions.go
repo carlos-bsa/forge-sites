@@ -44,10 +44,12 @@ func Node(cfg config.Config, site config.Site, info project.Info) Choice {
 	}
 }
 
-// MariaDB resolves the MariaDB version a site wants.
-func MariaDB(cfg config.Config, info project.Info) Choice {
-	if info.MariaDB != "" {
-		return Choice{info.MariaDB, "pantheon.yml"}
+// MariaDB resolves the MariaDB version a site uses: the one every site
+// shares, unless the site was moved to another version in SiteMan.
+// pantheon.yml's database version is only shown, never followed.
+func MariaDB(cfg config.Config, site config.Site) Choice {
+	if site.MariaDB != "" && site.MariaDB != cfg.MariaDB {
+		return Choice{site.MariaDB, "isolated"}
 	}
 	return Choice{cfg.MariaDB, "default"}
 }

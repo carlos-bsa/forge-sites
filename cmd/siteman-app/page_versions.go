@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"slices"
 	"sort"
+	"strings"
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
@@ -219,7 +220,10 @@ func (u *ui) serviceDetail(key string) fyne.CanvasObject {
 			n := u.sitesUsing(func(s api.SiteView) bool { return s.MariaDB.Version == v })
 			title := container.NewHBox(widget.NewLabelWithStyle("MariaDB "+v, fyne.TextAlignLeading, fyne.TextStyle{Bold: true}))
 			if v == set.MariaDB {
-				title.Add(badge("Default", colAccent))
+				title.Add(badge("Every site", colAccent))
+			}
+			if v == u.st.MariaDBSystem {
+				title.Add(badge("Ubuntu's", colMuted))
 			}
 			detail := "Not installed"
 			switch {
@@ -232,7 +236,10 @@ func (u *ui) serviceDetail(key string) fyne.CanvasObject {
 			case inUse:
 				detail = "Starting"
 			case installed:
-				detail = "Installed, not running (no site uses it)"
+				detail = "Installed, not in use"
+			}
+			if inUse && st.Ready && v == set.MariaDB && u.st.MariaDBSource == "system" {
+				detail = fmt.Sprintf("Ubuntu's server, port %d", st.Port)
 			}
 			_ = n
 			var right []fyne.CanvasObject
@@ -243,8 +250,14 @@ func (u *ui) serviceDetail(key string) fyne.CanvasObject {
 				right = append(right, b)
 			}
 			if installed && v != set.MariaDB {
-				right = append(right, widget.NewButton("Make Default", func() {
-					u.call("POST", "/v1/settings", api.Settings{MariaDB: v})
+				right = append(right, widget.NewButton("Use for Every Site", func() {
+					dialog.ShowConfirm("Use MariaDB "+v+" for every site?",
+						"Each version keeps its own databases, so the sites' data doesn't move with them. Sites you moved to a version of their own stay on it.",
+						func(ok bool) {
+							if ok {
+								u.call("POST", "/v1/mariadb", map[string]string{"version": v})
+							}
+						}, u.win)
 				}))
 			}
 			if !installed && !(inUse && st.Downloading) {
@@ -257,7 +270,7 @@ func (u *ui) serviceDetail(key string) fyne.CanvasObject {
 		}
 		body = []fyne.CanvasObject{
 			widget.NewLabelWithStyle("MariaDB", fyne.TextAlignLeading, fyne.TextStyle{Bold: true}),
-			muted("User root, no password. Each version a site asks for (pantheon.yml database: version) runs side by side on its own port: the default on 3306, 10.4 on 3104, 10.6 on 3106, 10.11 on 3111. Missing versions download by themselves."),
+			muted(u.mariadbIntro()),
 			section("Versions", rows...),
 		}
 	}
@@ -299,4 +312,32 @@ func phpWhy(source string) string {
 		return "the default"
 	}
 	return "from " + source
+}
+
+// mariadbIntro explains which MariaDB the sites share and how to log in.
+func (u *ui) mariadbIntro() string {
+	st := u.st
+	var b strings.Builder
+	switch st.MariaDBSource {
+	case "system":
+		fmt.Fprintf(&b, "Every site uses Ubuntu's MariaDB %s on port %d. systemd runs it; SiteMan only creates each site's database. ", st.Settings.MariaDB, u.dbPort())
+	case "siteman":
+		fmt.Fprintf(&b, "Every site uses MariaDB %s, run by SiteMan on port %d. ", st.Settings.MariaDB, u.dbPort())
+	default:
+		b.WriteString("No MariaDB yet. Install one below (or run Setup), and every site uses it. ")
+	}
+	if st.DBUser != "" {
+		fmt.Fprintf(&b, "Log in as %s, password %s. ", st.DBUser, st.DBPassword)
+	}
+	b.WriteString("A site can move to another version from its page; that version runs next to the shared one on its own port (10.4 on 3104). Nothing downloads unless you press Install.")
+	return b.String()
+}
+
+func (u *ui) dbPort() int {
+	for _, d := range u.st.MariaDB {
+		if d.Default {
+			return d.Port
+		}
+	}
+	return 3306
 }

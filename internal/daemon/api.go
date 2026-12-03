@@ -32,6 +32,8 @@ func (d *Daemon) serveAPI(addr, token string) (func(), error) {
 	mux.HandleFunc("DELETE /v1/sites/{name}", d.handleRemove)
 	mux.HandleFunc("POST /v1/sites/{name}/php", d.handlePHP)
 	mux.HandleFunc("POST /v1/sites/{name}/secure", d.handleSecure)
+	mux.HandleFunc("POST /v1/sites/{name}/mariadb", d.handleSiteMariaDB)
+	mux.HandleFunc("POST /v1/sites/{name}/wpconfig", d.handleLocalConfig)
 	mux.HandleFunc("POST /v1/mariadb", d.handleMariaDB)
 	mux.HandleFunc("POST /v1/settings", d.handleSettings)
 	mux.HandleFunc("GET /v1/ca", d.handleCA)
@@ -213,11 +215,17 @@ func (d *Daemon) handleMariaDB(w http.ResponseWriter, r *http.Request) {
 		reply(w, nil, badRequest(fmt.Errorf("invalid MariaDB version %q", req.Version)))
 		return
 	}
-	if _, err := mariadb.Find(d.Root, req.Version); err != nil {
+	source := "siteman"
+	if sys, err := mariadb.FindSystem(); err == nil && sys.Version == req.Version {
+		source = "system"
+	} else if _, err := mariadb.Find(d.Root, req.Version); err != nil {
 		reply(w, nil, badRequest(err))
 		return
 	}
-	err := d.Store.Update(func(c *config.Config) error { c.MariaDB = req.Version; return nil })
+	err := d.Store.Update(func(c *config.Config) error {
+		c.MariaDB, c.MariaDBSource = req.Version, source
+		return nil
+	})
 	if err == nil {
 		err = d.Sync()
 	}

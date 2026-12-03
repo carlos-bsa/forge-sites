@@ -13,6 +13,7 @@ import (
 	"siteman/internal/api"
 	"siteman/internal/client"
 	"siteman/internal/config"
+	"siteman/internal/mailpit"
 	"siteman/internal/mariadb"
 	"siteman/internal/paths"
 	"siteman/internal/php"
@@ -42,10 +43,21 @@ func Checks(root string) []Check {
 	out = append(out, Check{"php", len(inst) > 0,
 		ifElse(len(inst) > 0, "installed: "+strings.Join(inst, ", "), "none installed; run `siteman php install "+cfg.DefaultPHP+"`")})
 
-	if _, err := mariadb.Find(root, cfg.MariaDB); err != nil {
+	if sys, err := mariadb.FindSystem(); err == nil && cfg.MariaDBSource != "siteman" {
+		up := mariadb.SystemSocket() != ""
+		out = append(out, Check{"mariadb", up, ifElse(up, sys.Version+" (Ubuntu's), port "+fmt.Sprint(cfg.Ports.MariaDB),
+			sys.Version+" is installed but not running: sudo systemctl start mariadb")})
+	} else if cfg.MariaDB == "" {
+		out = append(out, Check{"mariadb", false, "none yet; pick a version in Setup, or `siteman db install 10.6` then `siteman db use 10.6`"})
+	} else if _, err := mariadb.Find(root, cfg.MariaDB); err != nil {
 		out = append(out, Check{"mariadb", false, err.Error()})
 	} else {
-		out = append(out, Check{"mariadb", true, cfg.MariaDB + " installed, port " + fmt.Sprint(cfg.Ports.MariaDB)})
+		out = append(out, Check{"mariadb", true, cfg.MariaDB + " (run by SiteMan), port " + fmt.Sprint(cfg.Ports.MariaDB)})
+	}
+	if _, err := mailpit.Find(root); err != nil {
+		out = append(out, Check{"mailpit", false, "not installed; `siteman mail install` (until then PHP mail fails instead of sending)"})
+	} else {
+		out = append(out, Check{"mailpit", true, "inbox at mailpit." + cfg.TLD})
 	}
 
 	running := daemonUp(root)

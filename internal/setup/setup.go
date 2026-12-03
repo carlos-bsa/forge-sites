@@ -13,10 +13,12 @@ import (
 	"os/exec"
 	"os/user"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 
 	"siteman/internal/config"
+	"siteman/internal/mariadb"
 	"siteman/internal/paths"
 	"siteman/internal/php"
 	"siteman/internal/shim"
@@ -166,11 +168,44 @@ func run(root string, u *user.User) error {
 			return err
 		}
 	}
+	// One MariaDB for every site: when Ubuntu has one, give SiteMan a user in it.
+	if os.Geteuid() == 0 {
+		if v, err := GrantMariaDB(u.Username); err != nil {
+			fmt.Println("MariaDB:", err)
+		} else if v != "" {
+			fmt.Printf("MariaDB %s (system): SiteMan's user is ready\n", v)
+		}
+	} else if _, err := mariadb.FindSystem(); err == nil {
+		if err := sudo(bin, "db", "grant", "--for", u.Username); err != nil {
+			fmt.Println("MariaDB:", err)
+		}
+	}
 	fmt.Printf("\nDone. SiteMan runs as %s. Next: `siteman doctor`, then `siteman sites`.\n", unit)
 	if len(php.Installed()) == 0 {
 		fmt.Printf("No PHP found yet: `siteman php install %s`.\n", cfg.DefaultPHP)
 	}
 	return nil
+}
+
+// GrantMariaDB runs as root: it starts the system MariaDB if it is stopped
+// and creates SiteMan's user in it, with the password kept in username's
+// SiteMan folder. It returns the system version, "" when there is none.
+func GrantMariaDB(username string) (string, error) {
+	if os.Geteuid() != 0 {
+		return "", errors.New("needs root")
+	}
+	u, err := user.Lookup(username)
+	if err != nil {
+		return "", err
+	}
+	root := filepath.Join(u.HomeDir, ".local", "share", "siteman")
+	// Create the folder as the user, so no parent ends up owned by root.
+	if err := exec.Command("runuser", "-u", username, "--", "mkdir", "-p", root).Run(); err != nil {
+		return "", fmt.Errorf("create %s: %w", root, err)
+	}
+	uid, _ := strconv.Atoi(u.Uid)
+	gid, _ := strconv.Atoi(u.Gid)
+	return mariadb.GrantSystem(root, uid, gid)
 }
 
 // InstallPHP adds the ondrej PPA when needed, installs a version with the

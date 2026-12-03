@@ -91,13 +91,32 @@ func (u *ui) setupSteps() []step {
 			log(tail(out, 8))
 			return err
 		}},
-		{"MariaDB " + defaultMariaDB, func(log func(string)) error {
-			if out, _ := wslRun(false, "siteman db list"); strings.Contains(out, defaultMariaDB+"\t") {
-				log(out)
+		{"MariaDB", func(log func(string)) error {
+			// One MariaDB for every site: Ubuntu's own if there is one (the
+			// service step gave SiteMan a user in it), else one SiteMan runs.
+			out, _ := wslRun(false, "siteman db list")
+			for _, l := range strings.Split(out, "\n") {
+				if f := strings.Split(l, "\t"); len(f) >= 2 && (f[1] == "system" || f[1] == "downloaded") {
+					log("MariaDB " + f[0] + " (" + map[string]string{"system": "Ubuntu's", "downloaded": "run by SiteMan"}[f[1]] + ")")
+					return nil
+				}
+			}
+			v, ok := u.askMariaDB()
+			if !ok {
+				return errors.New("no MariaDB picked; press Try again to choose a version")
+			}
+			log("Installing MariaDB " + v + " (about 80 MB from mariadb.org)")
+			out, err := wslRun(false, "siteman db install "+shq(v)+" && siteman db use "+shq(v))
+			log(tail(out, 4))
+			return err
+		}},
+		{"Mailpit (catches your sites' email)", func(log func(string)) error {
+			if out, _ := wslRun(false, "siteman mail"); strings.Contains(out, "Inbox:") {
+				log("already installed")
 				return nil
 			}
-			out, err := wslRun(false, "siteman db install "+defaultMariaDB)
-			log(tail(out, 4))
+			out, err := wslRun(false, "siteman mail install")
+			log(tail(out, 3))
 			return err
 		}},
 		{".test names in Windows (asks for admin)", func(log func(string)) error {
@@ -115,6 +134,31 @@ func (u *ui) setupSteps() []step {
 			return trustCA(pem)
 		}},
 	}
+}
+
+// askMariaDB asks which MariaDB version to install when WSL has none, and
+// waits for the answer. Safe from any goroutine but the UI's.
+func (u *ui) askMariaDB() (string, bool) {
+	ch := make(chan string, 1)
+	fyne.Do(func() {
+		sel := widget.NewSelect(mariadbVersions, nil)
+		sel.SetSelected(defaultMariaDB)
+		items := []*widget.FormItem{
+			widget.NewFormItem("Version", sel),
+			widget.NewFormItem("", widget.NewLabel("Every site will use it. Pantheon sites run 10.4 or 10.6.")),
+		}
+		d := dialog.NewForm("Which MariaDB should SiteMan install?", "Install", "Cancel", items, func(ok bool) {
+			if ok && sel.Selected != "" {
+				ch <- sel.Selected
+			} else {
+				ch <- ""
+			}
+		}, u.win)
+		d.Resize(fyne.NewSize(460, 220))
+		d.Show()
+	})
+	v := <-ch
+	return v, v != ""
 }
 
 // setupPage shows the setup checklist and runs it on Start.

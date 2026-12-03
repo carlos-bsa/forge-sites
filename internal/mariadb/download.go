@@ -269,3 +269,9 @@ func Installed(root string) []string {
 	}
 	return out
 }
+
+// Downloading reports whether `siteman db install version` is running.
+func Downloading(root, version string) bool {
+	st, err := os.Stat(filepath.Join(filepath.Dir(paths.MariaDB(root, version)), ".installing-"+version))
+	return err == nil && time.Since(st.ModTime()) < 30*time.Minute
+}

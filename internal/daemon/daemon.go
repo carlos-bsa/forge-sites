@@ -10,7 +10,6 @@ import (
 	"errors"
 	"fmt"
 	"log"
-	"net/http"
 	"os"
 	"path/filepath"
 	"siteman/internal/api"
@@ -21,6 +20,7 @@ import (
 
 	"siteman/internal/config"
 	"siteman/internal/dnsserver"
+	"siteman/internal/mailpit"
 	"siteman/internal/mariadb"
 	"siteman/internal/paths"
 	"siteman/internal/php"
@@ -42,18 +42,17 @@ type Daemon struct {
 	lastErr  string
 	lastSync time.Time
 
-	dbMu sync.Mutex
-	dbs  map[string]*dbState // by MariaDB version
+	dbMu     sync.Mutex
+	dbs      map[string]*dbState // by MariaDB version
+	dbSource string              // "system", "siteman" or "" (none)
 }
 
 // dbState tracks one MariaDB version's server.
 type dbState struct {
-	busy        bool            // a database pass is running
-	booted      bool            // root logins set up
-	made        map[string]bool // databases known to exist
-	err         string
-	downloading bool
-	dlFailed    time.Time // last failed download, retried after a while
+	busy   bool            // a database pass is running
+	booted bool            // root logins set up
+	made   map[string]bool // databases known to exist
+	err    string
 }
 
 // WebServer is the part of web.Server the daemon uses (tests swap it).
@@ -86,13 +85,14 @@ func (d *Daemon) Sync() error {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	cfg := d.Store.Get()
+	source := d.sharedMariaDB(&cfg)
 	installed := php.Installed()
 	views := Resolve(cfg, project.Scan(cfg.ScanFolders), installed)
 
 	var errs []string
 	want := map[string]bool{}
 	for _, v := range PHPVersionsInUse(views, installed) {
-		spec, err := php.Prepare(d.Root, v, php.Options{})
+		spec, err := php.Prepare(d.Root, v, php.Options{Sendmail: d.sendmail(cfg)})
 		if err != nil {
 			errs = append(errs, err.Error())
 			continue
@@ -106,17 +106,32 @@ func (d *Daemon) Sync() error {
 		}
 	}
 
+	login, err := mariadb.EnsureLogin(d.Root)
+	if err != nil {
+		errs = append(errs, err.Error())
+	}
 	wantDB := map[string]bool{}
 	for _, version := range MariaDBVersionsInUse(cfg, views) {
+		if version == cfg.MariaDB && source == "system" {
+			d.ensureDatabases(version, views, login, true) // systemd runs it
+			continue
+		}
 		port := mariadb.Port(version, cfg.MariaDB, cfg.Ports.MariaDB)
 		if port == 0 {
 			errs = append(errs, "unsupported MariaDB version "+version)
 			continue
 		}
+		d.dbMu.Lock()
+		st := d.state(version)
 		if _, err := mariadb.Find(d.Root, version); err != nil {
-			d.downloadMariaDB(version)
+			st.err = "not installed: install it from Services (siteman db install " + version + ")"
+			d.dbMu.Unlock()
 			continue
 		}
+		if strings.HasPrefix(st.err, "not installed") {
+			st.err = ""
+		}
+		d.dbMu.Unlock()
 		spec, err := mariadb.Prepare(d.Root, version, port)
 		if err != nil {
 			errs = append(errs, err.Error())
@@ -127,7 +142,7 @@ func (d *Daemon) Sync() error {
 		}
 		wantDB[spec.Name] = true
 		d.Sup.Ensure(spec)
-		d.ensureDatabases(version, views)
+		d.ensureDatabases(version, views, login, false)
 	}
 	for _, name := range d.Sup.Names() {
 		if strings.HasPrefix(name, "mariadb") && !wantDB[name] {
@@ -135,10 +150,18 @@ func (d *Daemon) Sync() error {
 		}
 	}
 
+	mailUI := 0
+	if bin, err := mailpit.Find(d.Root); err == nil {
+		d.Sup.Ensure(mailpit.Spec(d.Root, bin, cfg.Ports.SMTP, cfg.Ports.MailUI))
+		mailUI = cfg.Ports.MailUI
+	} else {
+		d.Sup.Stop(mailpit.SpecName)
+	}
+
 	cf := web.Caddyfile(web.Options{
 		HTTPPort: cfg.Ports.HTTP, HTTPSPort: cfg.Ports.HTTPS,
 		Storage: paths.Caddy(d.Root), LogDir: paths.Logs(d.Root),
-		MailUI: 0, TLD: cfg.TLD,
+		MailUI: mailUI, TLD: cfg.TLD,
 	}, WebSites(d.Root, views, installed))
 	if err := os.WriteFile(filepath.Join(d.Root, "Caddyfile"), []byte(cf), 0o600); err != nil {
 		errs = append(errs, err.Error())
@@ -147,18 +170,28 @@ func (d *Daemon) Sync() error {
 		errs = append(errs, err.Error())
 	}
 
-	// Tell each site about its database server's state.
+	// Tell each site about its database server's state, then write the
+	// WordPress sites' local config files.
 	d.dbMu.Lock()
 	for i, v := range views {
+		if v.MariaDB.Version == "" {
+			views[i].Problems = append(views[i].Problems, "No MariaDB yet: run Setup to pick the version to install")
+			continue
+		}
 		st := d.state(v.MariaDB.Version)
 		switch {
-		case st.downloading:
+		case mariadb.Downloading(d.Root, v.MariaDB.Version):
 			views[i].Problems = append(views[i].Problems, "MariaDB "+v.MariaDB.Version+" is downloading")
 		case st.err != "":
 			views[i].Problems = append(views[i].Problems, "MariaDB "+v.MariaDB.Version+": "+st.err)
 		}
 	}
 	d.dbMu.Unlock()
+	if login.User != "" && cfg.MariaDB != "" {
+		for i := range views {
+			d.localConfig(&views[i], cfg, login, false)
+		}
+	}
 
 	d.views, d.lastSync = views, time.Now()
 	d.lastErr = strings.Join(errs, "; ")
@@ -181,38 +214,10 @@ func (d *Daemon) state(version string) *dbState {
 	return st
 }
 
-// downloadMariaDB fetches a missing version from mariadb.org in the
-// background; the next sync starts it. A failure is retried after 10 minutes.
-func (d *Daemon) downloadMariaDB(version string) {
-	d.dbMu.Lock()
-	st := d.state(version)
-	if st.downloading || time.Since(st.dlFailed) < 10*time.Minute {
-		d.dbMu.Unlock()
-		return
-	}
-	st.downloading, st.err = true, ""
-	d.dbMu.Unlock()
-	go func() {
-		d.Log.Printf("downloading MariaDB %s", version)
-		err := mariadb.Install(&http.Client{Timeout: 30 * time.Minute}, d.Root, version, nil)
-		d.dbMu.Lock()
-		st.downloading = false
-		if err != nil {
-			st.err, st.dlFailed = "download failed: "+err.Error(), time.Now()
-			d.Log.Printf("MariaDB %s: %v", version, err)
-		}
-		d.dbMu.Unlock()
-		if err == nil {
-			d.Log.Printf("MariaDB %s downloaded", version)
-			_ = d.Sync()
-		}
-	}()
-}
-
 // ensureDatabases waits for a version's server in the background, then
 // creates the missing databases of the sites that use it. One pass per
 // version runs at a time; the next sync picks up whatever it missed.
-func (d *Daemon) ensureDatabases(version string, views []SiteView) {
+func (d *Daemon) ensureDatabases(version string, views []SiteView, login mariadb.Login, system bool) {
 	d.dbMu.Lock()
 	st := d.state(version)
 	if st.busy {
@@ -233,7 +238,7 @@ func (d *Daemon) ensureDatabases(version string, views []SiteView) {
 	d.dbMu.Unlock()
 
 	go func() {
-		err := d.databasePass(version, st, missing)
+		err := d.databasePass(version, st, missing, login, system)
 		d.dbMu.Lock()
 		defer d.dbMu.Unlock()
 		st.busy, st.err = false, ""
@@ -244,27 +249,50 @@ func (d *Daemon) ensureDatabases(version string, views []SiteView) {
 	}()
 }
 
-func (d *Daemon) databasePass(version string, st *dbState, missing []string) error {
-	r, err := mariadb.Find(d.Root, version)
-	if err != nil {
-		return err
-	}
-	c := mariadb.NewClient(d.Root, r)
-	if err := c.WaitReady(60 * time.Second); err != nil {
-		return err
-	}
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+func (d *Daemon) databasePass(version string, st *dbState, missing []string, login mariadb.Login, system bool) error {
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
-	d.dbMu.Lock()
-	booted := st.booted
-	d.dbMu.Unlock()
-	if !booted {
-		if err := c.Bootstrap(ctx); err != nil {
+	var c mariadb.Client
+	if system {
+		c = mariadb.SystemClient(login)
+		if c.Socket == "" {
+			return errors.New("isn't running; start it with `sudo systemctl start mariadb`")
+		}
+		d.dbMu.Lock()
+		booted := st.booted
+		d.dbMu.Unlock()
+		if !booted {
+			port, err := c.ServerPort(ctx)
+			if err != nil {
+				return errors.New("SiteMan can't log in yet; run Setup again (it creates SiteMan's MariaDB user)")
+			}
+			if cfg := d.Store.Get(); port > 0 && port != cfg.Ports.MariaDB {
+				_ = d.Store.Update(func(c *config.Config) error { c.Ports.MariaDB = port; return nil })
+			}
+			d.dbMu.Lock()
+			st.booted = true
+			d.dbMu.Unlock()
+		}
+	} else {
+		r, err := mariadb.Find(d.Root, version)
+		if err != nil {
+			return err
+		}
+		c = mariadb.NewClient(d.Root, r)
+		if err := c.WaitReady(60 * time.Second); err != nil {
 			return err
 		}
 		d.dbMu.Lock()
-		st.booted = true
+		booted := st.booted
 		d.dbMu.Unlock()
+		if !booted {
+			if err := c.Bootstrap(ctx, login); err != nil {
+				return err
+			}
+			d.dbMu.Lock()
+			st.booted = true
+			d.dbMu.Unlock()
+		}
 	}
 	for _, db := range missing {
 		if err := c.EnsureDatabase(ctx, db); err != nil {
@@ -301,17 +329,41 @@ func (d *Daemon) Status() Status {
 	for _, version := range MariaDBVersionsInUse(cfg, d.views) {
 		st := d.state(version)
 		dbs = append(dbs, DBStatus{Version: version, Port: mariadb.Port(version, cfg.MariaDB, cfg.Ports.MariaDB),
-			Default: version == cfg.MariaDB, Ready: st.booted && st.err == "", Downloading: st.downloading, Error: st.err})
+			Default: version == cfg.MariaDB, Ready: st.booted && st.err == "",
+			Downloading: mariadb.Downloading(d.Root, version), Error: st.err})
 	}
+	source := d.dbSource
 	d.dbMu.Unlock()
 	set := api.Settings{DefaultPHP: cfg.DefaultPHP, MariaDB: cfg.MariaDB, ScanFolders: cfg.ScanFolders,
 		TLD: cfg.TLD, HTTPPort: cfg.Ports.HTTP, HTTPSPort: cfg.Ports.HTTPS, DNSPort: cfg.Ports.DNS}
 	inst := mariadb.Installed(d.Root)
-	if sys, err := mariadb.FindSystem(); err == nil && !slices.Contains(inst, sys.Version) {
-		inst = append(inst, sys.Version)
+	sysVersion := ""
+	if sys, err := mariadb.FindSystem(); err == nil {
+		sysVersion = sys.Version
+		if !slices.Contains(inst, sys.Version) {
+			inst = append(inst, sys.Version)
+		}
 	}
-	return Status{Version: api.Version, Settings: set, MariaDBInstalled: inst, Root: d.Root, LastSync: d.lastSync, LastErr: d.lastErr,
-		PHP: php.Installed(), Procs: d.Sup.States(), Sites: len(d.views), MariaDB: dbs}
+	st := Status{Version: api.Version, Settings: set, MariaDBInstalled: inst, Root: d.Root, LastSync: d.lastSync, LastErr: d.lastErr,
+		PHP: php.Installed(), Procs: d.Sup.States(), Sites: len(d.views), MariaDB: dbs,
+		MariaDBSource: source, MariaDBSystem: sysVersion}
+	if l, err := mariadb.EnsureLogin(d.Root); err == nil {
+		st.DBUser, st.DBPassword = l.User, l.Password
+	}
+	st.Mail.SMTP = fmt.Sprintf("127.0.0.1:%d", cfg.Ports.SMTP)
+	if _, err := mailpit.Find(d.Root); err == nil {
+		st.Mail.Installed = true
+		st.Mail.URL = "http://mailpit." + cfg.TLD
+		if cfg.Ports.HTTP != 80 {
+			st.Mail.URL += fmt.Sprintf(":%d", cfg.Ports.HTTP)
+		}
+		for _, p := range st.Procs {
+			if p.Name == mailpit.SpecName {
+				st.Mail.Running = p.Running
+			}
+		}
+	}
+	return st
 }
 
 // Run syncs, serves the API, re-syncs every interval (to pick up new folders)

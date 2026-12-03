@@ -1,4 +1,5 @@
-// Package mariadb runs one MariaDB server for every site.
+// Package mariadb gives every site a database: on the system MariaDB when
+// there is one (see system.go), otherwise on a server SiteMan runs itself.
 //
 // Like PHP's ondrej builds, the server is a normal binary started by the
 // daemon as the user, with its own config and data directory under the
@@ -216,9 +217,11 @@ func initData(root string, r Release, conf string, env []string) error {
 
 // Client runs SQL against the running server over its socket.
 type Client struct {
-	Bin    string // the mariadb client
-	Socket string
-	Env    []string
+	Bin      string // the mariadb client
+	Socket   string
+	Env      []string
+	User     string // "" = root
+	Password string
 }
 
 // NewClient returns a client for the server a release runs. It prefers the
@@ -232,14 +235,21 @@ func NewClient(root string, r Release) Client {
 			break
 		}
 	}
-	return Client{Bin: bin, Socket: Socket(root, r.Version), Env: libEnv(root, r)}
+	return Client{Bin: bin, Socket: Socket(root, r.Version), Env: libEnv(root, r), User: "root"}
 }
 
-// Exec runs SQL as root.
+// Exec runs SQL as the client's user (root by default).
 func (c Client) Exec(ctx context.Context, sql string) (string, error) {
-	cmd := exec.CommandContext(ctx, c.Bin, "--no-defaults", "--user=root", "--socket="+c.Socket,
+	user := c.User
+	if user == "" {
+		user = "root"
+	}
+	cmd := exec.CommandContext(ctx, c.Bin, "--no-defaults", "--user="+user, "--socket="+c.Socket,
 		"--batch", "--skip-column-names", "-e", sql)
 	cmd.Env = append(os.Environ(), c.Env...)
+	if c.Password != "" {
+		cmd.Env = append(cmd.Env, "MYSQL_PWD="+c.Password) // keeps it out of ps
+	}
 	var out, errb bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &out, &errb
 	if err := cmd.Run(); err != nil {
@@ -270,15 +280,21 @@ func (c Client) WaitReady(timeout time.Duration) error {
 }
 
 // Bootstrap lets root log in over TCP from 127.0.0.1 and ::1 without a
-// password, which WordPress's DB_HOST=127.0.0.1 needs. Safe to run again.
-func (c Client) Bootstrap(ctx context.Context) error {
+// password, and creates the SiteMan login the sites' wp-config-local.php
+// uses. Safe to run again.
+func (c Client) Bootstrap(ctx context.Context, l Login) error {
 	var b strings.Builder
+	sql, err := UserSQL(l)
+	if err != nil {
+		return err
+	}
+	b.WriteString(sql)
 	for _, host := range []string{"127.0.0.1", "::1", "localhost"} {
 		fmt.Fprintf(&b, "CREATE USER IF NOT EXISTS 'root'@'%s' IDENTIFIED BY '';", host)
 		fmt.Fprintf(&b, "GRANT ALL PRIVILEGES ON *.* TO 'root'@'%s' WITH GRANT OPTION;", host)
 	}
 	b.WriteString("DROP DATABASE IF EXISTS test;")
-	_, err := c.Exec(ctx, b.String())
+	_, err = c.Exec(ctx, b.String())
 	return err
 }
 

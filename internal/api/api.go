@@ -11,24 +11,34 @@ import (
 
 // SiteView is a site as the CLI and the app show it.
 type SiteView struct {
-	Name     string          `json:"name"`
-	Path     string          `json:"path"`
-	URL      string          `json:"url"`
-	Domains  []string        `json:"domains"`
-	Kind     project.Kind    `json:"kind"`
-	Host     project.Host    `json:"host,omitempty"`
-	PHP      versions.Choice `json:"php"`
-	Node     versions.Choice `json:"node"`
-	MariaDB  versions.Choice `json:"mariadb"`
-	DB       string          `json:"db,omitempty"`
-	DBHost   string          `json:"db_host,omitempty"` // "127.0.0.1:3104", for wp-config's DB_HOST
-	Secure   bool            `json:"secure"`
-	Linked   bool            `json:"linked"` // added explicitly, not only found in a scan folder
-	Problems []string        `json:"problems,omitempty"`
+	Name    string          `json:"name"`
+	Path    string          `json:"path"`
+	URL     string          `json:"url"`
+	Domains []string        `json:"domains"`
+	Kind    project.Kind    `json:"kind"`
+	Host    project.Host    `json:"host,omitempty"`
+	PHP     versions.Choice `json:"php"`
+	Node    versions.Choice `json:"node"`
+	MariaDB versions.Choice `json:"mariadb"`
+	DB      string          `json:"db,omitempty"`
+	DBHost  string          `json:"db_host,omitempty"` // "127.0.0.1:3306", for wp-config's DB_HOST
+	// WantsMariaDB is pantheon.yml's database version, shown but not followed.
+	WantsMariaDB string    `json:"wants_mariadb,omitempty"`
+	WPConfig     *WPConfig `json:"wp_config,omitempty"`
+	Secure       bool      `json:"secure"`
+	Linked       bool      `json:"linked"` // added explicitly, not only found in a scan folder
+	Problems     []string  `json:"problems,omitempty"`
+}
+
+// WPConfig is what SiteMan did with a WordPress site's local config file.
+type WPConfig struct {
+	State string `json:"state"` // written, theirs, no-local, none
+	File  string `json:"file,omitempty"`
+	Note  string `json:"note,omitempty"`
 }
 
 // Version is SiteMan's version, shared by the daemon, CLI and app.
-const Version = "0.2.0"
+const Version = "0.3.0"
 
 // Settings is the part of config.json the app edits (POST /v1/settings sets
 // the fields that are not empty).
@@ -55,6 +65,21 @@ type Status struct {
 	MariaDB  []DBStatus  `json:"mariadb"`
 	// MariaDBInstalled lists the versions that can run (downloaded or apt).
 	MariaDBInstalled []string `json:"mariadb_installed"`
+	// MariaDBSource is "system" (Ubuntu's server), "siteman" (one SiteMan
+	// runs) or "" (none yet: Setup asks which version to install).
+	MariaDBSource string `json:"mariadb_source"`
+	MariaDBSystem string `json:"mariadb_system,omitempty"` // Ubuntu's version, if installed
+	DBUser        string `json:"db_user,omitempty"`
+	DBPassword    string `json:"db_password,omitempty"`
+	Mail          Mail   `json:"mail"`
+}
+
+// Mail is Mailpit's state.
+type Mail struct {
+	Installed bool   `json:"installed"`
+	Running   bool   `json:"running"`
+	URL       string `json:"url,omitempty"` // the inbox, http://mailpit.test
+	SMTP      string `json:"smtp"`          // 127.0.0.1:1025
 }
 
 // DBStatus is the database server's state.
