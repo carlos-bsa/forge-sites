@@ -19,6 +19,8 @@ import (
 // panStatus is `siteman pantheon status --json`.
 type panStatus struct {
 	Installed bool     `json:"installed"`
+	Path      string   `json:"path"`
+	Own       bool     `json:"own"`
 	Version   string   `json:"version"`
 	PHP       string   `json:"php"`
 	LoggedIn  bool     `json:"logged_in"`
@@ -144,7 +146,7 @@ func (u *ui) pantheonPage() fyne.CanvasObject {
 	if !st.Installed {
 		install.Importance = widget.HighImportance
 		rows := []fyne.CanvasObject{row("Terminus isn't installed", "", install),
-			muted("SiteMan downloads Terminus and wp-cli (a few MB each) and installs rsync and the PHP extensions they need.")}
+			muted("SiteMan downloads Terminus and wp-cli (a few MB each) and installs rsync and the PHP extensions they need. A Terminus you installed yourself is used instead when it's on PATH or in ~/.composer, ~/vendor/bin, ~/terminus, ~/.local/bin or /usr/local/bin.")}
 		if st.Error != "" {
 			rows = append(rows, danger(st.Error))
 		}
@@ -153,11 +155,24 @@ func (u *ui) pantheonPage() fyne.CanvasObject {
 	install.SetText("Update")
 	install.Importance = widget.LowImportance
 	ver := "Terminus " + st.Version
-	if st.PHP != "" {
-		ver += ", run with PHP " + st.PHP
+	detail := ""
+	if st.Own {
+		if st.PHP != "" {
+			ver += ", run with PHP " + st.PHP
+		}
+	} else {
+		detail = "Yours, already installed: " + shorten(st.Path, 60)
+		install.SetText("Install Missing")
+		if len(st.Missing) == 0 {
+			install.Hide()
+		}
+	}
+	head := container.NewVBox(widget.NewLabelWithStyle(ver, fyne.TextAlignLeading, fyne.TextStyle{Bold: true}))
+	if detail != "" {
+		head.Add(note(detail))
 	}
 	termRows := []fyne.CanvasObject{
-		container.NewBorder(nil, nil, container.NewHBox(dot(st.Error == ""), widget.NewLabelWithStyle(ver, fyne.TextAlignLeading, fyne.TextStyle{Bold: true})), install),
+		container.NewBorder(nil, nil, container.NewHBox(dot(st.Error == ""), head), install),
 	}
 	if len(st.Missing) > 0 {
 		termRows = append(termRows, muted("Missing: "+strings.Join(st.Missing, ", ")+". Press Update to install them."))

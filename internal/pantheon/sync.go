@@ -367,14 +367,19 @@ func searchReplace(w io.Writer, root string, l Local, pairs [][2]string) error {
 	if len(pairs) == 0 {
 		return nil
 	}
-	if _, err := os.Stat(WPCLI(root)); err != nil {
-		return errors.New("wp-cli isn't installed; reinstall Terminus from the Pantheon page")
+	wp, own := WPBin(root)
+	if wp == "" {
+		return errors.New("wp-cli isn't installed; press Update on the Pantheon page")
 	}
 	for _, p := range pairs {
 		fmt.Fprintf(w, "== search-replace %s -> %s\n", p[0], p[1])
-		cmd := exec.Command(l.PHP, WPCLI(root), "search-replace", p[0], p[1],
+		args := []string{"search-replace", p[0], p[1],
 			"--all-tables-with-prefix", "--skip-columns=guid", "--precise", "--skip-plugins", "--skip-themes",
-			"--report-changed-only", "--path="+l.Dir)
+			"--report-changed-only", "--path=" + l.Dir}
+		cmd := exec.Command(wp, args...)
+		if own {
+			cmd = exec.Command(l.PHP, append([]string{wp}, args...)...)
+		}
 		cmd.Dir = l.Dir
 		cmd.Stdout, cmd.Stderr = w, w
 		if err := cmd.Run(); err != nil {

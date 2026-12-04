@@ -80,14 +80,102 @@ func MissingExtensions(phpBin string) []string {
 
 // Installed reports whether SiteMan's Terminus is there.
 func Installed(root string) bool {
-	st, err := os.Stat(Phar(root))
-	return err == nil && st.Size() > 0
+	_, _, ok := terminusBin(root)
+	return ok
+}
+
+// Own reports whether SiteMan's copy is the one in use (not one the user
+// installed before).
+func Own(root string) bool {
+	_, own, ok := terminusBin(root)
+	return ok && own
+}
+
+// Path is the Terminus in use.
+func Path(root string) string {
+	p, _, _ := terminusBin(root)
+	return p
+}
+
+// terminusBin finds Terminus: SiteMan's copy, else one the user installed
+// (composer, a phar in ~/.local/bin or /usr/local/bin ...).
+func terminusBin(root string) (path string, own, ok bool) {
+	if st, err := os.Stat(Phar(root)); err == nil && st.Size() > 0 {
+		return Phar(root), true, true
+	}
+	if p := findTool("terminus", []string{
+		".composer/vendor/bin/terminus", ".config/composer/vendor/bin/terminus", "vendor/bin/terminus",
+		"terminus/terminus", "terminus/vendor/bin/terminus", ".terminus/bin/terminus", ".local/bin/terminus", "bin/terminus",
+	}); p != "" {
+		return p, false, true
+	}
+	return "", false, false
+}
+
+// UserTools are extra places to look, for tests.
+var UserTools []string
+
+// findTool looks on PATH and in the usual spots in the home folder (a login
+// shell's PATH often lacks what .bashrc adds), skipping SiteMan's own
+// wrappers, which would call back into SiteMan.
+func findTool(name string, inHome []string) string {
+	var cands []string
+	cands = append(cands, UserTools...)
+	if p, err := exec.LookPath(name); err == nil {
+		cands = append(cands, p)
+	}
+	if home, err := os.UserHomeDir(); err == nil {
+		for _, rel := range inHome {
+			cands = append(cands, filepath.Join(home, rel))
+		}
+	}
+	cands = append(cands, "/usr/local/bin/"+name, "/usr/bin/"+name, "/home/linuxbrew/.linuxbrew/bin/"+name)
+	for _, c := range cands {
+		if filepath.Base(c) != name {
+			continue
+		}
+		st, err := os.Stat(c)
+		if err != nil || st.IsDir() || st.Mode()&0o111 == 0 {
+			continue
+		}
+		if isWrapper(c) {
+			continue
+		}
+		return c
+	}
+	return ""
+}
+
+func isWrapper(p string) bool {
+	f, err := os.Open(p)
+	if err != nil {
+		return false
+	}
+	defer f.Close()
+	head := make([]byte, 200)
+	n, _ := f.Read(head)
+	return strings.Contains(string(head[:n]), "Added by SiteMan")
+}
+
+// WPBin is wp-cli: SiteMan's copy (run with the site's PHP), else the
+// user's own wp. own reports which.
+func WPBin(root string) (path string, own bool) {
+	if _, err := os.Stat(WPCLI(root)); err == nil {
+		return WPCLI(root), true
+	}
+	return findTool("wp", []string{".composer/vendor/bin/wp", ".config/composer/vendor/bin/wp", ".local/bin/wp", "bin/wp"}), false
 }
 
 // Command builds a Terminus command, as typed (it may ask questions).
 func Command(ctx context.Context, root string, args ...string) (*exec.Cmd, error) {
-	if !Installed(root) {
+	path, own, ok := terminusBin(root)
+	if !ok {
 		return nil, errors.New("Terminus isn't installed; install it from SiteMan's Pantheon page")
+	}
+	if !own {
+		cmd := exec.CommandContext(ctx, path, args...)
+		cmd.Env = append(os.Environ(), "TERMINUS_HIDE_UPDATE_MESSAGE=1", "TERMINUS_HIDE_GIT_MODE_WARNING=1")
+		return cmd, nil
 	}
 	bin, _, err := PHP()
 	if err != nil {
@@ -160,10 +248,16 @@ func Install(client *http.Client, root string, w io.Writer) error {
 	if _, _, err := PHP(); err != nil {
 		return err
 	}
-	for _, f := range []struct{ name, url, dest string }{
+	files := []struct{ name, url, dest string }{
 		{"Terminus", TerminusURL, Phar(root)},
 		{"wp-cli", WPCLIURL, WPCLI(root)},
-	} {
+	}
+	if Installed(root) && !Own(root) {
+		// Keep the Terminus the user installed; add only wp-cli.
+		fmt.Fprintf(w, "Using your Terminus: %s\n", Path(root))
+		files = files[1:]
+	}
+	for _, f := range files {
 		fmt.Fprintf(w, "Downloading %s (%s)\n", f.name, f.url)
 		if err := download(client, f.url, f.dest); err != nil {
 			return fmt.Errorf("download %s: %w", f.name, err)
@@ -221,6 +315,8 @@ func Version(root string) (string, error) {
 // Status is Terminus's state for the app.
 type Status struct {
 	Installed bool     `json:"installed"`
+	Path      string   `json:"path,omitempty"`
+	Own       bool     `json:"own"` // SiteMan's copy, not one installed before
 	Version   string   `json:"version,omitempty"`
 	PHP       string   `json:"php,omitempty"`
 	LoggedIn  bool     `json:"logged_in"`
@@ -233,7 +329,10 @@ type Status struct {
 
 // GetStatus checks Terminus, its login and the SSH key.
 func GetStatus(root string) Status {
-	st := Status{Installed: Installed(root)}
+	st := Status{Installed: Installed(root), Path: Path(root), Own: Own(root)}
+	if wp, _ := WPBin(root); wp == "" {
+		st.Missing = append(st.Missing, "wp-cli")
+	}
 	bin, v, err := PHP()
 	if err != nil {
 		st.Error = err.Error()

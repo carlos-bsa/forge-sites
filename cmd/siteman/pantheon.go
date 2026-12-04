@@ -263,9 +263,13 @@ func terminusCmd(root string, args []string) error {
 func wpCmd(root string, args []string) error {
 	dir, _ := os.Getwd()
 	_, bin := shim.Resolve(root, dir)
-	cmd := exec.Command(bin, append([]string{pantheon.WPCLI(root)}, args...)...)
-	if _, err := os.Stat(pantheon.WPCLI(root)); err != nil {
-		return errors.New("wp-cli isn't installed; install Terminus from SiteMan's Pantheon page")
+	wp, own := pantheon.WPBin(root)
+	if wp == "" {
+		return errors.New("wp-cli isn't installed; install it from SiteMan's Pantheon page")
+	}
+	cmd := exec.Command(wp, args...)
+	if own {
+		cmd = exec.Command(bin, append([]string{wp}, args...)...)
 	}
 	return passthrough(cmd)
 }

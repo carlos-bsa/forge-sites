@@ -164,3 +164,28 @@ func TestPullDB(t *testing.T) {
 	}
 	_ = runDB(client, pass, nil, nil, append(dbArgs("127.0.0.1", strings.Split(host, ":")[1], user), "-e", "DROP DATABASE siteman_pull_test")...)
 }
+
+// TestUsersTerminus uses a Terminus the user installed before SiteMan.
+func TestUsersTerminus(t *testing.T) {
+	root, _ := setup(t)
+	sys, _ := exec.LookPath("php")
+	own := filepath.Join(t.TempDir(), "terminus")
+	body, _ := os.ReadFile(Phar(root))
+	if err := os.WriteFile(own, append([]byte("#!"+sys+"\n"), body...), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	os.Remove(Phar(root))
+	UserTools = []string{own}
+	t.Cleanup(func() { UserTools = nil })
+	if !Installed(root) || Own(root) || Path(root) != own {
+		t.Fatalf("Installed %v Own %v Path %q", Installed(root), Own(root), Path(root))
+	}
+	if v, err := Version(root); err != nil || v != "4.1.2" {
+		t.Fatalf("Version = %q, %v", v, err)
+	}
+	// A SiteMan wrapper is never taken for the user's Terminus.
+	os.WriteFile(own, []byte("#!/bin/sh\n# Added by SiteMan\nexec siteman terminus \"$@\"\n"), 0o755)
+	if p := findTool("terminus", nil); p == own {
+		t.Fatal("took SiteMan's wrapper")
+	}
+}
