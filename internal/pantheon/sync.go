@@ -243,8 +243,20 @@ func pullDB(w io.Writer, root string, l Local, o Options) error {
 	defer os.RemoveAll(tmp)
 	file := filepath.Join(tmp, "db.sql.gz")
 	fmt.Fprintf(w, "== Downloading the latest database backup of %s\n", o.siteEnv())
-	if err := Stream(w, root, "backup:get", o.siteEnv(), "--element=db", "--to="+file); err != nil {
-		return err
+	var got strings.Builder
+	if err := Stream(io.MultiWriter(w, &got), root, "backup:get", o.siteEnv(), "--element=db", "--to="+file); err != nil {
+		if o.Backup || !strings.Contains(strings.ToLower(got.String()), "no backups available") {
+			return err
+		}
+		// The environment has never been backed up: make one, then fetch it.
+		fmt.Fprintf(w, "== %s has no database backup yet; making one now (a minute or two)\n", o.siteEnv())
+		if err := Stream(w, root, "backup:create", o.siteEnv(), "--element=db"); err != nil {
+			return err
+		}
+		fmt.Fprintf(w, "== Downloading the new backup\n")
+		if err := Stream(w, root, "backup:get", o.siteEnv(), "--element=db", "--to="+file); err != nil {
+			return err
+		}
 	}
 	f, err := os.Open(file)
 	if err != nil {
@@ -266,10 +278,12 @@ func pullDB(w io.Writer, root string, l Local, o Options) error {
 	fmt.Fprintf(w, "== Replacing the local database %s\n", l.DB)
 	host, port := splitHost(l.DBHost)
 	local := dbArgs(host, port, l.DBUser)
-	if err := runDB(l.DBClient, l.DBPass, nil, nil, append(local, "-e",
-		fmt.Sprintf("DROP DATABASE IF EXISTS `%s`; CREATE DATABASE `%s` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;", l.DB, l.DB))...); err != nil {
+	recreate := fmt.Sprintf("DROP DATABASE IF EXISTS `%s`; CREATE DATABASE `%s` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;", l.DB, l.DB)
+	ShowCmd(w, filepath.Base(l.DBClient), append(local, "-e", recreate)...)
+	if err := runDB(l.DBClient, l.DBPass, nil, nil, append(local, "-e", recreate)...); err != nil {
 		return err
 	}
+	fmt.Fprintf(w, "$ gunzip -c db.sql.gz | %s %s %s\n", filepath.Base(l.DBClient), strings.Join(local, " "), l.DB)
 	if err := runDB(l.DBClient, l.DBPass, gz, nil, append(local, l.DB)...); err != nil {
 		return fmt.Errorf("import: %w", err)
 	}
@@ -370,6 +384,8 @@ func pushDB(w io.Writer, root string, l Local, o Options, c Conn) error {
 	}
 	go func() { pw.CloseWithError(dumpCmd.Wait()) }()
 	remote := dbArgs(c.DBHost, c.DBPort, c.DBUser)
+	fmt.Fprintf(w, "$ %s %s | %s %s %s\n", filepath.Base(dump), strings.Join(dumpCmd.Args[1:], " "),
+		filepath.Base(l.DBClient), strings.Join(remote, " "), c.DB)
 	if err := runDB(l.DBClient, c.DBPass, pr, nil, append(remote, c.DB)...); err != nil {
 		return fmt.Errorf("copy: %v %s", err, strings.TrimSpace(dumpErr.String()))
 	}
@@ -413,6 +429,7 @@ func searchReplace(w io.Writer, root string, l Local, pairs [][2]string) error {
 			cmd = exec.Command(l.PHP, append([]string{wp}, args...)...)
 		}
 		cmd.Dir = l.Dir
+		ShowCmd(w, "wp", args...)
 		cmd.Stdout, cmd.Stderr = w, w
 		if err := cmd.Run(); err != nil {
 			return err
@@ -428,6 +445,7 @@ func rsync(w io.Writer, c Conn, src, dest string) error {
 	ssh := "ssh -p " + c.SFTPPort + " -o StrictHostKeyChecking=accept-new -o BatchMode=yes -o ConnectTimeout=30"
 	cmd := exec.Command("rsync", "-rlz", "--size-only", "--ipv4", "--human-readable", "--info=stats1,progress2",
 		"--exclude=.DS_Store", "-e", ssh, src, dest)
+	ShowCmd(w, "rsync", cmd.Args[1:]...)
 	cmd.Stdout, cmd.Stderr = w, w
 	if err := cmd.Run(); err != nil {
 		return fmt.Errorf("rsync: %v", err)

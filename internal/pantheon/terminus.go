@@ -213,6 +213,7 @@ func Stream(w io.Writer, root string, args ...string) error {
 	if err != nil {
 		return err
 	}
+	ShowCmd(w, "terminus", args...)
 	cmd.Stdout, cmd.Stderr = w, w
 	if err := cmd.Run(); err != nil {
 		return fmt.Errorf("terminus %s failed: %v", args[0], err)
@@ -576,3 +577,19 @@ var nameRe = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,62}$`)
 
 // ValidName checks a Pantheon site or environment name.
 func ValidName(s string) bool { return nameRe.MatchString(s) }
+
+// ShowCmd prints a command the way it would be typed ("$ terminus ..."),
+// so the user sees what runs. Passwords never appear: they go in MYSQL_PWD.
+func ShowCmd(w io.Writer, name string, args ...string) {
+	parts := []string{name}
+	for _, a := range args {
+		if strings.HasPrefix(a, "--machine-token=") {
+			a = "--machine-token=..."
+		}
+		if a == "" || strings.ContainsAny(a, " \t'\"$`;&|<>*?()") {
+			a = "'" + strings.ReplaceAll(a, "'", `'\''`) + "'"
+		}
+		parts = append(parts, a)
+	}
+	fmt.Fprintln(w, "$ "+strings.Join(parts, " "))
+}

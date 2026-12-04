@@ -28,8 +28,9 @@ case 'auth:logout': @unlink($state); break;
 case 'site:list': echo json_encode(['u2' => ['name' => 'zeta', 'id' => 'u2', 'framework' => 'drupal'], 'u1' => ['name' => 'acme', 'id' => 'u1', 'framework' => 'wordpress']]); break;
 case 'env:list': echo json_encode(['live' => ['id' => 'live'], 'feat1' => ['id' => 'feat1'], 'dev' => ['id' => 'dev'], 'test' => ['id' => 'test']]); break;
 case 'domain:list': echo json_encode(['www.acme.com' => ['id' => 'www.acme.com', 'type' => 'custom'], 'live-acme.pantheonsite.io' => ['id' => 'live-acme.pantheonsite.io', 'type' => 'platform']]); break;
-case 'backup:create': echo "Created a backup\n"; break;
+case 'backup:create': echo "Created a backup\n"; touch(getenv('FAKE_STATE') . '.backup'); break;
 case 'backup:get':
+  if (getenv('FAKE_NOBACKUP') && !file_exists(getenv('FAKE_STATE') . '.backup')) { fwrite(STDERR, " [error]  No backups available. Create one with terminus backup:create.\n"); exit(1); }
   foreach ($a as $x) { if (strpos($x, '--to=') === 0) { $to = substr($x, 5); } }
   file_put_contents($to, gzencode(getenv('FAKE_SQL')));
   break;
@@ -151,7 +152,8 @@ func TestPullDB(t *testing.T) {
 	l := Local{Name: "acme", Dir: dir, WordPress: true, Domain: "acme.test", DB: "siteman_pull_test",
 		DBHost: host, DBUser: user, DBPass: pass, DBClient: client, PHP: "php"}
 	var out bytes.Buffer
-	if err := Pull(&out, root, l, Options{Site: "acme", Env: "live", DB: true, Backup: true}); err != nil {
+	t.Setenv("FAKE_NOBACKUP", "1")
+	if err := Pull(&out, root, l, Options{Site: "acme", Env: "live", DB: true, Backup: false}); err != nil {
 		t.Fatalf("%v\n%s", err, out.String())
 	}
 	var got bytes.Buffer
@@ -168,7 +170,7 @@ func TestPullDB(t *testing.T) {
 		}
 	}
 	tl, _ := os.ReadFile(log)
-	if !strings.Contains(string(tl), "backup:create acme.live --element=db") {
+	if !strings.Contains(string(tl), "backup:create acme.live --element=db") || !strings.Contains(out.String(), "no database backup yet") {
 		t.Fatalf("terminus log:\n%s", tl)
 	}
 	_ = runDB(client, pass, nil, nil, append(dbArgs("127.0.0.1", strings.Split(host, ":")[1], user), "-e", "DROP DATABASE siteman_pull_test")...)
