@@ -26,6 +26,7 @@ const pantheonUsage = `usage:
   siteman pantheon status [--json]      Terminus, its login and the SSH key
   siteman pantheon install              download Terminus and wp-cli
   siteman pantheon login                log in with a machine token read from stdin
+  siteman pantheon login --email=<e>    log in with a token Terminus already saved
   siteman pantheon logout
   siteman pantheon key                  create an SSH key if needed and add it to Pantheon
   siteman pantheon sites [--json]       Pantheon sites your account can reach
@@ -78,6 +79,14 @@ func pantheonCmd(root string, args []string) error {
 	case "prepare":
 		return pantheonPrepare()
 	case "login":
+		if len(args) == 2 && strings.HasPrefix(args[1], "--email=") {
+			email, err := pantheon.LoginSaved(root, strings.TrimPrefix(args[1], "--email="))
+			if err != nil {
+				return err
+			}
+			fmt.Println("Logged in to Pantheon as", email)
+			return nil
+		}
 		token, _ := bufio.NewReader(os.Stdin).ReadString('\n')
 		email, err := pantheon.Login(root, token)
 		if err != nil {

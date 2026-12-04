@@ -21,6 +21,7 @@ type panStatus struct {
 	Installed bool     `json:"installed"`
 	Path      string   `json:"path"`
 	Own       bool     `json:"own"`
+	Saved     []string `json:"saved"`
 	Version   string   `json:"version"`
 	PHP       string   `json:"php"`
 	LoggedIn  bool     `json:"logged_in"`
@@ -217,7 +218,19 @@ func (u *ui) pantheonPage() fyne.CanvasObject {
 		token.OnSubmitted = func(string) { login.OnTapped() }
 		link, _ := url.Parse(machineTokenURL)
 		loginRows = append(loginRows,
-			container.NewBorder(nil, nil, container.NewHBox(dot(false), widget.NewLabel("Not logged in")), nil),
+			container.NewBorder(nil, nil, container.NewHBox(dot(false), widget.NewLabel("Not logged in")), nil))
+		for _, e := range st.Saved {
+			e := e
+			again := widget.NewButton("Log In", func() {
+				u.runLong("Logging in to Pantheon", func() (string, error) {
+					out, err := wslRun(false, "siteman pantheon login "+shq("--email="+e))
+					fyne.Do(u.afterPantheon)
+					return out, err
+				})
+			})
+			loginRows = append(loginRows, row(e, "Machine token saved by Terminus", again))
+		}
+		loginRows = append(loginRows,
 			container.NewBorder(nil, nil, nil, login, token),
 			container.NewHBox(muted("Create one in Pantheon under Personal Settings, Machine Tokens:"), widget.NewHyperlink("open", link)),
 		)

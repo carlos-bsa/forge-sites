@@ -166,6 +166,23 @@ type Options struct {
 func (o Options) siteEnv() string { return o.Site + "." + o.Env }
 
 func (o Options) check() error {
+	return o.checkArgs()
+}
+
+// EnsureLogin logs back in with a saved token when Terminus is logged out.
+func EnsureLogin(root string) error {
+	if e, err := WhoAmI(root); err != nil || e != "" {
+		return err
+	}
+	for _, saved := range SavedLogins() {
+		if e, err := LoginSaved(root, saved); err == nil && e != "" {
+			return nil
+		}
+	}
+	return errors.New("Terminus isn't logged in to Pantheon; log in on SiteMan's Pantheon page")
+}
+
+func (o Options) checkArgs() error {
 	if !ValidName(o.Site) || !ValidName(o.Env) {
 		return fmt.Errorf("invalid Pantheon site or environment %q", o.siteEnv())
 	}
@@ -178,6 +195,9 @@ func (o Options) check() error {
 // Pull copies the environment's database and/or files to the local site.
 func Pull(w io.Writer, root string, l Local, o Options) error {
 	if err := o.check(); err != nil {
+		return err
+	}
+	if err := EnsureLogin(root); err != nil {
 		return err
 	}
 	if o.Files {
@@ -275,6 +295,9 @@ func Push(w io.Writer, root string, l Local, o Options) error {
 	}
 	if o.Env == "live" {
 		return errors.New("SiteMan never pushes to live; push to dev, test or a multidev and deploy from Pantheon")
+	}
+	if err := EnsureLogin(root); err != nil {
+		return err
 	}
 	if o.Files {
 		if err := EnsureKey(w, root, false); err != nil {

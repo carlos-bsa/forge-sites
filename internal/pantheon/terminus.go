@@ -316,7 +316,8 @@ func Version(root string) (string, error) {
 type Status struct {
 	Installed bool     `json:"installed"`
 	Path      string   `json:"path,omitempty"`
-	Own       bool     `json:"own"` // SiteMan's copy, not one installed before
+	Own       bool     `json:"own"`             // SiteMan's copy, not one installed before
+	Saved     []string `json:"saved,omitempty"` // emails with a machine token Terminus kept
 	Version   string   `json:"version,omitempty"`
 	PHP       string   `json:"php,omitempty"`
 	LoggedIn  bool     `json:"logged_in"`
@@ -363,7 +364,18 @@ func GetStatus(root string) Status {
 		st.Error = err.Error()
 		return st
 	}
+	if email == "" {
+		// Logged out, but Terminus keeps the machine tokens it was given:
+		// log back in with one, as `terminus auth:login --email=...` does.
+		for _, saved := range SavedLogins() {
+			if e, err := LoginSaved(root, saved); err == nil && e != "" {
+				email = e
+				break
+			}
+		}
+	}
 	st.Email, st.LoggedIn = email, email != ""
+	st.Saved = SavedLogins()
 	return st
 }
 
@@ -392,6 +404,47 @@ func Login(root, token string) (string, error) {
 		return "", errors.New("that doesn't look like a machine token; copy it from Pantheon's dashboard (Personal Settings, Machine Tokens)")
 	}
 	if _, err := Output(root, "auth:login", "--machine-token="+token); err != nil {
+		return "", err
+	}
+	return WhoAmI(root)
+}
+
+// TokensDir is where Terminus keeps machine tokens, one file per email.
+func TokensDir() string {
+	if d := os.Getenv("TERMINUS_TOKENS_DIR"); d != "" {
+		return d
+	}
+	if d := os.Getenv("TERMINUS_CACHE_DIR"); d != "" {
+		return filepath.Join(d, "tokens")
+	}
+	home, _ := os.UserHomeDir()
+	return filepath.Join(home, ".terminus", "cache", "tokens")
+}
+
+// SavedLogins lists the emails Terminus has a machine token for.
+func SavedLogins() []string {
+	entries, err := os.ReadDir(TokensDir())
+	if err != nil {
+		return nil
+	}
+	var out []string
+	for _, e := range entries {
+		if !e.IsDir() && strings.Contains(e.Name(), "@") {
+			out = append(out, e.Name())
+		}
+	}
+	sort.Strings(out)
+	return out
+}
+
+var emailRe = regexp.MustCompile(`^[^\s@'"]+@[^\s@'"]+$`)
+
+// LoginSaved logs in with a machine token Terminus already has.
+func LoginSaved(root, email string) (string, error) {
+	if !emailRe.MatchString(email) {
+		return "", fmt.Errorf("invalid email %q", email)
+	}
+	if _, err := Output(root, "auth:login", "--email="+email); err != nil {
 		return "", err
 	}
 	return WhoAmI(root)

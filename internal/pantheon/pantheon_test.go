@@ -100,6 +100,14 @@ func TestTerminus(t *testing.T) {
 	if !st.Installed || !st.LoggedIn || st.Version != "4.1.2" || st.PHP != "8.3" {
 		t.Fatalf("status = %+v", st)
 	}
+	// Logged out with a saved token: status logs back in by itself.
+	tokens := t.TempDir()
+	t.Setenv("TERMINUS_TOKENS_DIR", tokens)
+	os.WriteFile(filepath.Join(tokens, "carlos@example.com"), []byte("{}"), 0o600)
+	os.Remove(filepath.Join(root, "loggedin"))
+	if st := GetStatus(root); !st.LoggedIn || len(st.Saved) != 1 {
+		t.Fatalf("no automatic login: %+v", st)
+	}
 	if err := Logout(root); err != nil {
 		t.Fatal(err)
 	}
@@ -138,6 +146,7 @@ func TestPullDB(t *testing.T) {
 	user, pass, _ := strings.Cut(up, ":")
 	client, _ := exec.LookPath("mariadb")
 	t.Setenv("FAKE_SQL", "CREATE TABLE wp_options (option_name varchar(64), option_value text); INSERT INTO wp_options VALUES ('home','https://www.acme.com');")
+	os.WriteFile(filepath.Join(root, "loggedin"), []byte("x"), 0o600)
 	dir := t.TempDir()
 	l := Local{Name: "acme", Dir: dir, WordPress: true, Domain: "acme.test", DB: "siteman_pull_test",
 		DBHost: host, DBUser: user, DBPass: pass, DBClient: client, PHP: "php"}
