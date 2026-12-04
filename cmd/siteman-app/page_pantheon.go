@@ -230,8 +230,26 @@ func (u *ui) pantheonPage() fyne.CanvasObject {
 			})
 			loginRows = append(loginRows, row(e, "Machine token saved by Terminus", again))
 		}
+		email := widget.NewEntry()
+		email.SetPlaceHolder("you@blacksmith.agency")
+		emailLogin := widget.NewButton("Log In", func() {
+			e := strings.TrimSpace(email.Text)
+			if e == "" {
+				return
+			}
+			u.runLong("Logging in to Pantheon", func() (string, error) {
+				out, err := wslRun(false, "siteman pantheon login "+shq("--email="+e))
+				fyne.Do(u.afterPantheon)
+				return out, err
+			})
+		})
+		if len(st.Saved) == 0 {
+			loginRows = append(loginRows,
+				container.NewBorder(nil, nil, widget.NewLabel("Email"), emailLogin, email),
+				muted("If you added a machine token in Terminus before, your email is enough. Otherwise paste the token below."))
+		}
 		loginRows = append(loginRows,
-			container.NewBorder(nil, nil, nil, login, token),
+			container.NewBorder(nil, nil, widget.NewLabel("Token"), login, token),
 			container.NewHBox(muted("Create one in Pantheon under Personal Settings, Machine Tokens:"), widget.NewHyperlink("open", link)),
 		)
 	}
