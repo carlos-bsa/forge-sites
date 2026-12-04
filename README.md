@@ -89,6 +89,14 @@ Each site's details have:
   taken by itself before every Pantheon pull (the last 5 are kept).
   `siteman snapshot ...` from a terminal.
 
+## AI
+
+The app's AI page installs or updates Claude Code in WSL and connects SiteMan
+to it as an MCP server (`claude mcp add --scope user siteman -- siteman mcp`).
+Claude can then list the sites, read their logs and caught mail, take and
+restore snapshots, run wp-cli and Terminus, switch PHP and pull from Pantheon
+(never push). `siteman ai ...` does the same from a terminal.
+
 ## Node
 
 Node comes from nvm, which the team already uses. The app's Node page installs

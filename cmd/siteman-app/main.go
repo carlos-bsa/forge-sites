@@ -52,6 +52,7 @@ type ui struct {
 	pan             pantheonState
 	node            nodeState
 	snaps           snapState
+	ai              aiState
 	selectedService string
 	offeredSetup    bool
 	setupView       fyne.CanvasObject
@@ -70,7 +71,7 @@ func main() {
 		{"Node", theme.ListIcon(), u.nodePage},
 		{"Mail", theme.MailComposeIcon(), u.mailPage},
 		{"Pantheon", theme.UploadIcon(), u.pantheonPage},
-		{"AI", theme.ComputerIcon(), u.soonPage("AI", "Let Claude Code and other AI tools see your sites' URLs, PHP versions, logs and mail, and install versions for you.")},
+		{"AI", theme.ComputerIcon(), u.aiPage},
 		{"Setup", theme.DownloadIcon(), u.setupPage},
 		{"About", theme.InfoIcon(), u.aboutPage},
 	}

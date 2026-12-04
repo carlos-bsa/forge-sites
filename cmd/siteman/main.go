@@ -54,6 +54,9 @@ Usage:
   siteman wpconfig <site> [--replace]   write the site's wp-config-local.php now
   siteman mail                          Mailpit's state and inbox address
   siteman mail install                  download Mailpit, which catches the sites' email
+  siteman ai status|install|update|connect|disconnect
+                                        Claude Code, and SiteMan's tools in it
+  siteman mcp                           SiteMan's MCP server for AI tools (stdio)
   siteman snapshot list|take|restore|delete <site> ...
                                         save and restore a site's database
   siteman node ...                      Node versions with nvm: status, install, uninstall, default
@@ -111,6 +114,10 @@ func run(args []string) error {
 		return dbCmd(root, args[1:])
 	case "mail":
 		return mailCmd(root, args[1:])
+	case "mcp":
+		return mcpCmd(root)
+	case "ai":
+		return aiCmd(args[1:])
 	case "snapshot":
 		return snapshotCmd(root, args[1:])
 	case "node":

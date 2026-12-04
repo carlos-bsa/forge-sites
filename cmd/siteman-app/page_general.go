@@ -104,12 +104,6 @@ func without(list []string, item string) []string {
 	return out
 }
 
-func (u *ui) soonPage(title, text string) func() fyne.CanvasObject {
-	return func() fyne.CanvasObject {
-		return pageLayout(title, text, nil, group(container.NewHBox(badge("Coming next", colAccent),
-			widget.NewLabel("This part of SiteMan isn't built yet."))))
-	}
-}
 
 func (u *ui) aboutPage() fyne.CanvasObject {
 	daemon := "not running"
