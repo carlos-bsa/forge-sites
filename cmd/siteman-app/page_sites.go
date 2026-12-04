@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"net/url"
 	"path/filepath"
 	"slices"
@@ -29,6 +30,28 @@ func (u *ui) sitesPage() fyne.CanvasObject {
 			strings.Join(u.st.Settings.ScanFolders, ", ")+", or press Add Site.")))
 	}
 
+	all := sites
+	matches := func(s api.SiteView, q string) bool {
+		if q == "" {
+			return true
+		}
+		hay := strings.ToLower(s.Name + " " + strings.Join(s.Domains, " ") + " " + s.Path + " " + s.Pantheon + " " + string(s.Kind) + " " + string(s.Host))
+		for _, w := range strings.Fields(strings.ToLower(q)) {
+			if !strings.Contains(hay, w) {
+				return false
+			}
+		}
+		return true
+	}
+	filterSites := func() {
+		sites = sites[:0:0]
+		for _, s := range all {
+			if matches(s, u.siteFilter) {
+				sites = append(sites, s)
+			}
+		}
+	}
+	filterSites()
 	sel := 0
 	for i, s := range sites {
 		if s.Name == u.selectedSite {
@@ -63,9 +86,44 @@ func (u *ui) sitesPage() fyne.CanvasObject {
 		detail.Objects = []fyne.CanvasObject{u.siteDetail(sites[i])}
 		detail.Refresh()
 	}
-	list.Select(sel)
+	if len(sites) > 0 {
+		list.Select(sel)
+	}
 
-	split := container.NewHSplit(list, detail)
+	// The filter keeps its widget across redraws so typing isn't interrupted.
+	if u.siteFilterEntry == nil {
+		u.siteFilterEntry = widget.NewEntry()
+		u.siteFilterEntry.SetPlaceHolder("Filter sites")
+		u.siteFilterEntry.ActionItem = widget.NewButtonWithIcon("", theme.CancelIcon(), func() { u.siteFilterEntry.SetText("") })
+	}
+	count := note("")
+	setCount := func() {
+		if u.siteFilter == "" {
+			count.SetText(fmt.Sprintf("%d sites", len(all)))
+		} else {
+			count.SetText(fmt.Sprintf("%d of %d", len(sites), len(all)))
+		}
+	}
+	setCount()
+	u.siteFilterEntry.OnChanged = func(q string) {
+		u.siteFilter = strings.TrimSpace(q)
+		filterSites()
+		list.UnselectAll()
+		list.Refresh()
+		setCount()
+		if len(sites) > 0 {
+			list.Select(0)
+		} else {
+			detail.Objects = []fyne.CanvasObject{container.NewCenter(muted("No site matches \"" + u.siteFilter + "\""))}
+			detail.Refresh()
+		}
+	}
+	if len(sites) == 0 {
+		detail.Objects = []fyne.CanvasObject{container.NewCenter(muted("No site matches \"" + u.siteFilter + "\""))}
+	}
+	left := container.NewBorder(container.NewBorder(nil, nil, nil, count, u.siteFilterEntry), nil, nil, nil, list)
+
+	split := container.NewHSplit(left, detail)
 	split.Offset = 0.3
 	head := pageLayout("Sites", sub, add, u.webBanner()...)
 	// The split needs the remaining height, so it sits outside the scroll.

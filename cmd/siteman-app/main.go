@@ -49,6 +49,8 @@ type ui struct {
 	webProblem      string // another program holds the .test port on Windows
 	stopped         bool   // SiteMan's service is switched off (Stop SiteMan)
 	selectedSite    string
+	siteFilter      string
+	siteFilterEntry *widget.Entry
 	pan             pantheonState
 	node            nodeState
 	snaps           snapState
