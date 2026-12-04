@@ -121,6 +121,36 @@ func (u *ui) aiPage() fyne.CanvasObject {
 		mcpRows = append(mcpRows, muted("Install Claude Code first."))
 	}
 
+	// Claude Desktop on Windows.
+	var deskRows []fyne.CanvasObject
+	found, connected := desktopState()
+	switch {
+	case !found:
+		deskRows = append(deskRows, row("Claude Desktop isn't installed", "Install it from claude.ai/download, then come back here"))
+	case connected:
+		off := widget.NewButton("Disconnect", func() {
+			if err := setDesktop(false); err != nil {
+				dialog.ShowError(err, u.win)
+			}
+			u.redraw()
+		})
+		off.Importance = widget.LowImportance
+		deskRows = append(deskRows, container.NewBorder(nil, nil,
+			container.NewHBox(dot(true), widget.NewLabelWithStyle("Connected to Claude Desktop", fyne.TextAlignLeading, fyne.TextStyle{Bold: true})), off),
+			muted("Quit Claude Desktop fully (from the tray icon) and open it again to pick it up. SiteMan's tools show under the tools button in a chat."))
+	default:
+		on := widget.NewButton("Connect", func() {
+			if err := setDesktop(true); err != nil {
+				dialog.ShowError(err, u.win)
+			} else {
+				dialog.ShowInformation("Connected", "Quit Claude Desktop fully (right-click its tray icon, Quit) and open it again. Then ask it about your sites.", u.win)
+			}
+			u.redraw()
+		})
+		on.Importance = widget.HighImportance
+		deskRows = append(deskRows, row("Not connected", "Claude Desktop runs SiteMan's tools in WSL", on))
+	}
+
 	can := muted("• List your sites with their URLs, folders, PHP and Node versions, and database logins\n" +
 		"• Read a site's PHP error and request logs, and switch WordPress debug mode\n" +
 		"• Read the emails your sites sent (Mailpit)\n" +
@@ -137,7 +167,8 @@ func (u *ui) aiPage() fyne.CanvasObject {
 	refresh.Importance = widget.LowImportance
 	return pageLayout("AI", intro, refresh,
 		section("Claude Code", ccRows...),
-		section("SiteMan in Claude Code", mcpRows...),
+		section("SiteMan in Claude Code (WSL)", mcpRows...),
+		section("SiteMan in Claude Desktop (Windows)", deskRows...),
 		section("What Claude can do with SiteMan", can),
 		section("Try asking", try),
 	)

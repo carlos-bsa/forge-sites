@@ -104,7 +104,6 @@ func without(list []string, item string) []string {
 	return out
 }
 
-
 func (u *ui) aboutPage() fyne.CanvasObject {
 	daemon := "not running"
 	if u.connected() {
