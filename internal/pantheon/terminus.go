@@ -439,10 +439,16 @@ func SavedLogins() []string {
 
 var emailRe = regexp.MustCompile(`^[^\s@'"]+@[^\s@'"]+$`)
 
+// ErrNoToken means Terminus has no machine token saved for an email.
+var ErrNoToken = errors.New("no machine token saved")
+
 // LoginSaved logs in with a machine token Terminus already has.
 func LoginSaved(root, email string) (string, error) {
 	if !emailRe.MatchString(email) {
 		return "", fmt.Errorf("invalid email %q", email)
+	}
+	if _, err := os.Stat(filepath.Join(TokensDir(), email)); err != nil {
+		return "", fmt.Errorf("%w for %s", ErrNoToken, email)
 	}
 	if _, err := Output(root, "auth:login", "--email="+email); err != nil {
 		return "", err

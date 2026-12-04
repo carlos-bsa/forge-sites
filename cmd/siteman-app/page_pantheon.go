@@ -237,11 +237,19 @@ func (u *ui) pantheonPage() fyne.CanvasObject {
 			if e == "" {
 				return
 			}
-			u.runLong("Logging in to Pantheon", func() (string, error) {
+			go func() {
 				out, err := wslRun(false, "siteman pantheon login "+shq("--email="+e))
-				fyne.Do(u.afterPantheon)
-				return out, err
-			})
+				fyne.Do(func() {
+					switch {
+					case err == nil:
+						u.afterPantheon()
+					case strings.Contains(out, "no machine token saved"):
+						u.askToken(e)
+					default:
+						dialog.ShowError(errors.New(strings.TrimSpace(out)), u.win)
+					}
+				})
+			}()
 		})
 		if len(st.Saved) == 0 {
 			loginRows = append(loginRows,
@@ -463,5 +471,30 @@ func (u *ui) syncDialog(s api.SiteView, verb, env string) {
 		}()
 	}, u.win)
 	d.Resize(fyne.NewSize(560, 300))
+	d.Show()
+}
+
+// askToken asks for a machine token when Terminus has none for the email.
+func (u *ui) askToken(email string) {
+	token := widget.NewPasswordEntry()
+	token.SetPlaceHolder("Paste your machine token")
+	link, _ := url.Parse(machineTokenURL)
+	body := container.NewVBox(
+		muted("Terminus has no machine token for "+email+" yet. Paste one; Terminus keeps it, so this is the only time."),
+		token,
+		container.NewHBox(muted("Create one in Pantheon (Personal Settings, Machine Tokens):"), widget.NewHyperlink("open", link)),
+	)
+	d := dialog.NewCustomConfirm("Machine token needed", "Log In", "Cancel", body, func(ok bool) {
+		t := strings.TrimSpace(token.Text)
+		if !ok || t == "" {
+			return
+		}
+		u.runLong("Logging in to Pantheon", func() (string, error) {
+			out, err := wslInput("siteman pantheon login", t+"\n")
+			fyne.Do(u.afterPantheon)
+			return out, err
+		})
+	}, u.win)
+	d.Resize(fyne.NewSize(560, 220))
 	d.Show()
 }
