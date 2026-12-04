@@ -77,6 +77,13 @@ define('DB_PASSWORD', '');
 define('DB_HOST', '127.0.0.1');
 ```
 
+## Node
+
+Node comes from nvm, which the team already uses. The app's Node page installs
+nvm when it's missing, lists the installed versions, installs and uninstalls
+them and sets nvm's default, and shows which sites ask for a version (.nvmrc,
+.node-version). `siteman node help` does the same from a terminal.
+
 ## Pantheon
 
 The app's Pantheon page installs Terminus (and wp-cli), logs in with your

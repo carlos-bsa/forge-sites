@@ -138,6 +138,9 @@ func (u *ui) siteDetail(s api.SiteView) fyne.CanvasObject {
 		kv("Domains", widget.NewLabel(strings.Join(s.Domains, ", ")+"  (and *."+s.Domains[0]+")")),
 		kv("PHP", container.NewGridWrap(fyne.NewSize(300, 38), phpSel)),
 	}
+	if s.Node.Version != "" && s.Node.Source != "default" {
+		siteRows = append(siteRows, kv("Node", widget.NewLabel(s.Node.Version+" (from "+s.Node.Source+", nvm use in its folder)")))
+	}
 
 	// MariaDB: the shared server unless the site was moved to another version.
 	shared := "Shared (MariaDB " + u.st.Settings.MariaDB + ")"

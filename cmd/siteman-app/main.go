@@ -50,6 +50,7 @@ type ui struct {
 	stopped         bool   // SiteMan's service is switched off (Stop SiteMan)
 	selectedSite    string
 	pan             pantheonState
+	node            nodeState
 	selectedService string
 	offeredSetup    bool
 	setupView       fyne.CanvasObject
@@ -65,7 +66,7 @@ func main() {
 		{"Sites", theme.HomeIcon(), u.sitesPage},
 		{"PHP", theme.FileTextIcon(), u.phpPage},
 		{"Services", theme.StorageIcon(), u.servicesPage},
-		{"Node", theme.ListIcon(), u.soonPage("Node", "node, npm and npx per project, following .nvmrc and .node-version, then the site's version, then the default. Official Node.js builds, side by side.")},
+		{"Node", theme.ListIcon(), u.nodePage},
 		{"Mail", theme.MailComposeIcon(), u.mailPage},
 		{"Pantheon", theme.UploadIcon(), u.pantheonPage},
 		{"Dumps", theme.DocumentIcon(), u.soonPage("Dumps", "Send dump() output, queries and logs to SiteMan instead of the page, with no changes to your projects.")},
