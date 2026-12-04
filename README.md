@@ -77,6 +77,18 @@ define('DB_PASSWORD', '');
 define('DB_HOST', '127.0.0.1');
 ```
 
+## Logs and snapshots (per site)
+
+Each site's details have:
+
+- Logs: its own PHP error log (every site gets one through Caddy's PHP_VALUE)
+  and its requests, live in a window with a filter. WordPress sites can switch
+  on debug mode, which sets WP_DEBUG in the local config and logs instead of
+  printing.
+- Database snapshots: save the database, restore or delete a snapshot. One is
+  taken by itself before every Pantheon pull (the last 5 are kept).
+  `siteman snapshot ...` from a terminal.
+
 ## Node
 
 Node comes from nvm, which the team already uses. The app's Node page installs

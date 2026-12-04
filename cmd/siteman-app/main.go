@@ -51,6 +51,7 @@ type ui struct {
 	selectedSite    string
 	pan             pantheonState
 	node            nodeState
+	snaps           snapState
 	selectedService string
 	offeredSetup    bool
 	setupView       fyne.CanvasObject
@@ -69,8 +70,6 @@ func main() {
 		{"Node", theme.ListIcon(), u.nodePage},
 		{"Mail", theme.MailComposeIcon(), u.mailPage},
 		{"Pantheon", theme.UploadIcon(), u.pantheonPage},
-		{"Dumps", theme.DocumentIcon(), u.soonPage("Dumps", "Send dump() output, queries and logs to SiteMan instead of the page, with no changes to your projects.")},
-		{"Debugger", theme.SearchIcon(), u.soonPage("Debugger", "Step through requests with Xdebug. It loads only for requests that ask for it, so everything else stays fast.")},
 		{"AI", theme.ComputerIcon(), u.soonPage("AI", "Let Claude Code and other AI tools see your sites' URLs, PHP versions, logs and mail, and install versions for you.")},
 		{"Setup", theme.DownloadIcon(), u.setupPage},
 		{"About", theme.InfoIcon(), u.aboutPage},

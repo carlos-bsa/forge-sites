@@ -170,6 +170,15 @@ func pantheonSync(root, verb string, args []string) error {
 
 // localSite gathers what a pull or push needs about a SiteMan site.
 func localSite(root, name string) (pantheon.Local, string, error) {
+	l, pan, err := siteInfo(root, name)
+	if err == nil && pan == "" {
+		err = fmt.Errorf("%s isn't linked to a Pantheon site (siteman pantheon link %s <pantheon-site>)", name, name)
+	}
+	return l, pan, err
+}
+
+// siteInfo describes a SiteMan site and the Pantheon site it is linked to.
+func siteInfo(root, name string) (pantheon.Local, string, error) {
 	c, err := client.Local(root)
 	if err != nil {
 		return pantheon.Local{}, "", err
@@ -185,9 +194,6 @@ func localSite(root, name string) (pantheon.Local, string, error) {
 	for _, v := range views {
 		if v.Name != name {
 			continue
-		}
-		if v.Pantheon == "" {
-			return pantheon.Local{}, "", fmt.Errorf("%s isn't linked to a Pantheon site (siteman pantheon link %s <pantheon-site>)", name, name)
 		}
 		if st.DBUser == "" {
 			return pantheon.Local{}, "", errors.New("SiteMan has no MariaDB login yet; set up MariaDB first")

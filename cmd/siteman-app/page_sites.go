@@ -221,6 +221,9 @@ func (u *ui) siteDetail(s api.SiteView) fyne.CanvasObject {
 	if len(localRows) > 0 {
 		body = append(body, section("Local config", localRows...))
 	}
+	if s.Kind != "node" {
+		body = append(body, u.logsSection(s), u.snapshotsSection(s))
+	}
 	if s.Kind == "wordpress" || s.Kind == "php" || s.Host == "pantheon" || s.Pantheon != "" {
 		body = append(body, u.pantheonSection(s))
 	}

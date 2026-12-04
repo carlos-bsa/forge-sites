@@ -26,6 +26,8 @@ type Values struct {
 	URL                                string // https://acme.test
 	SMTPPort                           int    // Mailpit, 0 = leave mail alone
 	Secret                             []byte // per-install secret the keys derive from
+	Debug                              bool   // WordPress debug mode, logged and not shown
+	DebugLog                           string // where WP_DEBUG_LOG writes
 }
 
 // State says what SiteMan did with a site's local file.
@@ -189,6 +191,16 @@ func managed(v Values) string {
 		def("WPMS_SMTP_AUTOTLS", false)
 		def("WPMS_LOGS_ENABLED", true) // Pro's email log, handy while testing
 		def("WPMS_LOGS_LOG_EMAIL_CONTENT", true)
+	}
+	if v.Debug {
+		b.WriteString("\n// Debug mode (switched on in SiteMan): notices and warnings go to the site's log,\n// which SiteMan shows; nothing is printed on the page.\n")
+		def("WP_DEBUG", true)
+		if v.DebugLog != "" {
+			def("WP_DEBUG_LOG", v.DebugLog)
+		} else {
+			def("WP_DEBUG_LOG", true)
+		}
+		def("WP_DEBUG_DISPLAY", false)
 	}
 	b.WriteString(end + "\n")
 	return b.String()

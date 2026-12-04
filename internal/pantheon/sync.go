@@ -13,6 +13,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"siteman/internal/snapshot"
 	"strings"
 )
 
@@ -254,6 +255,14 @@ func pullDB(w io.Writer, root string, l Local, o Options) error {
 	if err != nil {
 		return fmt.Errorf("the backup isn't a gzip file: %w", err)
 	}
+	if ok, _ := dbExists(l); ok {
+		fmt.Fprintf(w, "== Saving a snapshot of %s first (restore it from the site's Snapshots if the pull goes wrong)\n", l.DB)
+		if s, err := snapshot.Take(root, l.Name, l.SnapshotDB(), "before-pull-"+o.Env, true); err != nil {
+			return fmt.Errorf("snapshot before the pull: %w", err)
+		} else {
+			fmt.Fprintln(w, "Saved", s.File)
+		}
+	}
 	fmt.Fprintf(w, "== Replacing the local database %s\n", l.DB)
 	host, port := splitHost(l.DBHost)
 	local := dbArgs(host, port, l.DBUser)
@@ -450,4 +459,21 @@ func runDB(bin, pass string, stdin io.Reader, stdout io.Writer, args ...string) 
 		return fmt.Errorf("%v: %s", err, strings.TrimSpace(errb.String()))
 	}
 	return nil
+}
+
+// SnapshotDB is the site's database for snapshots.
+func (l Local) SnapshotDB() snapshot.DB {
+	return snapshot.DB{Name: l.DB, Host: l.DBHost, User: l.DBUser, Pass: l.DBPass, Client: l.DBClient}
+}
+
+// dbExists reports whether the local database is there (and has tables).
+func dbExists(l Local) (bool, error) {
+	host, port := splitHost(l.DBHost)
+	var out strings.Builder
+	err := runDB(l.DBClient, l.DBPass, nil, &out, append(dbArgs(host, port, l.DBUser), "-N", "-e",
+		fmt.Sprintf("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='%s'", l.DB))...)
+	if err != nil {
+		return false, err
+	}
+	return strings.TrimSpace(out.String()) != "0", nil
 }

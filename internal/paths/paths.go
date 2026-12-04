@@ -55,3 +55,12 @@ func Caddy(root string) string { return filepath.Join(root, "caddy") }
 func Ensure(dir string) (string, error) {
 	return dir, os.MkdirAll(dir, 0o700)
 }
+
+// SiteErrorLog is a site's own PHP (and WordPress debug) error log.
+func SiteErrorLog(root, site string) string { return filepath.Join(Logs(root), "php-"+site+".log") }
+
+// SiteAccessLog is a site's request log, written by Caddy.
+func SiteAccessLog(root, site string) string { return filepath.Join(Logs(root), "site-"+site+".log") }
+
+// Snapshots is where a site's database snapshots are kept.
+func Snapshots(root, site string) string { return filepath.Join(root, "snapshots", site) }

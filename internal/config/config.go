@@ -25,6 +25,7 @@ type Site struct {
 	MariaDB  string   `json:"mariadb,omitempty"`  // another MariaDB version for this site only; "" = the shared one
 	Secure   bool     `json:"secure"`             // HTTPS with a redirect from HTTP
 	Pantheon string   `json:"pantheon,omitempty"` // Pantheon site it pulls from and pushes to
+	Debug    bool     `json:"debug,omitempty"`    // WordPress debug mode
 }
 
 // Ports SiteMan listens on.

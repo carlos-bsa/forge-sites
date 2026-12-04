@@ -54,6 +54,8 @@ Usage:
   siteman wpconfig <site> [--replace]   write the site's wp-config-local.php now
   siteman mail                          Mailpit's state and inbox address
   siteman mail install                  download Mailpit, which catches the sites' email
+  siteman snapshot list|take|restore|delete <site> ...
+                                        save and restore a site's database
   siteman node ...                      Node versions with nvm: status, install, uninstall, default
   siteman pantheon ...                  Terminus login, and pull/push a site's database and files
                                         (siteman pantheon help for the details)
@@ -109,6 +111,8 @@ func run(args []string) error {
 		return dbCmd(root, args[1:])
 	case "mail":
 		return mailCmd(root, args[1:])
+	case "snapshot":
+		return snapshotCmd(root, args[1:])
 	case "node":
 		return nodeCmd(args[1:])
 	case "pantheon":

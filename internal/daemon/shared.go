@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"siteman/internal/pantheon"
+	"siteman/internal/paths"
 	"slices"
 
 	"siteman/internal/api"
@@ -78,6 +79,7 @@ func (d *Daemon) localConfig(v *SiteView, cfg config.Config, login mariadb.Login
 	res, err := wpconfig.Ensure(dir, wpconfig.Values{
 		DBName: v.DB, DBUser: login.User, DBPassword: login.Password, DBHost: v.DBHost,
 		URL: v.URL, SMTPPort: cfg.Ports.SMTP, Secret: secret,
+		Debug: v.Debug, DebugLog: paths.SiteErrorLog(d.Root, v.Name),
 	}, replace)
 	if err != nil {
 		v.Problems = append(v.Problems, "local config: "+err.Error())

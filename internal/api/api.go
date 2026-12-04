@@ -26,6 +26,7 @@ type SiteView struct {
 	WantsMariaDB string    `json:"wants_mariadb,omitempty"`
 	WPConfig     *WPConfig `json:"wp_config,omitempty"`
 	Pantheon     string    `json:"pantheon,omitempty"` // linked Pantheon site
+	Debug        bool      `json:"debug,omitempty"`    // WordPress debug mode
 	Secure       bool      `json:"secure"`
 	Linked       bool      `json:"linked"` // added explicitly, not only found in a scan folder
 	Problems     []string  `json:"problems,omitempty"`
