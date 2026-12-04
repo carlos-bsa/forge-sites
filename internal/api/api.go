@@ -25,6 +25,7 @@ type SiteView struct {
 	// WantsMariaDB is pantheon.yml's database version, shown but not followed.
 	WantsMariaDB string    `json:"wants_mariadb,omitempty"`
 	WPConfig     *WPConfig `json:"wp_config,omitempty"`
+	Pantheon     string    `json:"pantheon,omitempty"` // linked Pantheon site
 	Secure       bool      `json:"secure"`
 	Linked       bool      `json:"linked"` // added explicitly, not only found in a scan folder
 	Problems     []string  `json:"problems,omitempty"`
@@ -38,7 +39,7 @@ type WPConfig struct {
 }
 
 // Version is SiteMan's version, shared by the daemon, CLI and app.
-const Version = "0.3.0"
+const Version = "0.4.0"
 
 // Settings is the part of config.json the app edits (POST /v1/settings sets
 // the fields that are not empty).

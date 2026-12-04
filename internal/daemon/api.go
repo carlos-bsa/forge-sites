@@ -34,6 +34,7 @@ func (d *Daemon) serveAPI(addr, token string) (func(), error) {
 	mux.HandleFunc("POST /v1/sites/{name}/secure", d.handleSecure)
 	mux.HandleFunc("POST /v1/sites/{name}/mariadb", d.handleSiteMariaDB)
 	mux.HandleFunc("POST /v1/sites/{name}/wpconfig", d.handleLocalConfig)
+	mux.HandleFunc("POST /v1/sites/{name}/pantheon", d.handleSitePantheon)
 	mux.HandleFunc("POST /v1/mariadb", d.handleMariaDB)
 	mux.HandleFunc("POST /v1/mariadb/power", d.handleMariaDBPower)
 	mux.HandleFunc("POST /v1/php/{version}/reload", d.handlePHPReload)

@@ -217,7 +217,7 @@ func InstallPHP(version string) error {
 			return err
 		}
 	}
-	if err := aptInstall(php.Packages(version)); err != nil {
+	if err := AptInstall(php.Packages(version)); err != nil {
 		return err
 	}
 	_ = sudo("systemctl", "disable", "--now", "php"+version+"-fpm")
@@ -225,10 +225,10 @@ func InstallPHP(version string) error {
 	return nil
 }
 
-// aptInstall installs packages without extras SiteMan doesn't need.
+// AptInstall installs packages without extras SiteMan doesn't need.
 // apt-get update fetches every package list; it is skipped when the PPA's
 // list is fresh, and run anyway if the install can't find a package.
-func aptInstall(pkgs []string) error {
+func AptInstall(pkgs []string) error {
 	install := append([]string{"apt-get", "install", "-y", "--no-install-recommends",
 		"-o", "Dpkg::Options::=--force-confold"}, pkgs...)
 	if !ppaListFresh(24 * time.Hour) {
@@ -264,7 +264,7 @@ func InstallExtensions(version string, names []string) error {
 	if len(pkgs) == 0 {
 		return errors.New("name at least one extension")
 	}
-	if err := aptInstall(pkgs); err != nil {
+	if err := AptInstall(pkgs); err != nil {
 		return err
 	}
 	_ = sudo("systemctl", "disable", "--now", "php"+version+"-fpm") // a new package may re-enable it

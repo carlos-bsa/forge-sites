@@ -15,15 +15,16 @@ import (
 
 // Site is one served project.
 type Site struct {
-	Name    string   `json:"name"`              // single label, e.g. "acme"
-	Path    string   `json:"path"`              // project folder
-	Docroot string   `json:"docroot,omitempty"` // relative to Path; "" means auto-detect
-	Domains []string `json:"domains,omitempty"` // extra domains or subdomains
-	PHP     string   `json:"php,omitempty"`     // machine override ("isolated"); "" follows the project
-	Node    string   `json:"node,omitempty"`    // machine override
-	DB      string   `json:"db,omitempty"`      // database name; "" means none
-	MariaDB string   `json:"mariadb,omitempty"` // another MariaDB version for this site only; "" = the shared one
-	Secure  bool     `json:"secure"`            // HTTPS with a redirect from HTTP
+	Name     string   `json:"name"`               // single label, e.g. "acme"
+	Path     string   `json:"path"`               // project folder
+	Docroot  string   `json:"docroot,omitempty"`  // relative to Path; "" means auto-detect
+	Domains  []string `json:"domains,omitempty"`  // extra domains or subdomains
+	PHP      string   `json:"php,omitempty"`      // machine override ("isolated"); "" follows the project
+	Node     string   `json:"node,omitempty"`     // machine override
+	DB       string   `json:"db,omitempty"`       // database name; "" means none
+	MariaDB  string   `json:"mariadb,omitempty"`  // another MariaDB version for this site only; "" = the shared one
+	Secure   bool     `json:"secure"`             // HTTPS with a redirect from HTTP
+	Pantheon string   `json:"pantheon,omitempty"` // Pantheon site it pulls from and pushes to
 }
 
 // Ports SiteMan listens on.

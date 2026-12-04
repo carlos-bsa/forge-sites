@@ -132,3 +132,12 @@ func sitemanCmd(args ...string) (string, error) {
 
 // shq quotes s for sh.
 func shq(s string) string { return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'" }
+
+// wslInput runs a script as the WSL user with input on its stdin (for
+// secrets, which stay off command lines) and returns stdout and stderr.
+func wslInput(script, input string) (string, error) {
+	cmd := wslCmd("", script+" 2>&1")
+	cmd.Stdin = strings.NewReader(input)
+	out, err := cmd.Output()
+	return string(out), err
+}

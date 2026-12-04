@@ -77,6 +77,22 @@ define('DB_PASSWORD', '');
 define('DB_HOST', '127.0.0.1');
 ```
 
+## Pantheon
+
+The app's Pantheon page installs Terminus (and wp-cli), logs in with your
+machine token, adds your SSH key to Pantheon and runs Terminus commands. Link a
+site to its Pantheon site in its details on the Sites page, then Pull or Push
+its database and files (wp-content/uploads, or sites/default/files).
+
+- Pull downloads the environment's database backup (a fresh one by default),
+  replaces the local database and, for WordPress, runs wp-cli search-replace
+  from every Pantheon domain to the .test one. Files come down with rsync.
+- Push backs up the environment's database, copies the local database to it,
+  runs search-replace there and clears its cache. SiteMan never pushes to live.
+
+`siteman pantheon help`, `siteman terminus ...` and `siteman wp ...` do the
+same from a terminal.
+
 ## Build
 
 `./build.sh` writes `dist/siteman` (Linux) and `dist/SiteMan-windows.zip`.

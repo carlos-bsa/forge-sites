@@ -49,6 +49,7 @@ type ui struct {
 	webProblem      string // another program holds the .test port on Windows
 	stopped         bool   // SiteMan's service is switched off (Stop SiteMan)
 	selectedSite    string
+	pan             pantheonState
 	selectedService string
 	offeredSetup    bool
 	setupView       fyne.CanvasObject
@@ -66,6 +67,7 @@ func main() {
 		{"Services", theme.StorageIcon(), u.servicesPage},
 		{"Node", theme.ListIcon(), u.soonPage("Node", "node, npm and npx per project, following .nvmrc and .node-version, then the site's version, then the default. Official Node.js builds, side by side.")},
 		{"Mail", theme.MailComposeIcon(), u.mailPage},
+		{"Pantheon", theme.UploadIcon(), u.pantheonPage},
 		{"Dumps", theme.DocumentIcon(), u.soonPage("Dumps", "Send dump() output, queries and logs to SiteMan instead of the page, with no changes to your projects.")},
 		{"Debugger", theme.SearchIcon(), u.soonPage("Debugger", "Step through requests with Xdebug. It loads only for requests that ask for it, so everything else stays fast.")},
 		{"AI", theme.ComputerIcon(), u.soonPage("AI", "Let Claude Code and other AI tools see your sites' URLs, PHP versions, logs and mail, and install versions for you.")},
@@ -272,7 +274,7 @@ func (u *ui) runLong(title string, fn func() (string, error)) {
 
 // runLive runs a WSL script in a window that shows its output as it comes,
 // for long installs (apt, downloads).
-func (u *ui) runLive(title string, asRoot bool, script string) {
+func (u *ui) runLive(title string, asRoot bool, script string, then ...func()) {
 	out := widget.NewMultiLineEntry()
 	out.TextStyle = fyne.TextStyle{Monospace: true}
 	out.Wrapping = fyne.TextWrapOff
@@ -304,6 +306,9 @@ func (u *ui) runLive(title string, asRoot bool, script string) {
 				status.Refresh()
 			} else {
 				status.SetText("Done.")
+			}
+			for _, f := range then {
+				f()
 			}
 		})
 		u.refresh()

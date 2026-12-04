@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"siteman/internal/pantheon"
 	"slices"
 
 	"siteman/internal/api"
@@ -152,4 +153,20 @@ func (d *Daemon) handleSiteMariaDB(w http.ResponseWriter, r *http.Request) {
 		req.Version = ""
 	}
 	reply(w, nil, d.updateSite(r.PathValue("name"), func(s *config.Site) { s.MariaDB = req.Version }))
+}
+
+// handleSitePantheon links a site to a Pantheon site ("" unlinks).
+func (d *Daemon) handleSitePantheon(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		Site string `json:"site"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		reply(w, nil, badRequest(err))
+		return
+	}
+	if req.Site != "" && !pantheon.ValidName(req.Site) {
+		reply(w, nil, badRequest(fmt.Errorf("invalid Pantheon site %q", req.Site)))
+		return
+	}
+	reply(w, nil, d.updateSite(r.PathValue("name"), func(s *config.Site) { s.Pantheon = req.Site }))
 }

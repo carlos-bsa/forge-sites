@@ -37,7 +37,7 @@ func Resolve(cfg config.Config, scanned []project.Info, installedPHP []string) [
 			Node:         versions.Node(cfg, site, info),
 			MariaDB:      versions.MariaDB(cfg, site),
 			WantsMariaDB: info.MariaDB,
-			DB:           site.DB, Secure: site.Secure, Linked: linked,
+			DB:           site.DB, Secure: site.Secure, Linked: linked, Pantheon: site.Pantheon,
 		}
 		if v.DB == "" {
 			v.DB = mariadb.DefaultDBName(site.Name)
