@@ -194,7 +194,7 @@ func (u *ui) siteDetail(s api.SiteView) fyne.CanvasObject {
 	quick := container.NewHBox(
 		smallButton("Folder", theme.FolderOpenIcon(), func() { u.noteRecent(s.Name); _ = openPath(toWindowsPath(s.Path)) }),
 		smallButton("Terminal", theme.MediaPlayIcon(), func() { u.noteRecent(s.Name); _ = openTerminal(s.Path) }),
-		smallButton("VS Code", theme.DocumentCreateIcon(), func() { u.noteRecent(s.Name); u.openCode(s.Path) }),
+		smallButton("Code", codeIcon, func() { u.noteRecent(s.Name); u.openCode(s.Path) }),
 	)
 	if s.Pantheon != "" {
 		quick.Add(smallButton("Pull", theme.DownloadIcon(), func() { u.noteRecent(s.Name); u.syncPick(s, "pull") }))
@@ -240,18 +240,6 @@ func smallButton(label string, icon fyne.Resource, fn func()) *widget.Button {
 	b := widget.NewButtonWithIcon(label, icon, fn)
 	b.Importance = widget.LowImportance
 	return b
-}
-
-// openCode opens the folder in VS Code through WSL (VS Code's WSL extension).
-func (u *ui) openCode(dir string) {
-	go func() {
-		out, err := wsl("cd " + shq(dir) + " && code .")
-		if err != nil {
-			fyne.Do(func() {
-				dialog.ShowInformation("VS Code", "Couldn't start VS Code from WSL. Install VS Code on Windows with its WSL extension, then try again.\n\n"+shorten(strings.TrimSpace(out), 200), u.win)
-			})
-		}
-	}()
 }
 
 // siteOverview is the Overview tab: problems, the site's settings and its

@@ -40,9 +40,14 @@ func (u *ui) generalPage() fyne.CanvasObject {
 		})
 	})
 
+	editorSel := widget.NewSelect(editors, func(e string) { u.app.Preferences().SetString(editorKey, e) })
+	editorSel.SetSelected(u.editor())
 	body := []fyne.CanvasObject{
 		section("Startup",
 			row("Open SiteMan at sign-in", "", startup),
+		),
+		section("Code editor",
+			row("Open sites in", "The Code button on a site's page opens its folder here", container.NewGridWrap(fyne.NewSize(180, 38), editorSel)),
 		),
 		section("SiteMan in WSL",
 			container.NewBorder(nil, nil, container.NewHBox(dot(u.connected()), widget.NewLabel(shorten(daemonState, 60))), container.NewHBox(restart, u.onOffButton())),
