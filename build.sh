@@ -4,6 +4,8 @@
 set -eu
 cd "$(dirname "$0")"
 mkdir -p dist
+# The .exe icon: assets/siteman.ico compiled into a resource Go links in.
+(cd assets && x86_64-w64-mingw32-windres -O coff -F pe-x86-64 -i siteman.rc -o ../cmd/siteman-app/rsrc_windows_amd64.syso)
 go build -trimpath -ldflags "-s -w" -o dist/siteman ./cmd/siteman
 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-s -w" -o dist/siteman-helper.exe ./cmd/siteman-helper
 CGO_ENABLED=1 CC=x86_64-w64-mingw32-gcc GOOS=windows GOARCH=amd64 \

@@ -19,6 +19,12 @@ type siteTheme struct{}
 //go:embed bsa-logo.svg
 var logoSVG []byte
 
+//go:embed icon.png
+var iconPNG []byte
+
+// appIcon is SiteMan's icon (the .exe's own icon comes from rsrc_windows_amd64.syso).
+var appIcon = fyne.NewStaticResource("icon.png", iconPNG)
+
 // logo is the white Blacksmith wordmark for the sidebar.
 var logo = fyne.NewStaticResource("bsa-logo.svg", logoSVG)
 

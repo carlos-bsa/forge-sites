@@ -64,6 +64,7 @@ type ui struct {
 func main() {
 	a := app.NewWithID("agency.blacksmith.siteman")
 	a.Settings().SetTheme(siteTheme{})
+	a.SetIcon(appIcon)
 	w := a.NewWindow("SiteMan")
 	u := &ui{app: a, win: w, content: container.NewStack()}
 	u.pages = []page{
