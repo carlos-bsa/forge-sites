@@ -55,6 +55,7 @@ type ui struct {
 	node            nodeState
 	snaps           snapState
 	ai              aiState
+	mail            *mailSummary // newest Mailpit messages, for Home
 	selectedService string
 	offeredSetup    bool
 	setupView       fyne.CanvasObject
@@ -66,8 +67,9 @@ func main() {
 	w := a.NewWindow("SiteMan")
 	u := &ui{app: a, win: w, content: container.NewStack()}
 	u.pages = []page{
+		{"Home", theme.HomeIcon(), u.homePage},
+		{"Sites", theme.GridIcon(), u.sitesPage},
 		{"General", theme.SettingsIcon(), u.generalPage},
-		{"Sites", theme.HomeIcon(), u.sitesPage},
 		{"PHP", theme.FileTextIcon(), u.phpPage},
 		{"Services", theme.StorageIcon(), u.servicesPage},
 		{"Node", theme.ListIcon(), u.nodePage},
@@ -96,7 +98,7 @@ func main() {
 	split.Offset = 0.18
 	w.SetContent(split)
 	w.Resize(fyne.NewSize(940, 640))
-	u.nav.Select(1)
+	u.nav.Select(0)
 
 	go func() {
 		u.keepWSLCurrent()
@@ -189,11 +191,12 @@ func (u *ui) refresh() {
 	writeSitesFile(names)
 	st.LastSync = time.Time{} // changes every sync; not worth a redraw
 	web := checkWeb(st.Settings.HTTPPort, st.Settings.TLD)
-	data, _ := json.Marshal([]any{st, sites, web})
+	mail := fetchMail(st.Mail)
+	data, _ := json.Marshal([]any{st, sites, web, mail})
 	fyne.Do(func() {
 		wasErr := u.connErr != ""
 		u.connErr, u.stopped = "", false
-		u.st, u.sites, u.webProblem = st, sites, web
+		u.st, u.sites, u.webProblem, u.mail = st, sites, web, mail
 		if string(data) != u.last || wasErr {
 			u.last = string(data)
 			u.redraw()

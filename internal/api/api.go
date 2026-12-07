@@ -30,6 +30,9 @@ type SiteView struct {
 	Secure       bool      `json:"secure"`
 	Linked       bool      `json:"linked"` // added explicitly, not only found in a scan folder
 	Problems     []string  `json:"problems,omitempty"`
+	// RecentErrors counts PHP errors and warnings in the site's log over the
+	// last 24 hours (notices and deprecations left out).
+	RecentErrors int `json:"recent_errors,omitempty"`
 }
 
 // WPConfig is what SiteMan did with a WordPress site's local config file.
@@ -40,7 +43,7 @@ type WPConfig struct {
 }
 
 // Version is SiteMan's version, shared by the daemon, CLI and app.
-const Version = "0.4.0"
+const Version = "0.5.0"
 
 // Settings is the part of config.json the app edits (POST /v1/settings sets
 // the fields that are not empty).

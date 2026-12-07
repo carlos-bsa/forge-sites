@@ -82,6 +82,9 @@ func (u *ui) sitesPage() fyne.CanvasObject {
 	)
 	list.HideSeparators = true
 	list.OnSelected = func(i widget.ListItemID) {
+		if u.selectedSite != "" && u.selectedSite != sites[i].Name {
+			u.noteRecent(sites[i].Name) // picked by you, not the first one shown
+		}
 		u.selectedSite = sites[i].Name
 		detail.Objects = []fyne.CanvasObject{u.siteDetail(sites[i])}
 		detail.Refresh()
@@ -142,9 +145,9 @@ func (u *ui) siteDetail(s api.SiteView) fyne.CanvasObject {
 	link, _ := url.Parse(s.URL)
 	title := widget.NewLabelWithStyle(s.Name, fyne.TextAlignLeading, fyne.TextStyle{Bold: true})
 	actions := container.NewHBox(
-		iconButton(theme.ComputerIcon(), "Open in browser", func() { _ = openPath(s.URL) }),
-		iconButton(theme.FolderOpenIcon(), "Open folder", func() { _ = openPath(toWindowsPath(s.Path)) }),
-		iconButton(theme.MediaPlayIcon(), "Terminal here", func() { _ = openTerminal(s.Path) }),
+		iconButton(theme.ComputerIcon(), "Open in browser", func() { u.noteRecent(s.Name); _ = openPath(s.URL) }),
+		iconButton(theme.FolderOpenIcon(), "Open folder", func() { u.noteRecent(s.Name); _ = openPath(toWindowsPath(s.Path)) }),
+		iconButton(theme.MediaPlayIcon(), "Terminal here", func() { u.noteRecent(s.Name); _ = openTerminal(s.Path) }),
 	)
 	if s.Linked {
 		actions.Add(iconButton(theme.ContentRemoveIcon(), "Remove", func() {

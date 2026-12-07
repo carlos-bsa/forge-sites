@@ -130,3 +130,51 @@ func requestLine(l string) string {
 	t := time.Unix(int64(e.TS), 0).Format("Jan 02 15:04:05")
 	return fmt.Sprintf("%s  %d  %-6s %s  %dms", t, e.Status, e.Request.Method, e.Request.URI, int(e.Duration*1000))
 }
+
+// recentErrors counts the PHP errors and warnings in a site's error log from
+// the 24 hours before now. Notices and deprecations are left out: WordPress
+// plugins write plenty of them and they rarely matter.
+func recentErrors(file string, now time.Time) int {
+	st, err := os.Stat(file)
+	if err != nil || st.Size() == 0 || now.Sub(st.ModTime()) > 24*time.Hour {
+		return 0
+	}
+	lines, _ := tailLines(file, 5000)
+	n := 0
+	for _, l := range lines {
+		if !strings.HasPrefix(l, "[") {
+			continue // a stack trace line
+		}
+		end := strings.IndexByte(l, ']')
+		if end < 0 {
+			continue
+		}
+		msg := l[end+1:]
+		if !strings.Contains(msg, "PHP Fatal") && !strings.Contains(msg, "PHP Parse") &&
+			!strings.Contains(msg, "PHP Warning") && !strings.Contains(msg, "PHP Recoverable") {
+			continue
+		}
+		if t, ok := logTime(l[1:end]); ok && now.Sub(t) > 24*time.Hour {
+			continue
+		}
+		n++
+	}
+	return n
+}
+
+// logTime reads PHP's "07-Dec-2026 10:04:05 UTC" (the zone can be a name
+// such as America/Chicago).
+func logTime(s string) (time.Time, bool) {
+	const layout = "02-Jan-2006 15:04:05"
+	if len(s) < len(layout) {
+		return time.Time{}, false
+	}
+	loc := time.UTC
+	if zone := strings.TrimSpace(s[len(layout):]); zone != "" && zone != "UTC" {
+		if l, err := time.LoadLocation(zone); err == nil {
+			loc = l
+		}
+	}
+	t, err := time.ParseInLocation(layout, s[:len(layout)], loc)
+	return t, err == nil
+}

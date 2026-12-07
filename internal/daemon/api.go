@@ -26,7 +26,13 @@ import (
 func (d *Daemon) serveAPI(addr, token string) (func(), error) {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /v1/status", func(w http.ResponseWriter, r *http.Request) { reply(w, d.Status(), nil) })
-	mux.HandleFunc("GET /v1/sites", func(w http.ResponseWriter, r *http.Request) { reply(w, d.Views(), nil) })
+	mux.HandleFunc("GET /v1/sites", func(w http.ResponseWriter, r *http.Request) {
+		views := d.Views()
+		for i := range views {
+			views[i].RecentErrors = recentErrors(paths.SiteErrorLog(d.Root, views[i].Name), time.Now())
+		}
+		reply(w, views, nil)
+	})
 	mux.HandleFunc("POST /v1/sync", func(w http.ResponseWriter, r *http.Request) { reply(w, d.Status(), d.Sync()) })
 	mux.HandleFunc("POST /v1/sites", d.handleAdd)
 	mux.HandleFunc("DELETE /v1/sites/{name}", d.handleRemove)

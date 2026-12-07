@@ -53,22 +53,31 @@ func (u *ui) webBanner() []fyne.CanvasObject {
 	l.Wrapping = fyne.TextWrapWord
 	l.Importance = widget.DangerImportance
 	items := []fyne.CanvasObject{l}
-	if lando, err := exec.LookPath("lando"); err == nil {
-		stop := widget.NewButton("Stop Lando", func() {
-			dialog.ShowConfirm("Stop Lando?", "Stops every Lando app and its proxy, which is holding the .test port. Start them again from LandoMan when you need them.", func(ok bool) {
-				if !ok {
-					return
-				}
-				u.runLong("Stopping Lando", func() (string, error) {
-					cmd := exec.Command(lando, "poweroff")
-					hideWindow(cmd)
-					out, err := cmd.CombinedOutput()
-					return string(out), err
-				})
-			}, u.win)
-		})
-		stop.Importance = widget.HighImportance
+	if stop := u.stopLandoButton(); stop != nil {
 		items = append(items, container.NewHBox(stop))
 	}
 	return []fyne.CanvasObject{group(items...)}
+}
+
+// stopLandoButton runs `lando poweroff`, or is nil when Lando isn't installed.
+func (u *ui) stopLandoButton() *widget.Button {
+	lando, err := exec.LookPath("lando")
+	if err != nil {
+		return nil
+	}
+	stop := widget.NewButton("Stop Lando", func() {
+		dialog.ShowConfirm("Stop Lando?", "Stops every Lando app and its proxy, which is holding the .test port. Start them again from LandoMan when you need them.", func(ok bool) {
+			if !ok {
+				return
+			}
+			u.runLong("Stopping Lando", func() (string, error) {
+				cmd := exec.Command(lando, "poweroff")
+				hideWindow(cmd)
+				out, err := cmd.CombinedOutput()
+				return string(out), err
+			})
+		}, u.win)
+	})
+	stop.Importance = widget.HighImportance
+	return stop
 }

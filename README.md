@@ -77,6 +77,15 @@ define('DB_PASSWORD', '');
 define('DB_HOST', '127.0.0.1');
 ```
 
+## Home
+
+The app opens on Home: a banner for anything that needs you (MariaDB stopped,
+Mailpit missing, another program on the .test port...) with its fix, the
+services at a glance, your recent sites (with Pantheon and PHP error badges,
+and Open, Logs and Pull), your connections (Pantheon, Claude Code, Claude
+Desktop, Node) and the newest mail. PHP errors count the last 24 hours of
+the site's error log, without notices and deprecations.
+
 ## Logs and snapshots (per site)
 
 Each site's details have:
