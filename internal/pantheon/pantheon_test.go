@@ -31,7 +31,9 @@ case 'domain:list': echo json_encode(['www.acme.com' => ['id' => 'www.acme.com',
 case 'backup:create': echo "Created a backup\n"; touch(getenv('FAKE_STATE') . '.backup'); break;
 case 'backup:get':
   if (getenv('FAKE_NOBACKUP') && !file_exists(getenv('FAKE_STATE') . '.backup')) { fwrite(STDERR, " [error]  No backups available. Create one with terminus backup:create.\n"); exit(1); }
+  $to = null;
   foreach ($a as $x) { if (strpos($x, '--to=') === 0) { $to = substr($x, 5); } }
+  if ($to === null) { echo getenv('FAKE_URL') . "\n"; break; }
   file_put_contents($to, gzencode(getenv('FAKE_SQL')));
   break;
 default: fwrite(STDERR, "[error] Command \"$cmd\" is not defined.\n"); exit(1);

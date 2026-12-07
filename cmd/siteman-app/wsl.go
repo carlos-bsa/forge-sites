@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"encoding/json"
 	"fmt"
+	"io"
 	"os/exec"
 	"runtime"
 	"strings"
@@ -28,7 +29,9 @@ func wslRun(asRoot bool, script string) (string, error) {
 }
 
 // wslStream runs a script and passes each output line to line as it comes.
-func wslStream(asRoot bool, script string, line func(string)) error {
+// Progress output (rsync, downloads, imports) rewrites its line with "\r":
+// replace is true when a line should replace the one before it.
+func wslStream(asRoot bool, script string, line func(text string, replace bool)) error {
 	cmd := wslCmd(map[bool]string{true: "root"}[asRoot], script+" 2>&1")
 	out, err := cmd.StdoutPipe()
 	if err != nil {
@@ -37,12 +40,38 @@ func wslStream(asRoot bool, script string, line func(string)) error {
 	if err := cmd.Start(); err != nil {
 		return err
 	}
-	sc := bufio.NewScanner(out)
-	sc.Buffer(make([]byte, 64*1024), 1024*1024)
-	for sc.Scan() {
-		line(strings.TrimRight(sc.Text(), "\r"))
-	}
+	readLines(out, line)
 	return cmd.Wait()
+}
+
+// readLines splits r on "\n" and "\r". A line that follows one ended by
+// "\r" replaces it; empty pieces are skipped.
+func readLines(r io.Reader, line func(text string, replace bool)) {
+	sc := bufio.NewScanner(r)
+	sc.Buffer(make([]byte, 64*1024), 1024*1024)
+	var term byte
+	sc.Split(func(data []byte, atEOF bool) (int, []byte, error) {
+		for i, b := range data {
+			if b == '\n' || b == '\r' {
+				term = b
+				return i + 1, data[:i], nil
+			}
+		}
+		if atEOF && len(data) > 0 {
+			term = '\n'
+			return len(data), data, nil
+		}
+		return 0, nil, nil
+	})
+	prevCR := false
+	for sc.Scan() {
+		text := sc.Text()
+		if strings.TrimSpace(text) == "" {
+			continue
+		}
+		line(text, prevCR)
+		prevCR = term == '\r'
+	}
 }
 
 func wslCmd(user, script string) *exec.Cmd {

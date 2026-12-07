@@ -293,11 +293,18 @@ func (u *ui) runLive(title string, asRoot bool, script string, then ...func()) {
 	d.Show()
 	var lines []string
 	go func() {
-		err := wslStream(asRoot, script, func(l string) {
+		err := wslStream(asRoot, script, func(l string, replace bool) {
 			fyne.Do(func() {
-				lines = append(lines, l)
+				if replace && len(lines) > 0 {
+					lines[len(lines)-1] = l
+				} else {
+					lines = append(lines, l)
+				}
 				if len(lines) > 400 {
 					lines = lines[len(lines)-400:]
+				}
+				if step, ok := strings.CutPrefix(strings.TrimSpace(l), "== "); ok {
+					status.SetText(step + "...")
 				}
 				out.SetText(strings.Join(lines, "\n"))
 				out.CursorRow = len(lines)

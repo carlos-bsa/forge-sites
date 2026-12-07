@@ -231,8 +231,8 @@ func Pull(w io.Writer, root string, l Local, o Options) error {
 
 func pullDB(w io.Writer, root string, l Local, o Options) error {
 	if o.Backup {
-		fmt.Fprintf(w, "== Making a fresh database backup on %s (a minute or two)\n", o.siteEnv())
-		if err := Stream(w, root, "backup:create", o.siteEnv(), "--element=db"); err != nil {
+		fmt.Fprintf(w, "== Making a fresh database backup on %s (usually a minute or two)\n", o.siteEnv())
+		if err := streamWait(w, root, "Pantheon is still making the backup", "backup:create", o.siteEnv(), "--element=db"); err != nil {
 			return err
 		}
 	}
@@ -243,18 +243,17 @@ func pullDB(w io.Writer, root string, l Local, o Options) error {
 	defer os.RemoveAll(tmp)
 	file := filepath.Join(tmp, "db.sql.gz")
 	fmt.Fprintf(w, "== Downloading the latest database backup of %s\n", o.siteEnv())
-	var got strings.Builder
-	if err := Stream(io.MultiWriter(w, &got), root, "backup:get", o.siteEnv(), "--element=db", "--to="+file); err != nil {
-		if o.Backup || !strings.Contains(strings.ToLower(got.String()), "no backups available") {
+	if err := getBackup(w, root, o.siteEnv(), file); err != nil {
+		if !errors.Is(err, errNoBackup) || o.Backup {
 			return err
 		}
 		// The environment has never been backed up: make one, then fetch it.
-		fmt.Fprintf(w, "== %s has no database backup yet; making one now (a minute or two)\n", o.siteEnv())
-		if err := Stream(w, root, "backup:create", o.siteEnv(), "--element=db"); err != nil {
+		fmt.Fprintf(w, "== %s has no database backup yet; making one now (usually a minute or two)\n", o.siteEnv())
+		if err := streamWait(w, root, "Pantheon is still making the backup", "backup:create", o.siteEnv(), "--element=db"); err != nil {
 			return err
 		}
 		fmt.Fprintf(w, "== Downloading the new backup\n")
-		if err := Stream(w, root, "backup:get", o.siteEnv(), "--element=db", "--to="+file); err != nil {
+		if err := getBackup(w, root, o.siteEnv(), file); err != nil {
 			return err
 		}
 	}
@@ -263,7 +262,13 @@ func pullDB(w io.Writer, root string, l Local, o Options) error {
 		return err
 	}
 	defer f.Close()
-	gz, err := gzip.NewReader(f)
+	st, _ := f.Stat()
+	var size int64
+	if st != nil {
+		size = st.Size()
+	}
+	imp := newMeter(w, "Imported", size)
+	gz, err := gzip.NewReader(meterReader{f, imp})
 	if err != nil {
 		return fmt.Errorf("the backup isn't a gzip file: %w", err)
 	}
@@ -287,7 +292,7 @@ func pullDB(w io.Writer, root string, l Local, o Options) error {
 	if err := runDB(l.DBClient, l.DBPass, gz, nil, append(local, l.DB)...); err != nil {
 		return fmt.Errorf("import: %w", err)
 	}
-	fmt.Fprintln(w, "Database imported.")
+	imp.done()
 	if l.WordPress {
 		domains, err := Domains(root, o.siteEnv())
 		if err != nil {
@@ -338,7 +343,7 @@ func Push(w io.Writer, root string, l Local, o Options) error {
 	if o.DB {
 		if o.Backup {
 			fmt.Fprintf(w, "== Backing up %s's database first\n", o.siteEnv())
-			if err := Stream(w, root, "backup:create", o.siteEnv(), "--element=db"); err != nil {
+			if err := streamWait(w, root, "Pantheon is still making the backup", "backup:create", o.siteEnv(), "--element=db"); err != nil {
 				return err
 			}
 		}
