@@ -16,6 +16,7 @@ import (
 
 	"siteman/internal/config"
 	"siteman/internal/mariadb"
+	"siteman/internal/pantheon"
 	"siteman/internal/paths"
 	"siteman/internal/php"
 )
@@ -30,6 +31,9 @@ func (d *Daemon) serveAPI(addr, token string) (func(), error) {
 		views := d.Views()
 		for i := range views {
 			views[i].RecentErrors = recentErrors(paths.SiteErrorLog(d.Root, views[i].Name), time.Now())
+			if p := pantheon.LastPull(d.Root, views[i].Name); p != nil {
+				views[i].LastPull = &api.Pull{Site: p.Site, Env: p.Env, Time: p.Time, DB: p.DB, Files: p.Files}
+			}
 		}
 		reply(w, views, nil)
 	})

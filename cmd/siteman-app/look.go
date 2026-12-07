@@ -19,6 +19,18 @@ type siteTheme struct{}
 //go:embed bsa-logo.svg
 var logoSVG []byte
 
+//go:embed icons/php.svg
+var phpSVG []byte
+
+//go:embed icons/sliders.svg
+var slidersSVG []byte
+
+// Menu icons drawn for SiteMan; themed, so they take the menu's text color.
+var (
+	phpIcon     = fyne.NewStaticResource("php.svg", phpSVG) // drawn white: Fyne only recolors fills
+	slidersIcon = theme.NewThemedResource(fyne.NewStaticResource("sliders.svg", slidersSVG))
+)
+
 //go:embed icon.png
 var iconPNG []byte
 

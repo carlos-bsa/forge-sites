@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"fyne.io/fyne/v2"
+	"fyne.io/fyne/v2/canvas"
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/dialog"
 	"fyne.io/fyne/v2/theme"
@@ -21,13 +22,13 @@ func (u *ui) sitesPage() fyne.CanvasObject {
 	if !u.connected() {
 		return u.notConnected("Sites")
 	}
-	add := widget.NewButton("Add Site...", u.addSite)
+	add := widget.NewButtonWithIcon("Add Site", theme.ContentAddIcon(), u.addSite)
+	add.Importance = widget.HighImportance
 	sites := append([]api.SiteView(nil), u.sites...)
 	sort.Slice(sites, func(i, j int) bool { return sites[i].Name < sites[j].Name })
-	sub := "Every folder inside your project folders, plus sites you added one by one."
 	if len(sites) == 0 {
-		return pageLayout("Sites", sub, add, group(muted("No sites yet. Put a project in "+
-			strings.Join(u.st.Settings.ScanFolders, ", ")+", or press Add Site.")))
+		return pageLayout("Sites", "Every folder inside your project folders, plus sites you added one by one.", add,
+			group(muted("No sites yet. Put a project in "+strings.Join(u.st.Settings.ScanFolders, ", ")+", or press Add Site.")))
 	}
 
 	all := sites
@@ -35,7 +36,7 @@ func (u *ui) sitesPage() fyne.CanvasObject {
 		if q == "" {
 			return true
 		}
-		hay := strings.ToLower(s.Name + " " + strings.Join(s.Domains, " ") + " " + s.Path + " " + s.Pantheon + " " + string(s.Kind) + " " + string(s.Host))
+		hay := strings.ToLower(s.Name + " " + strings.Join(s.Domains, " ") + " " + s.Path + " " + s.Pantheon + " " + string(s.Kind) + " " + string(s.Host) + " php " + s.PHP.Version)
 		for _, w := range strings.Fields(strings.ToLower(q)) {
 			if !strings.Contains(hay, w) {
 				return false
@@ -63,21 +64,24 @@ func (u *ui) sitesPage() fyne.CanvasObject {
 		func() int { return len(sites) },
 		func() fyne.CanvasObject {
 			name := widget.NewLabelWithStyle("name", fyne.TextAlignLeading, fyne.TextStyle{Bold: true})
-			return container.NewBorder(nil, nil, nil, widget.NewIcon(nil), container.NewVBox(name, note("domain")))
+			name.Truncation = fyne.TextTruncateEllipsis
+			sub := note("domain")
+			sub.Truncation = fyne.TextTruncateEllipsis
+			tags := container.NewHBox()
+			return container.NewBorder(nil, nil, nil, container.NewCenter(tags), container.NewVBox(name, sub))
 		},
 		func(i widget.ListItemID, o fyne.CanvasObject) {
 			s := sites[i]
 			b := o.(*fyne.Container)
 			v := b.Objects[0].(*fyne.Container)
 			v.Objects[0].(*widget.Label).SetText(s.Name)
-			v.Objects[1].(*widget.Label).SetText(s.Domains[0])
-			icon := b.Objects[1].(*widget.Icon)
-			switch {
-			case len(s.Problems) > 0:
-				icon.SetResource(theme.WarningIcon())
-			default:
-				icon.SetResource(nil)
+			v.Objects[1].(*widget.Label).SetText(s.Domains[0] + " · PHP " + s.PHP.Version)
+			tags := b.Objects[1].(*fyne.Container).Objects[0].(*fyne.Container)
+			tags.Objects = nil
+			if s.RecentErrors > 0 || len(s.Problems) > 0 {
+				tags.Add(redDot())
 			}
+			tags.Refresh()
 		},
 	)
 	list.HideSeparators = true
@@ -91,23 +95,23 @@ func (u *ui) sitesPage() fyne.CanvasObject {
 	}
 	if len(sites) > 0 {
 		list.Select(sel)
+		list.ScrollTo(sel)
 	}
 
 	// The filter keeps its widget across redraws so typing isn't interrupted.
 	if u.siteFilterEntry == nil {
 		u.siteFilterEntry = widget.NewEntry()
-		u.siteFilterEntry.SetPlaceHolder("Filter sites")
 		u.siteFilterEntry.ActionItem = widget.NewButtonWithIcon("", theme.CancelIcon(), func() { u.siteFilterEntry.SetText("") })
 	}
-	count := note("")
 	setCount := func() {
 		if u.siteFilter == "" {
-			count.SetText(fmt.Sprintf("%d sites", len(all)))
-		} else {
-			count.SetText(fmt.Sprintf("%d of %d", len(sites), len(all)))
+			u.siteFilterEntry.SetPlaceHolder(fmt.Sprintf("Filter %d sites", len(all)))
 		}
 	}
 	setCount()
+	noMatch := func() fyne.CanvasObject {
+		return container.NewCenter(muted("No site matches \"" + u.siteFilter + "\""))
+	}
 	u.siteFilterEntry.OnChanged = func(q string) {
 		u.siteFilter = strings.TrimSpace(q)
 		filterSites()
@@ -117,20 +121,41 @@ func (u *ui) sitesPage() fyne.CanvasObject {
 		if len(sites) > 0 {
 			list.Select(0)
 		} else {
-			detail.Objects = []fyne.CanvasObject{container.NewCenter(muted("No site matches \"" + u.siteFilter + "\""))}
+			detail.Objects = []fyne.CanvasObject{noMatch()}
 			detail.Refresh()
 		}
 	}
 	if len(sites) == 0 {
-		detail.Objects = []fyne.CanvasObject{container.NewCenter(muted("No site matches \"" + u.siteFilter + "\""))}
+		detail.Objects = []fyne.CanvasObject{noMatch()}
 	}
-	left := container.NewBorder(container.NewBorder(nil, nil, nil, count, u.siteFilterEntry), nil, nil, nil, list)
+	left := container.NewBorder(u.siteFilterEntry, add, nil, nil, list)
+	body := container.New(fixedLeft{250}, left, detail)
+	if banner := u.webBanner(); len(banner) > 0 {
+		return container.NewPadded(container.NewBorder(container.NewVBox(banner...), nil, nil, nil, body))
+	}
+	return container.NewPadded(body)
+}
 
-	split := container.NewHSplit(left, detail)
-	split.Offset = 0.3
-	head := pageLayout("Sites", sub, add, u.webBanner()...)
-	// The split needs the remaining height, so it sits outside the scroll.
-	return container.NewPadded(container.NewBorder(stripScroll(head), nil, nil, nil, panel(split)))
+// fixedLeft gives the first object a fixed width and the second the rest.
+type fixedLeft struct{ width float32 }
+
+func (l fixedLeft) Layout(objs []fyne.CanvasObject, size fyne.Size) {
+	gap := theme.Padding() * 3
+	objs[0].Move(fyne.NewPos(0, 0))
+	objs[0].Resize(fyne.NewSize(l.width, size.Height))
+	objs[1].Move(fyne.NewPos(l.width+gap, 0))
+	objs[1].Resize(fyne.NewSize(size.Width-l.width-gap, size.Height))
+}
+
+func (l fixedLeft) MinSize(objs []fyne.CanvasObject) fyne.Size {
+	r := objs[1].MinSize()
+	return fyne.NewSize(l.width+theme.Padding()*3+r.Width, max(objs[0].MinSize().Height, r.Height))
+}
+
+// redDot marks a site with PHP errors or a problem.
+func redDot() fyne.CanvasObject {
+	c := canvas.NewCircle(colBad)
+	return container.NewCenter(container.NewGridWrap(fyne.NewSize(9, 9), c))
 }
 
 // stripScroll unwraps pageLayout's scroll so a header can sit above a split.
@@ -143,32 +168,95 @@ func stripScroll(o fyne.CanvasObject) fyne.CanvasObject {
 
 func (u *ui) siteDetail(s api.SiteView) fyne.CanvasObject {
 	link, _ := url.Parse(s.URL)
-	title := widget.NewLabelWithStyle(s.Name, fyne.TextAlignLeading, fyne.TextStyle{Bold: true})
-	actions := container.NewHBox(
-		iconButton(theme.ComputerIcon(), "Open in browser", func() { u.noteRecent(s.Name); _ = openPath(s.URL) }),
-		iconButton(theme.FolderOpenIcon(), "Open folder", func() { u.noteRecent(s.Name); _ = openPath(toWindowsPath(s.Path)) }),
-		iconButton(theme.MediaPlayIcon(), "Terminal here", func() { u.noteRecent(s.Name); _ = openTerminal(s.Path) }),
-	)
-	if s.Linked {
-		actions.Add(iconButton(theme.ContentRemoveIcon(), "Remove", func() {
-			dialog.ShowConfirm("Remove "+s.Name+"?", "SiteMan stops serving it. The folder and its database stay.", func(ok bool) {
-				if ok {
-					u.selectedSite = ""
-					u.call("DELETE", "/v1/sites/"+s.Name, nil)
-				}
-			}, u.win)
-		}))
-	}
-	head := container.NewVBox(
-		container.NewBorder(nil, nil, nil, actions, title),
-		widget.NewHyperlink(s.URL, link),
-		muted(s.Path),
-	)
-	kind := string(s.Kind)
-	if s.Host != "" {
-		kind += " on " + string(s.Host)
-	}
 
+	// Header: the name, its tags, address and folder, and quick actions.
+	name := canvas.NewText(s.Name, theme.Color(theme.ColorNameForeground))
+	name.TextSize = 20
+	name.TextStyle = fyne.TextStyle{Bold: true}
+	tags := container.NewHBox(name)
+	if s.Pantheon != "" {
+		tags.Add(container.NewCenter(badge("PANTHEON", colAccent)))
+	}
+	kind := strings.ToUpper(string(s.Kind))
+	if kind != "" {
+		tags.Add(container.NewCenter(badge(kind, colMuted)))
+	}
+	openSite := widget.NewButton("Open Site", func() { u.noteRecent(s.Name); _ = openPath(s.URL) })
+	openSite.Importance = widget.HighImportance
+	top := container.NewHBox(openSite)
+	if s.Kind == "wordpress" {
+		top.Add(widget.NewButton("WP Admin", func() { u.noteRecent(s.Name); _ = openPath(strings.TrimSuffix(s.URL, "/") + "/wp-admin/") }))
+	}
+	path := note(s.Path)
+	path.Truncation = fyne.TextTruncateEllipsis
+	titleBlock := container.NewVBox(tags, widget.NewHyperlink(s.URL, link), path)
+
+	quick := container.NewHBox(
+		smallButton("Folder", theme.FolderOpenIcon(), func() { u.noteRecent(s.Name); _ = openPath(toWindowsPath(s.Path)) }),
+		smallButton("Terminal", theme.MediaPlayIcon(), func() { u.noteRecent(s.Name); _ = openTerminal(s.Path) }),
+		smallButton("VS Code", theme.DocumentCreateIcon(), func() { u.noteRecent(s.Name); u.openCode(s.Path) }),
+	)
+	if s.Pantheon != "" {
+		quick.Add(smallButton("Pull", theme.DownloadIcon(), func() { u.noteRecent(s.Name); u.syncPick(s, "pull") }))
+		quick.Add(smallButton("Push", theme.UploadIcon(), func() { u.noteRecent(s.Name); u.syncPick(s, "push") }))
+	}
+	bg := canvas.NewRectangle(tint(colGold, 0x16))
+	bg.StrokeColor = colBorder
+	bg.StrokeWidth = 1
+	bg.CornerRadius = 8
+	header := container.NewStack(bg, container.NewPadded(container.NewVBox(
+		container.NewBorder(nil, nil, nil, container.NewVBox(top), titleBlock), quick)))
+
+	tabs := container.NewAppTabs(
+		container.NewTabItem("Overview", u.siteOverview(s)),
+		container.NewTabItem("Database", scrollPad(u.siteDatabase(s))),
+	)
+	if s.Kind == "wordpress" || s.Kind == "php" || s.Host == "pantheon" || s.Pantheon != "" {
+		tabs.Append(container.NewTabItem("Pantheon", scrollPad(u.sitePantheon(s))))
+	}
+	if s.Kind != "node" {
+		logs := "Logs"
+		if s.RecentErrors > 0 {
+			logs = fmt.Sprintf("Logs (%d)", s.RecentErrors)
+		}
+		tabs.Append(container.NewTabItem(logs, scrollPad(u.logsSection(s))))
+		tabs.Append(container.NewTabItem("Snapshots", scrollPad(u.snapshotsSection(s))))
+	}
+	for _, t := range tabs.Items {
+		if strings.HasPrefix(t.Text, u.siteTab) && u.siteTab != "" {
+			tabs.Select(t)
+		}
+	}
+	tabs.OnSelected = func(t *container.TabItem) { u.siteTab = strings.SplitN(t.Text, " ", 2)[0] }
+	return container.NewBorder(header, nil, nil, nil, tabs)
+}
+
+func scrollPad(o fyne.CanvasObject) fyne.CanvasObject {
+	return container.NewVScroll(container.NewPadded(o))
+}
+
+// smallButton is a quick action in a site's header.
+func smallButton(label string, icon fyne.Resource, fn func()) *widget.Button {
+	b := widget.NewButtonWithIcon(label, icon, fn)
+	b.Importance = widget.LowImportance
+	return b
+}
+
+// openCode opens the folder in VS Code through WSL (VS Code's WSL extension).
+func (u *ui) openCode(dir string) {
+	go func() {
+		out, err := wsl("cd " + shq(dir) + " && code .")
+		if err != nil {
+			fyne.Do(func() {
+				dialog.ShowInformation("VS Code", "Couldn't start VS Code from WSL. Install VS Code on Windows with its WSL extension, then try again.\n\n"+shorten(strings.TrimSpace(out), 200), u.win)
+			})
+		}
+	}()
+}
+
+// siteOverview is the Overview tab: problems, the site's settings and its
+// database at a glance, and the last pull.
+func (u *ui) siteOverview(s api.SiteView) fyne.CanvasObject {
 	secure := widget.NewCheck("", func(on bool) {
 		if on != s.Secure {
 			u.call("POST", "/v1/sites/"+s.Name+"/secure", map[string]bool{"secure": on})
@@ -176,7 +264,7 @@ func (u *ui) siteDetail(s api.SiteView) fyne.CanvasObject {
 	})
 	secure.SetChecked(s.Secure)
 
-	auto := "Automatic (" + s.PHP.Version + " from " + s.PHP.Source + ")"
+	auto := "Auto (" + s.PHP.Version + ", " + phpWhy(s.PHP.Source) + ")"
 	if s.PHP.Source == "isolated" {
 		auto = "Automatic"
 	}
@@ -187,22 +275,88 @@ func (u *ui) siteDetail(s api.SiteView) fyne.CanvasObject {
 		phpSel.SetSelected(auto)
 	}
 	phpSel.OnChanged = func(v string) {
-		if strings.HasPrefix(v, "Automatic") {
+		if strings.HasPrefix(v, "Auto") {
 			v = ""
 		}
 		u.call("POST", "/v1/sites/"+s.Name+"/php", map[string]string{"version": v})
 	}
-
+	domains := widget.NewLabel(strings.Join(s.Domains, ", ") + ", *." + s.Domains[0])
+	domains.Wrapping = fyne.TextWrapWord
 	siteRows := []fyne.CanvasObject{
-		kv("Kind", widget.NewLabel(kind)),
+		kv("PHP", phpSel),
 		kv("HTTPS", secure),
-		kv("Domains", widget.NewLabel(strings.Join(s.Domains, ", ")+"  (and *."+s.Domains[0]+")")),
-		kv("PHP", container.NewGridWrap(fyne.NewSize(300, 38), phpSel)),
+		container.NewBorder(nil, nil, widget.NewLabel("Domains"), nil, domains),
 	}
-	if s.Node.Version != "" && s.Node.Source != "default" {
-		siteRows = append(siteRows, kv("Node", widget.NewLabel(s.Node.Version+" (from "+s.Node.Source+", nvm use in its folder)")))
+	if s.Node.Version != "" {
+		siteRows = append(siteRows, kv("Node", widget.NewLabel(s.Node.Version+" ("+phpWhy(s.Node.Source)+")")))
+	}
+	if s.Host != "" {
+		siteRows = append(siteRows, kv("Hosted on", widget.NewLabel(string(s.Host))))
 	}
 
+	server := "MariaDB " + s.MariaDB.Version
+	if p := strings.Split(s.DBHost, ":"); len(p) == 2 {
+		server += " · port " + p[1]
+	}
+	dbRows := []fyne.CanvasObject{
+		kv("Database", widget.NewLabel(s.DB)),
+		kv("Server", widget.NewLabel(server)),
+	}
+	if c := s.WPConfig; c != nil {
+		state := map[string]string{"written": "by SiteMan", "theirs": "yours"}[c.State]
+		if c.File != "" {
+			dbRows = append(dbRows, kv("Local config", widget.NewLabel(filepath.Base(c.File)+" ("+state+")")))
+		} else {
+			dbRows = append(dbRows, kv("Local config", widget.NewLabel("none")))
+		}
+	}
+	if s.Kind == "wordpress" {
+		debug := widget.NewCheck("", func(on bool) {
+			if on != s.Debug {
+				u.call("POST", "/v1/sites/"+s.Name+"/debug", map[string]bool{"on": on})
+			}
+		})
+		debug.SetChecked(s.Debug)
+		dbRows = append(dbRows, kv("Debug mode", debug))
+	}
+
+	var body []fyne.CanvasObject
+	for _, p := range s.Problems {
+		body = append(body, alert(problem{"Needs a look", p, nil}))
+	}
+	if s.RecentErrors > 0 {
+		logs := widget.NewButton("View Logs", func() { u.logWindow(s.Name) })
+		body = append(body, alert(problem{fmt.Sprintf("%d PHP error%s in the last 24 hours", s.RecentErrors, plural(s.RecentErrors)),
+			"Errors and warnings from this site's PHP log.", logs}))
+	}
+	body = append(body, container.NewGridWithColumns(2, group(siteRows...), group(dbRows...)))
+	if p := s.LastPull; p != nil {
+		what := map[[2]bool]string{{true, true}: "database and files", {true, false}: "database", {false, true}: "files"}[[2]bool{p.DB, p.Files}]
+		var again fyne.CanvasObject
+		if s.Pantheon == p.Site {
+			b := widget.NewButton("Pull Again", func() { u.noteRecent(s.Name); u.syncDialog(s, "pull", p.Env) })
+			again = b
+		}
+		body = append(body, group(row("Last pull", fmt.Sprintf("%s from %s.%s, %s", what, p.Site, p.Env, ago(p.Time)), again)))
+	}
+	if s.Linked {
+		remove := widget.NewButtonWithIcon("Remove", theme.ContentRemoveIcon(), func() {
+			dialog.ShowConfirm("Remove "+s.Name+"?", "SiteMan stops serving it. The folder, its files and its database stay, and adding it again brings it back.", func(ok bool) {
+				if ok {
+					u.selectedSite = ""
+					u.call("DELETE", "/v1/sites/"+s.Name, nil)
+				}
+			}, u.win)
+		})
+		remove.Importance = widget.LowImportance
+		body = append(body, row("Remove from SiteMan", "Stops serving it here. Deletes nothing.", remove))
+	}
+	return scrollPad(container.NewVBox(body...))
+}
+
+// siteDatabase is the Database tab: which server, how to log in, and the
+// local config file.
+func (u *ui) siteDatabase(s api.SiteView) fyne.CanvasObject {
 	// MariaDB: the shared server unless the site was moved to another version.
 	shared := "Shared (MariaDB " + u.st.Settings.MariaDB + ")"
 	if u.st.Settings.MariaDB == "" {
@@ -233,7 +387,7 @@ func (u *ui) siteDetail(s api.SiteView) fyne.CanvasObject {
 	password := widget.NewLabel(u.st.DBPassword)
 	dbRows := []fyne.CanvasObject{
 		kv("Database", widget.NewLabel(s.DB)),
-		kv("Server", container.NewGridWrap(fyne.NewSize(300, 38), dbSel)),
+		kv("Server", container.NewGridWrap(fyne.NewSize(240, 38), dbSel)),
 		kv("Host", widget.NewLabel(s.DBHost)),
 		kv("User", widget.NewLabel(u.st.DBUser)),
 		kv("Password", password),
@@ -264,31 +418,16 @@ func (u *ui) siteDetail(s api.SiteView) fyne.CanvasObject {
 		}
 	}
 
-	body := []fyne.CanvasObject{head}
-	if len(s.Problems) > 0 {
-		var probs []fyne.CanvasObject
-		for _, p := range s.Problems {
-			l := widget.NewLabel("! " + p)
-			l.Importance = widget.DangerImportance
-			l.Wrapping = fyne.TextWrapWord
-			probs = append(probs, l)
-		}
-		body = append(body, group(probs...))
-	}
-	body = append(body,
-		section("Site", siteRows...),
-		section("Database", dbRows...),
-	)
+	out := []fyne.CanvasObject{section("Database", dbRows...)}
 	if len(localRows) > 0 {
-		body = append(body, section("Local config", localRows...))
+		out = append(out, section("Local config", localRows...))
 	}
-	if s.Kind != "node" {
-		body = append(body, u.logsSection(s), u.snapshotsSection(s))
-	}
-	if s.Kind == "wordpress" || s.Kind == "php" || s.Host == "pantheon" || s.Pantheon != "" {
-		body = append(body, u.pantheonSection(s))
-	}
-	return container.NewVScroll(container.NewPadded(container.NewVBox(body...)))
+	return container.NewVBox(out...)
+}
+
+// sitePantheon is the Pantheon tab.
+func (u *ui) sitePantheon(s api.SiteView) fyne.CanvasObject {
+	return u.pantheonSection(s)
 }
 
 func iconButton(icon fyne.Resource, _ string, fn func()) *widget.Button {

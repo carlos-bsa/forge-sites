@@ -340,7 +340,7 @@ func (u *ui) homeSite(s api.SiteView) fyne.CanvasObject {
 	}
 	buttons = append(buttons, widget.NewButton("Open", func() { u.noteRecent(s.Name); _ = openPath(s.URL) }))
 	if s.Pantheon != "" {
-		buttons = append(buttons, widget.NewButton("Pull", func() { u.noteRecent(s.Name); u.pullFromHome(s) }))
+		buttons = append(buttons, widget.NewButton("Pull", func() { u.noteRecent(s.Name); u.syncPick(s, "pull") }))
 	}
 	more := widget.NewButtonWithIcon("", theme.NavigateNextIcon(), func() {
 		u.noteRecent(s.Name)
@@ -357,28 +357,36 @@ func (u *ui) homeSite(s api.SiteView) fyne.CanvasObject {
 	return container.NewBorder(nil, nil, nil, container.NewCenter(container.NewHBox(buttons...)), left)
 }
 
-// pullFromHome asks which environment to pull from, then shows the usual
-// pull dialog.
-func (u *ui) pullFromHome(s api.SiteView) {
+// syncPick asks which environment to pull from or push to, then shows the
+// usual pull or push dialog.
+func (u *ui) syncPick(s api.SiteView, verb string) {
 	u.loadEnvs(s.Pantheon)
 	envs := u.pan.envs[s.Pantheon]
 	if envs == nil {
 		envs = []string{"dev", "test", "live"}
 	}
+	if verb == "push" {
+		envs = slices.DeleteFunc(slices.Clone(envs), func(e string) bool { return e == "live" })
+	}
 	pick := widget.NewSelect(envs, nil)
-	pick.SetSelected("live")
+	if verb == "pull" && slices.Contains(envs, "live") {
+		pick.SetSelected("live")
+	} else if len(envs) > 0 {
+		pick.SetSelected(envs[0])
+	}
 	if u.pan.envSel != nil && slices.Contains(envs, u.pan.envSel[s.Name]) {
 		pick.SetSelected(u.pan.envSel[s.Name])
 	}
-	d := dialog.NewCustomConfirm("Pull "+s.Name+" from Pantheon", "Next", "Cancel",
-		container.NewVBox(muted("From which environment of "+s.Pantheon+"?"), pick),
+	title := map[string]string{"pull": "Pull " + s.Name + " from Pantheon", "push": "Push " + s.Name + " to Pantheon"}[verb]
+	question := map[string]string{"pull": "From which environment of ", "push": "To which environment of "}[verb] + s.Pantheon + "?"
+	d := dialog.NewCustomConfirm(title, "Next", "Cancel", container.NewVBox(muted(question), pick),
 		func(ok bool) {
 			if ok && pick.Selected != "" {
 				if u.pan.envSel == nil {
 					u.pan.envSel = map[string]string{}
 				}
 				u.pan.envSel[s.Name] = pick.Selected
-				u.syncDialog(s, "pull", pick.Selected)
+				u.syncDialog(s, verb, pick.Selected)
 			}
 		}, u.win)
 	d.Resize(fyne.NewSize(420, 200))

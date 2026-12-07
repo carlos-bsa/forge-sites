@@ -225,6 +225,7 @@ func Pull(w io.Writer, root string, l Local, o Options) error {
 			return err
 		}
 	}
+	recordPull(root, l.Name, o)
 	fmt.Fprintf(w, "\nPulled %s into %s.\n", o.siteEnv(), l.Name)
 	return nil
 }

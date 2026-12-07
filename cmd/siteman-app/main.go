@@ -50,6 +50,7 @@ type ui struct {
 	stopped         bool   // SiteMan's service is switched off (Stop SiteMan)
 	selectedSite    string
 	siteFilter      string
+	siteTab         string // the tab open on a site's page
 	siteFilterEntry *widget.Entry
 	pan             pantheonState
 	node            nodeState
@@ -70,14 +71,14 @@ func main() {
 	u.pages = []page{
 		{"Home", theme.HomeIcon(), u.homePage},
 		{"Sites", theme.GridIcon(), u.sitesPage},
-		{"General", theme.SettingsIcon(), u.generalPage},
-		{"PHP", theme.FileTextIcon(), u.phpPage},
+		{"General", slidersIcon, u.generalPage},
+		{"PHP", phpIcon, u.phpPage},
 		{"Services", theme.StorageIcon(), u.servicesPage},
 		{"Node", theme.ListIcon(), u.nodePage},
 		{"Mail", theme.MailComposeIcon(), u.mailPage},
 		{"Pantheon", theme.UploadIcon(), u.pantheonPage},
 		{"AI", theme.ComputerIcon(), u.aiPage},
-		{"Setup", theme.DownloadIcon(), u.setupPage},
+		{"Setup", theme.SettingsIcon(), u.setupPage},
 		{"About", theme.InfoIcon(), u.aboutPage},
 	}
 	u.nav = widget.NewList(
@@ -98,7 +99,7 @@ func main() {
 	split := container.NewHSplit(side, u.content)
 	split.Offset = 0.18
 	w.SetContent(split)
-	w.Resize(fyne.NewSize(940, 640))
+	w.Resize(fyne.NewSize(1100, 720))
 	u.nav.Select(0)
 
 	go func() {
@@ -315,11 +316,16 @@ func (u *ui) runLive(title string, asRoot bool, script string, then ...func()) {
 			bar.Stop()
 			bar.Hide()
 			if err != nil {
-				status.SetText("Failed: " + err.Error())
+				status.SetText("✗ Failed: " + err.Error())
+				status.TextStyle = fyne.TextStyle{Bold: true}
 				status.Importance = widget.DangerImportance
 				status.Refresh()
 			} else {
-				status.SetText("Done.")
+				status.SetText("✓ Finished. You can close this window.")
+				status.Importance = widget.SuccessImportance
+				status.TextStyle = fyne.TextStyle{Bold: true}
+				status.Refresh()
+				u.app.SendNotification(fyne.NewNotification("SiteMan", title+": finished"))
 			}
 			for _, f := range then {
 				f()

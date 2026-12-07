@@ -33,6 +33,17 @@ type SiteView struct {
 	// RecentErrors counts PHP errors and warnings in the site's log over the
 	// last 24 hours (notices and deprecations left out).
 	RecentErrors int `json:"recent_errors,omitempty"`
+	// LastPull is the last pull from Pantheon into this site.
+	LastPull *Pull `json:"last_pull,omitempty"`
+}
+
+// Pull is one pull from Pantheon.
+type Pull struct {
+	Site  string    `json:"site"`
+	Env   string    `json:"env"`
+	Time  time.Time `json:"time"`
+	DB    bool      `json:"db"`
+	Files bool      `json:"files"`
 }
 
 // WPConfig is what SiteMan did with a WordPress site's local config file.
@@ -43,7 +54,7 @@ type WPConfig struct {
 }
 
 // Version is SiteMan's version, shared by the daemon, CLI and app.
-const Version = "0.5.0"
+const Version = "0.6.0"
 
 // Settings is the part of config.json the app edits (POST /v1/settings sets
 // the fields that are not empty).
