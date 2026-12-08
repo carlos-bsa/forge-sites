@@ -18,6 +18,19 @@ Current version: see `internal/api/api.go`.
 
 ## Ideas (not decided)
 
+- **Built-in database tool** (asked 2026-12-08). Options:
+  - **Adminer** (leading option): one PHP file, served by SiteMan's own PHP at
+    `db.test`, logged in automatically with the `siteman` user, and a
+    "Database" button on each site opens its database directly. Tiny to ship
+    and update.
+  - **phpMyAdmin**: the one everyone knows, but much bigger (about 15 MB) and
+    needs config and updates.
+  - **An "Open in…" button** for a desktop app the developer already has
+    (HeidiSQL, which is free on Windows, or TablePlus, DBeaver, Beekeeper
+    Studio), with the connection filled in. Could come alongside Adminer.
+  - **Our own viewer in the app** (tables, browse, run SQL): the most work,
+    only worth it if the others fall short.
+
 - Linux/WSLg build of the app from the same code.
 - Mac version: possible later (same Go code, Homebrew services instead of
   WSL), not planned.
