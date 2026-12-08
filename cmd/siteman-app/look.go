@@ -65,7 +65,9 @@ func (siteTheme) Color(n fyne.ThemeColorName, _ fyne.ThemeVariant) color.Color {
 		return colAccent
 	case theme.ColorNameInputBackground, theme.ColorNameButton, theme.ColorNameMenuBackground, theme.ColorNameOverlayBackground:
 		return colPanel
-	case theme.ColorNameSeparator, theme.ColorNameInputBorder:
+	case theme.ColorNameInputBorder:
+		return color.NRGBA{0x9a, 0x9a, 0xa2, 0xff} // check boxes and fields: visible on the dark panels
+	case theme.ColorNameSeparator:
 		return colBorder
 	case theme.ColorNameDisabled, theme.ColorNamePlaceHolder:
 		return colMuted
