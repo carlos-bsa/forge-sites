@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"os"
 	"strings"
 	"sync"
 	"time"
@@ -63,11 +64,20 @@ type ui struct {
 }
 
 func main() {
+	watchSlowStart()
+	if f := slowStartFile(); f != "" {
+		_ = os.Remove(f + ".old")
+		_ = os.Rename(f, f+".old") // keep only this start's report
+	}
 	crashed := keepCrashes()
+	startTimes.mark("crash log")
 	a := app.NewWithID("agency.blacksmith.siteman")
+	startTimes.mark("app")
 	a.Settings().SetTheme(siteTheme{})
 	a.SetIcon(appIcon)
+	startTimes.mark("theme")
 	w := a.NewWindow("SiteMan")
+	startTimes.mark("new window")
 	w.SetIcon(appIcon)
 	u := &ui{app: a, win: w, content: container.NewStack()}
 	u.pages = []page{
@@ -103,12 +113,14 @@ func main() {
 	w.SetContent(split)
 	w.Resize(fyne.NewSize(1100, 720))
 	u.nav.Select(0)
+	startTimes.mark("home")
 
 	// Show the last known state at once; WSL can take a while to wake up.
 	if l, ok := loadLast(); ok {
 		u.st, u.sites, u.last = l.Status, l.Sites, "cached"
 		w.SetTitle("SiteMan (updating…)")
 		u.redraw()
+		startTimes.mark("cached state")
 	}
 	if crashed != "" {
 		u.showCrash(crashed)

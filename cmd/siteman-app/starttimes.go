@@ -2,6 +2,9 @@ package main
 
 import (
 	"fmt"
+	"os"
+	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"time"
@@ -46,4 +49,38 @@ func (u *ui) useAgent(s wslState) {
 		}
 		time.Sleep(300 * time.Millisecond)
 	}
+}
+
+// watchSlowStart saves what the app is doing (every goroutine's stack) if the
+// window hasn't appeared after 3 seconds, so a slow start can be pinned on
+// the exact call. About offers it to copy.
+func watchSlowStart() {
+	go func() {
+		time.Sleep(3 * time.Second)
+		if strings.Contains(startTimes.String(), "window") {
+			return
+		}
+		buf := make([]byte, 1<<20)
+		n := runtime.Stack(buf, true)
+		if f := slowStartFile(); f != "" {
+			_ = os.WriteFile(f, []byte("Steps so far: "+startTimes.String()+"\n\n"+string(buf[:n])), 0o644)
+		}
+	}()
+}
+
+func slowStartFile() string {
+	if f := cacheFile(); f != "" {
+		return filepath.Join(filepath.Dir(f), "slow-start.txt")
+	}
+	return ""
+}
+
+// slowStartReport is the last slow start's report, if there is one.
+func slowStartReport() string {
+	if f := slowStartFile(); f != "" {
+		if data, err := os.ReadFile(f); err == nil {
+			return string(data)
+		}
+	}
+	return ""
 }

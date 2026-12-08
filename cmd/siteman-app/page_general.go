@@ -8,6 +8,7 @@ import (
 	"fyne.io/fyne/v2/canvas"
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/dialog"
+	"fyne.io/fyne/v2/layout"
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 
@@ -136,6 +137,10 @@ func (u *ui) aboutPage() fyne.CanvasObject {
 		widget.NewLabelWithStyle("Daemon", fyne.TextAlignTrailing, fyne.TextStyle{}), widget.NewLabelWithStyle(daemon, fyne.TextAlignLeading, fyne.TextStyle{Bold: true}),
 		widget.NewLabelWithStyle("This start", fyne.TextAlignTrailing, fyne.TextStyle{}), widget.NewLabel(startTimes.String()),
 	)
+	var slow fyne.CanvasObject = layout.NewSpacer()
+	if r := slowStartReport(); r != "" {
+		slow = widget.NewButton("Copy Slow Start Report", func() { u.app.Clipboard().SetContent(r) })
+	}
 	data := widget.NewButton("Data Folder", func() {
 		if dir, err := wsl(dataDirScript); err == nil {
 			_ = openPath(toWindowsPath(strings.TrimSpace(dir)))
@@ -150,6 +155,7 @@ func (u *ui) aboutPage() fyne.CanvasObject {
 		container.NewCenter(container.NewGridWrap(fyne.NewSize(200, 21), mark)),
 		name, tag, container.NewCenter(versions),
 		container.NewCenter(container.NewHBox(data, logs)),
+		container.NewCenter(slow),
 	)
 	return container.NewPadded(container.NewCenter(top))
 }
