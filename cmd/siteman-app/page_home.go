@@ -390,6 +390,13 @@ func (u *ui) homeSite(s api.SiteView) fyne.CanvasObject {
 	more.Importance = widget.LowImportance
 	buttons = append(buttons, more)
 	left := container.NewVBox(name, note(shorten(detail, 60)))
+	if len(s.Problems) > 0 {
+		// Say what's wrong right here, not only "needs a look".
+		why := widget.NewLabel(shorten(s.Problems[0], 90))
+		why.Importance = widget.DangerImportance
+		why.Truncation = fyne.TextTruncateEllipsis
+		left.Add(why)
+	}
 	return container.NewBorder(nil, nil, nil, container.NewCenter(container.NewHBox(buttons...)), left)
 }
 
