@@ -20,4 +20,5 @@ itself, so you never have to open a WSL terminal.
 
 - [Development](development.md): how it's built, the code layout, making a release
 - [Command line](cli.md): every `siteman` command (the app runs these for you)
+- [Roadmap](../ROADMAP.md): future releases and ideas
 - [Project notes](../CLAUDE.md): what SiteMan is, every decision and the rules the code keeps

@@ -121,6 +121,8 @@ Zips are also kept in the project files under `siteman/`, with versioned names.
 
 ## Not done yet / parked
 
+The full list of future releases and ideas is in `ROADMAP.md`; keep both in step.
+
 - **WP Engine sync** (db + files via SSH gateway + wp-cli + rsync). Planned.
 - **Import** an existing nginx/MariaDB setup (Setup would offer Import or
   Start fresh; old services disabled, not removed). Planned.

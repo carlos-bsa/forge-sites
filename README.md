@@ -2,7 +2,7 @@
 
 Local WordPress and PHP sites in WSL, without Lando. A sibling of LandoMan.
 
-**Docs:** [user guide](docs/README.md) · [project notes and decisions](CLAUDE.md) · [development](docs/development.md)
+**Docs:** [user guide](docs/README.md) · [project notes and decisions](CLAUDE.md) · [roadmap](ROADMAP.md) · [development](docs/development.md)
 
 ![SiteMan's Home page: service cards with on/off switches, recent sites, connections and latest mail](docs/img/home.png)
 
