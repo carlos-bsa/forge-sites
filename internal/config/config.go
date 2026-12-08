@@ -50,15 +50,15 @@ type Config struct {
 	// SiteMan downloaded and runs) or "" (the system one when installed).
 	MariaDBSource string `json:"mariadb_source,omitempty"`
 	// MariaDBOff is set by Stop MariaDB: SiteMan runs no MariaDB until Start.
-	MariaDBOff bool   `json:"mariadb_off,omitempty"`
+	MariaDBOff bool `json:"mariadb_off,omitempty"`
 	// The parts switched off on Home. SiteMan itself (the agent: API, sites,
 	// logs, snapshots, Pantheon) always runs; these hold ports and memory.
-	WebOff  bool `json:"web_off,omitempty"`  // Caddy, ports 80/443
-	DNSOff  bool `json:"dns_off,omitempty"`  // .test names inside WSL
-	PHPOff  bool `json:"php_off,omitempty"`  // PHP-FPM pools
-	MailOff bool `json:"mail_off,omitempty"` // Mailpit
-	Ports      Ports  `json:"ports"`
-	Sites      []Site `json:"sites"`
+	WebOff  bool   `json:"web_off,omitempty"`  // Caddy, ports 80/443
+	DNSOff  bool   `json:"dns_off,omitempty"`  // .test names inside WSL
+	PHPOff  bool   `json:"php_off,omitempty"`  // PHP-FPM pools
+	MailOff bool   `json:"mail_off,omitempty"` // Mailpit
+	Ports   Ports  `json:"ports"`
+	Sites   []Site `json:"sites"`
 }
 
 // Default is the config a fresh install starts with.

@@ -26,9 +26,9 @@ import (
 
 // Files setup writes. Tests and dry runs read them from here.
 const (
-	UnitPath     = "/etc/systemd/system/siteman.service"
+	UnitPath = "/etc/systemd/system/siteman.service"
 	// OldUnitPath is the per-user template (siteman@<user>) used before 0.7.1.
-	OldUnitPath  = "/etc/systemd/system/siteman@.service"
+	OldUnitPath = "/etc/systemd/system/siteman@.service"
 	// UnitName is SiteMan's service: one per WSL distro, run as its user.
 	UnitName     = "siteman.service"
 	PolkitPath   = "/etc/polkit-1/rules.d/50-siteman.rules"
