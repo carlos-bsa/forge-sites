@@ -22,16 +22,16 @@ Current version: see `internal/api/api.go`.
   Pantheon-style env vars), so the Redis Object Cache plugin and Pantheon's
   wp-redis work. The phpredis extension is installed for each PHP version in
   use. Flush button per site.
-- **Elasticsearch** (asked 2026-12-08): for ElasticPress / WP Engine Smart
-  Search. Official tarball (or OpenSearch) run by SiteMan, a part with its own
-  toggle, off by default because it needs about 1 GB of RAM. Local config gets
-  `EP_HOST` and a per-site index prefix. Note: Pantheon offers Solr, not
-  Elasticsearch; Solr could be a later addition.
-- **WP Engine sync:** pull/push database and files through WP Engine's SSH
-  gateway with wp-cli and rsync, like Pantheon (never to production).
-- **Import an existing setup:** Setup offers "Import" or "Start fresh" for a
-  machine that already has nginx/MariaDB sites; old services are disabled,
-  not removed.
+- **Elasticsearch** (asked 2026-12-08): for ElasticPress, which Pantheon now
+  supports (Add Ons page, Performance/Elite plans; docs.pantheon.io/guides/
+  pantheon-search/elasticsearch) and WP Engine Smart Search. Official tarball
+  (or OpenSearch) run by SiteMan, a part with its own toggle, off by default
+  because it needs about 1 GB of RAM. Pantheon defines the constants
+  `EP_HOST`, `EP_INDEX_PREFIX` and `EP_CREDENTIALS` before wp-config.php
+  loads (sites must not define them again), so SiteMan does the same in its
+  prepend file: local `EP_HOST`, a per-site `EP_INDEX_PREFIX`, empty
+  credentials. Then the site's committed config works unchanged. Solr is not
+  planned (Pantheon ends Solr 3 support in January 2027).
 
 ## Ideas (not decided)
 
