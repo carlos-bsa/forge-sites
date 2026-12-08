@@ -103,16 +103,27 @@ func main() {
 	w.Resize(fyne.NewSize(1100, 720))
 	u.nav.Select(0)
 
+	// Show the last known state at once; WSL can take a while to wake up.
+	if l, ok := loadLast(); ok {
+		u.st, u.sites, u.last = l.Status, l.Sites, "cached"
+		w.SetTitle("SiteMan (updating…)")
+		u.redraw()
+	}
 	go func() {
-		u.startWithApp()
-		u.keepWSLCurrent()
+		s, err := probe() // one WSL call for everything startup needs
+		started := err == nil && u.startWithApp(s)
+		if err == nil {
+			u.keepWSLCurrent(s, started)
+		}
 		u.refresh()
+		fyne.Do(func() { w.SetTitle("SiteMan") })
+		go u.ensureMailpit(s)
 		for range time.Tick(10 * time.Second) {
 			u.refresh()
 		}
 	}()
 	w.ShowAndRun()
-	u.stopWithApp() // the window is closed: free ports 80 and 443
+	// Closing the app stops nothing: SiteMan keeps serving until you stop it.
 }
 
 // show switches to page i.
@@ -143,12 +154,14 @@ func (u *ui) refresh() {
 	c := u.client
 	u.mu.Unlock()
 	if c == nil {
-		base, token, err := connection()
-		if err == nil {
-			if on, e := serviceEnabled(); e == nil && !on {
-				err = errStopped
-			}
+		s, err := probe()
+		if err == nil && s.Token == "" {
+			err = errNotSetUp
 		}
+		if err == nil && !s.Active {
+			err = errStopped
+		}
+		base, token := s.base(), s.Token
 		if err != nil {
 			stopped := err == errStopped
 			fyne.Do(func() { u.stopped = stopped })
@@ -198,6 +211,7 @@ func (u *ui) refresh() {
 	web := checkWeb(st.Settings.HTTPPort, st.Settings.TLD)
 	mail := fetchMail(st.Mail)
 	data, _ := json.Marshal([]any{st, sites, web, mail})
+	saveLast(st, sites)
 	fyne.Do(func() {
 		wasErr := u.connErr != ""
 		u.connErr, u.stopped = "", false
@@ -208,6 +222,8 @@ func (u *ui) refresh() {
 		}
 	})
 }
+
+var errNotSetUp = fmt.Errorf("SiteMan isn't set up in WSL yet: open Setup and press Start")
 
 var errStopped = fmt.Errorf("SiteMan isn't running. Press Start SiteMan to start your sites, or turn on \"Start SiteMan when the app opens\" on the General page.")
 

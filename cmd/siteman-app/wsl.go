@@ -2,7 +2,6 @@ package main
 
 import (
 	"bufio"
-	"encoding/json"
 	"fmt"
 	"io"
 	"os/exec"
@@ -96,31 +95,6 @@ func wslAs(user, script string) (string, error) {
 		return "", fmt.Errorf("%v: %s", err, strings.TrimSpace(string(ee.Stderr)))
 	}
 	return string(out), err
-}
-
-// connection reads the API port and token from WSL.
-func connection() (base, token string, err error) {
-	dir, err := wsl(dataDirScript)
-	if err != nil {
-		return "", "", fmt.Errorf("can't reach WSL: %w", err)
-	}
-	dir = strings.TrimSpace(dir)
-	tok, err := wsl("cat " + shq(dir+"/api-token"))
-	if err != nil || strings.TrimSpace(tok) == "" {
-		return "", "", fmt.Errorf("SiteMan isn't set up in WSL yet: run `siteman setup` there")
-	}
-	port := 53581
-	if cfg, err := wsl("cat " + shq(dir+"/config.json")); err == nil {
-		var c struct {
-			Ports struct {
-				API int `json:"api"`
-			} `json:"ports"`
-		}
-		if json.Unmarshal([]byte(cfg), &c) == nil && c.Ports.API > 0 {
-			port = c.Ports.API
-		}
-	}
-	return fmt.Sprintf("http://127.0.0.1:%d", port), strings.TrimSpace(tok), nil
 }
 
 // distro is the default WSL distro's name, for \\wsl.localhost paths.

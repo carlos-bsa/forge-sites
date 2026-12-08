@@ -13,9 +13,7 @@ import (
 // WSL or Windows) until Start, so Lando can run; your sites, databases and
 // settings stay as they are.
 
-// serviceEnabled reports whether SiteMan's service is running in WSL. The
-// app starts it when it opens and stops it when it closes (unless "Keep
-// SiteMan running" is on), so it doesn't hold ports 80 and 443 otherwise.
+// serviceEnabled reports whether SiteMan's service is running in WSL.
 func serviceEnabled() (bool, error) {
 	out, err := wsl("systemctl is-active siteman.service 2>/dev/null; true")
 	if err != nil {
@@ -36,11 +34,12 @@ const autoStartKey = "autoStartService"
 // you press Start SiteMan).
 func (u *ui) autoStart() bool { return u.app.Preferences().Bool(autoStartKey) }
 
-// keepRunning is General's "Keep SiteMan running when the app is closed".
+// keepRunning is General's "Start SiteMan with WSL" (the preference kept its
+// old name). Closing the app never stops SiteMan.
 func (u *ui) keepRunning() bool { return u.app.Preferences().Bool(keepRunningKey) }
 
 // serviceScript starts or stops the service. Started by the app, it doesn't
-// start with WSL by itself, unless "Keep SiteMan running" is on.
+// start with WSL by itself, unless "Start SiteMan with WSL" is on.
 func (u *ui) serviceScript(name string, on bool) string {
 	unit := "siteman.service"
 	switch {
@@ -53,29 +52,14 @@ func (u *ui) serviceScript(name string, on bool) string {
 }
 
 // startWithApp starts SiteMan when the app opens, if you asked for that
-// (quietly; Setup handles a SiteMan that isn't installed yet).
-func (u *ui) startWithApp() {
-	if !u.autoStart() && !u.keepRunning() {
-		return
+// (quietly; Setup handles a SiteMan that isn't installed yet). It reports
+// whether it started it.
+func (u *ui) startWithApp(s wslState) bool {
+	if !u.autoStart() || !s.SystemdOK || !s.Unit || s.Active || s.User == "" {
+		return false
 	}
-	name, err := wslUser()
-	if err != nil {
-		return
-	}
-	if out, _ := wsl("systemctl cat siteman.service >/dev/null 2>&1 && echo yes"); strings.TrimSpace(out) != "yes" {
-		return
-	}
-	_, _ = wslRun(true, u.serviceScript(name, true))
-}
-
-// stopWithApp stops SiteMan as the app closes, freeing ports 80 and 443.
-func (u *ui) stopWithApp() {
-	if u.keepRunning() {
-		return
-	}
-	if name, err := wslUser(); err == nil {
-		_, _ = wslRun(true, u.serviceScript(name, false))
-	}
+	_, err := wslRun(true, u.serviceScript(s.User, true))
+	return err == nil
 }
 
 func (u *ui) setService(on bool) {

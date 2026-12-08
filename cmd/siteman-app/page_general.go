@@ -56,15 +56,15 @@ func (u *ui) generalPage() fyne.CanvasObject {
 			row("Open SiteMan at sign-in", "", startup),
 			row("Start SiteMan when the app opens", "Off: press Start SiteMan when you want your sites", autoStartCheck),
 		),
-		section("While the app is closed",
-			row("Keep SiteMan running", "Off: SiteMan stops when you close the app, freeing ports 80 and 443", keep),
+		section("When WSL starts",
+			row("Start SiteMan with WSL", "On: SiteMan comes back by itself after a restart of WSL or Windows", keep),
 		),
 		section("Code editor",
 			row("Open sites in", "The Code button on a site's page opens its folder here", container.NewGridWrap(fyne.NewSize(180, 38), editorSel)),
 		),
 		section("SiteMan in WSL",
 			container.NewBorder(nil, nil, container.NewHBox(dot(u.connected()), widget.NewLabel(shorten(daemonState, 60))), container.NewHBox(restart, u.onOffButton())),
-			muted("Start SiteMan when you want your sites; it stops when you close the app. To use Lando, press Stop SiteMan, or give SiteMan other ports below."),
+			muted("Start SiteMan when you want your sites; closing the app leaves it as it is. To use Lando, press Stop SiteMan, or give SiteMan other ports below."),
 		),
 	}
 	if u.connected() {
