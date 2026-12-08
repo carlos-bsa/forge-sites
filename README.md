@@ -2,6 +2,8 @@
 
 Local WordPress and PHP sites in WSL, without Lando. A sibling of LandoMan.
 
+![SiteMan's Home page: service cards with on/off switches, recent sites, connections and latest mail](docs/img/home.png)
+
 - **Web server:** Caddy, built into the `siteman` daemon. Every folder in
   `/var/www/websites` becomes `<folder>.test` (subdomains too), and a site can
   be switched to HTTPS with a local certificate authority.
