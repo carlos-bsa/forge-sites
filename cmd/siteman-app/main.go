@@ -56,6 +56,7 @@ type ui struct {
 	node            nodeState
 	snaps           snapState
 	ai              aiState
+	update          *release     // a newer SiteMan, when there is one
 	mail            *mailSummary // newest Mailpit messages, for Home
 	selectedService string
 	offeredSetup    bool
@@ -102,6 +103,7 @@ func main() {
 	w.Resize(fyne.NewSize(1100, 720))
 	u.nav.Select(0)
 
+	go u.watchUpdates()
 	go func() {
 		u.keepWSLCurrent()
 		u.refresh()
