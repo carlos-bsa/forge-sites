@@ -31,8 +31,8 @@ func (u *ui) setOtherWeb(s api.WebService, on bool) {
 			if err == nil {
 				out = strings.TrimSpace(out + "\n" + s.Label + map[bool]string{true: " is running.", false: " is stopped and stays off until you start it here."}[on])
 				// SiteMan may have failed to take the port while it was busy.
-				if name, e := wslUser(); e == nil && !on {
-					_, _ = wslRun(true, "systemctl restart siteman@"+shq(name)+".service")
+				if !on {
+					_, _ = wslRun(true, "systemctl restart siteman.service")
 				}
 			}
 			return out, err

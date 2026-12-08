@@ -32,11 +32,7 @@ func (u *ui) generalPage() fyne.CanvasObject {
 	}
 	restart := widget.NewButton("Restart", func() {
 		u.runLong("Restarting SiteMan", func() (string, error) {
-			name, err := wslUser()
-			if err != nil {
-				return "", err
-			}
-			return wslRun(true, "systemctl restart siteman@"+shq(name)+".service && echo Restarted.")
+			return wslRun(true, "systemctl restart siteman.service && echo Restarted.")
 		})
 	})
 
@@ -46,10 +42,8 @@ func (u *ui) generalPage() fyne.CanvasObject {
 		}
 		u.app.Preferences().SetBool(keepRunningKey, on)
 		go func() {
-			if name, err := wslUser(); err == nil {
-				verb := map[bool]string{true: "enable", false: "disable"}[on]
-				_, _ = wslRun(true, "systemctl "+verb+" siteman@"+shq(name)+".service")
-			}
+			verb := map[bool]string{true: "enable", false: "disable"}[on]
+			_, _ = wslRun(true, "systemctl "+verb+" siteman.service")
 		}()
 	})
 	keep.SetChecked(u.keepRunning())

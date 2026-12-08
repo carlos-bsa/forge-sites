@@ -17,11 +17,10 @@ import (
 // app starts it when it opens and stops it when it closes (unless "Keep
 // SiteMan running" is on), so it doesn't hold ports 80 and 443 otherwise.
 func serviceEnabled() (bool, error) {
-	name, err := wslUser()
+	out, err := wsl("systemctl is-active siteman.service 2>/dev/null; true")
 	if err != nil {
 		return false, err
 	}
-	out, _ := wsl("systemctl is-active siteman@" + shq(name) + ".service 2>/dev/null")
 	switch strings.TrimSpace(out) {
 	case "active", "activating", "reloading", "":
 		return true, nil // "" is a WSL without systemd: nothing to go by
@@ -37,7 +36,7 @@ func (u *ui) keepRunning() bool { return u.app.Preferences().Bool(keepRunningKey
 // serviceScript starts or stops the service. Started by the app, it doesn't
 // start with WSL by itself, unless "Keep SiteMan running" is on.
 func (u *ui) serviceScript(name string, on bool) string {
-	unit := "siteman@" + shq(name) + ".service"
+	unit := "siteman.service"
 	switch {
 	case on && u.keepRunning():
 		return "systemctl enable --now " + unit
@@ -54,7 +53,7 @@ func (u *ui) startWithApp() {
 	if err != nil {
 		return
 	}
-	if out, _ := wsl("systemctl cat siteman@" + shq(name) + ".service >/dev/null 2>&1 && echo yes"); strings.TrimSpace(out) != "yes" {
+	if out, _ := wsl("systemctl cat siteman.service >/dev/null 2>&1 && echo yes"); strings.TrimSpace(out) != "yes" {
 		return
 	}
 	_, _ = wslRun(true, u.serviceScript(name, true))
