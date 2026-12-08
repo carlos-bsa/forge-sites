@@ -21,6 +21,7 @@ type Site struct {
 	Secure    bool
 	WordPress bool
 	ErrorLog  string // the site's own PHP error log, "" = PHP's default
+	EnvFile   string // PHP file setting the site's environment variables (auto_prepend_file), "" = none
 }
 
 // Options for the whole server.
@@ -91,9 +92,17 @@ func writeSite(b *strings.Builder, opts Options, s Site) {
 		b.WriteString("\t@uploadsphp path_regexp ^/wp-content/uploads/.*\\.php$\n\trespond @uploadsphp 403\n")
 	}
 	if s.Socket != "" {
+		// PHP_VALUE gives each site its own error log and environment
+		// variables; the pool is shared.
+		var vals []string
 		if s.ErrorLog != "" {
-			// PHP_VALUE gives each site its own error log; the pool is shared.
-			fmt.Fprintf(b, "\tphp_fastcgi unix/%s {\n\t\tenv PHP_VALUE `log_errors=On\nerror_log=%s`\n\t}\n", s.Socket, s.ErrorLog)
+			vals = append(vals, "log_errors=On", "error_log="+s.ErrorLog)
+		}
+		if s.EnvFile != "" {
+			vals = append(vals, "auto_prepend_file="+s.EnvFile)
+		}
+		if len(vals) > 0 {
+			fmt.Fprintf(b, "\tphp_fastcgi unix/%s {\n\t\tenv PHP_VALUE `%s`\n\t}\n", s.Socket, strings.Join(vals, "\n"))
 		} else {
 			fmt.Fprintf(b, "\tphp_fastcgi unix/%s\n", s.Socket)
 		}

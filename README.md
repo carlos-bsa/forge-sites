@@ -102,6 +102,21 @@ Lando). General's "Start when the app opens" picks which parts start with the
 agent when the app starts it; closing the app stops nothing. From a terminal:
 `siteman parts`, `siteman parts web=off mail=on`.
 
+## Environment variables (per site)
+
+Every PHP site gets SITEMAN=1 and SITEMAN_DB_NAME, SITEMAN_DB_USER,
+SITEMAN_DB_PASSWORD, SITEMAN_DB_HOST, SITEMAN_URL, SITEMAN_SMTP_HOST and
+SITEMAN_SMTP_PORT, in the browser and in `php`/`wp` commands in its folder
+(a file in <data>/env/ that PHP loads first, auto_prepend_file). A site's own
+wp-config-local.php can use them (Copy Snippet on the site's Database tab):
+
+    if (getenv('SITEMAN')) { define('DB_NAME', getenv('SITEMAN_DB_NAME')); ... }
+
+A site can also get Pantheon-style variables, like Lando
+(PANTHEON_ENVIRONMENT=lando, DB_NAME, DB_HOST, DB_PORT, keys and salts), so
+Pantheon's committed wp-config.php works with no local file: tick
+"Pantheon-style variables" on the Database tab.
+
 ## Logs and snapshots (per site)
 
 Each site's details have:

@@ -15,6 +15,7 @@ import (
 	"siteman/internal/config"
 	"siteman/internal/mariadb"
 	"siteman/internal/project"
+	"siteman/internal/siteenv"
 	"siteman/internal/wpconfig"
 )
 
@@ -86,7 +87,7 @@ func (d *Daemon) localConfig(v *SiteView, cfg config.Config, login mariadb.Login
 		return err
 	}
 	v.WPConfig = &WPConfig{State: string(res.State), File: res.File, Note: res.Note}
-	if res.State == wpconfig.Theirs {
+	if res.State == wpconfig.Theirs && !v.PantheonEnv && !siteenv.UsesSiteMan(res.File) {
 		v.Problems = append(v.Problems, res.Note+": its database settings may not match SiteMan's")
 	}
 	return nil

@@ -101,7 +101,27 @@ func Exec(root string, args []string) error {
 	if self, err := filepath.EvalSymlinks(bin); err == nil && self == mustSelf() {
 		return os.ErrInvalid // never call ourselves
 	}
-	return syscall.Exec(bin, append([]string{bin}, args...), os.Environ())
+	argv := append([]string{bin}, EnvArgs(root, dir)...)
+	return syscall.Exec(bin, append(argv, args...), os.Environ())
+}
+
+// EnvArgs are the php options that load the environment variables of the
+// site around dir (SITEMAN_*, and Pantheon's when switched on), the same
+// file the web server loads, so terminal commands see what requests see.
+func EnvArgs(root, dir string) []string {
+	cfg := config.Default()
+	if store, err := config.Open(paths.Config(root)); err == nil {
+		cfg = store.Get()
+	}
+	_, site, ok := Project(cfg, dir)
+	if !ok || site.Name == "" {
+		return nil
+	}
+	file := paths.SiteEnv(root, site.Name)
+	if !exists(file) {
+		return nil
+	}
+	return []string{"-d", "auto_prepend_file=" + file}
 }
 
 func mustSelf() string {

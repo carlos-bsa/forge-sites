@@ -1,0 +1,146 @@
+// Package siteenv writes the environment variables SiteMan gives each site.
+//
+// Every PHP site gets SITEMAN=1 and SiteMan's database, address and mail
+// settings as SITEMAN_* variables, so a site's own wp-config-local.php can
+// use them (if (getenv('SITEMAN')) { ... }). A Pantheon site can also get
+// Pantheon's variables (PANTHEON_ENVIRONMENT=lando, DB_NAME, keys...), as
+// Lando sets them, so the committed Pantheon wp-config.php works unchanged.
+//
+// The values go into a small PHP file that PHP loads first
+// (auto_prepend_file), for web requests and terminal commands alike. It sets
+// $_ENV, $_SERVER and getenv(): Pantheon's wp-config reads $_ENV, which
+// PHP-FPM wouldn't fill from FastCGI variables.
+package siteenv
+
+import (
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/base64"
+	"fmt"
+	"net"
+	"os"
+	"path/filepath"
+	"sort"
+	"strings"
+)
+
+// Values are what one site's environment is made from.
+type Values struct {
+	Site       string // SiteMan's name for it
+	DBName     string // "" when the site has no database
+	DBUser     string
+	DBPassword string
+	DBHost     string // "127.0.0.1:3306"
+	URL        string
+	SMTPPort   int
+	Pantheon   bool   // also set Pantheon's variables
+	PantheonID string // Pantheon site name, for PANTHEON_SITE_NAME
+	Secret     []byte // per-install secret the WordPress keys derive from
+}
+
+// Vars returns the variables for a site.
+func Vars(v Values) map[string]string {
+	host, port, err := net.SplitHostPort(v.DBHost)
+	if err != nil {
+		host, port = v.DBHost, "3306"
+	}
+	m := map[string]string{
+		"SITEMAN":      "1",
+		"SITEMAN_SITE": v.Site,
+		"SITEMAN_URL":  v.URL,
+	}
+	if v.SMTPPort > 0 {
+		m["SITEMAN_SMTP_HOST"] = "127.0.0.1"
+		m["SITEMAN_SMTP_PORT"] = fmt.Sprint(v.SMTPPort)
+	}
+	if v.DBName != "" {
+		m["SITEMAN_DB_NAME"] = v.DBName
+		m["SITEMAN_DB_USER"] = v.DBUser
+		m["SITEMAN_DB_PASSWORD"] = v.DBPassword
+		m["SITEMAN_DB_HOST"] = host + ":" + port
+	}
+	if v.Pantheon {
+		name := v.PantheonID
+		if name == "" {
+			name = v.Site
+		}
+		m["PANTHEON_ENVIRONMENT"] = "lando"
+		m["PANTHEON_SITE_NAME"] = name
+		m["FRAMEWORK"] = "wordpress"
+		m["DB_HOST"] = host
+		m["DB_PORT"] = port
+		m["DB_NAME"] = v.DBName
+		m["DB_USER"] = v.DBUser
+		m["DB_PASSWORD"] = v.DBPassword
+		for _, k := range []string{"AUTH_KEY", "SECURE_AUTH_KEY", "LOGGED_IN_KEY", "NONCE_KEY",
+			"AUTH_SALT", "SECURE_AUTH_SALT", "LOGGED_IN_SALT", "NONCE_SALT"} {
+			h := hmac.New(sha256.New, v.Secret)
+			h.Write([]byte(v.DBName + "/" + k)) // the same keys SiteMan's own local config uses
+			m[k] = base64.RawStdEncoding.EncodeToString(h.Sum(nil))
+		}
+	}
+	return m
+}
+
+// PHP renders the file that sets the variables.
+func PHP(site string, vars map[string]string) string {
+	keys := make([]string, 0, len(vars))
+	for k := range vars {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	var b strings.Builder
+	fmt.Fprintf(&b, "<?php\n// Written by SiteMan for %s, loaded before every request and `php`/`wp`\n// command (auto_prepend_file). Regenerated on every change; don't edit.\n", site)
+	b.WriteString("foreach ([\n")
+	for _, k := range keys {
+		fmt.Fprintf(&b, "\t%s => %s,\n", phpString(k), phpString(vars[k]))
+	}
+	b.WriteString("] as $k => $v) {\n\t$_ENV[$k] = $v;\n\t$_SERVER[$k] = $v;\n\tputenv(\"$k=$v\");\n}\nunset($k, $v);\n")
+	return b.String()
+}
+
+func phpString(s string) string {
+	return "'" + strings.NewReplacer(`\`, `\\`, `'`, `\'`).Replace(s) + "'"
+}
+
+// Write writes a site's file when it changed. It holds a password: 0600 in
+// a 0700 folder, as the PHP-FPM pools run as the same user. A daemon running
+// as root (containers) runs its pools as nobody, which must read it too.
+func Write(file, site string, vars map[string]string) error {
+	text := PHP(site, vars)
+	dirMode, mode := os.FileMode(0o700), os.FileMode(0o600)
+	if os.Geteuid() == 0 {
+		dirMode, mode = 0o755, 0o644
+	}
+	if err := os.MkdirAll(filepath.Dir(file), dirMode); err != nil {
+		return err
+	}
+	_ = os.Chmod(filepath.Dir(file), dirMode)
+	if old, err := os.ReadFile(file); err == nil && string(old) == text {
+		_ = os.Chmod(file, mode)
+		return nil
+	}
+	tmp := file + ".tmp"
+	if err := os.WriteFile(tmp, []byte(text), mode); err != nil {
+		return err
+	}
+	return os.Rename(tmp, file)
+}
+
+// Snippet is what a site's own wp-config-local.php needs to use SiteMan's
+// settings when it runs under SiteMan, and its own elsewhere.
+const Snippet = `if (getenv('SITEMAN')) {
+    define('DB_NAME', getenv('SITEMAN_DB_NAME'));
+    define('DB_USER', getenv('SITEMAN_DB_USER'));
+    define('DB_PASSWORD', getenv('SITEMAN_DB_PASSWORD'));
+    define('DB_HOST', getenv('SITEMAN_DB_HOST'));
+    define('WP_HOME', getenv('SITEMAN_URL'));
+    define('WP_SITEURL', getenv('SITEMAN_URL'));
+}`
+
+// UsesSiteMan reports whether a local config file already reads SiteMan's
+// variables.
+func UsesSiteMan(file string) bool {
+	data, err := os.ReadFile(file)
+	return err == nil && strings.Contains(string(data), "SITEMAN")
+}

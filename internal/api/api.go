@@ -25,8 +25,10 @@ type SiteView struct {
 	// WantsMariaDB is pantheon.yml's database version, shown but not followed.
 	WantsMariaDB string    `json:"wants_mariadb,omitempty"`
 	WPConfig     *WPConfig `json:"wp_config,omitempty"`
-	Pantheon     string    `json:"pantheon,omitempty"` // linked Pantheon site
-	Debug        bool      `json:"debug,omitempty"`    // WordPress debug mode
+	Pantheon     string    `json:"pantheon,omitempty"`     // linked Pantheon site
+	Debug        bool      `json:"debug,omitempty"`        // WordPress debug mode
+	PantheonEnv  bool      `json:"pantheon_env,omitempty"` // Pantheon-style environment variables (like Lando)
+	EnvFile      string    `json:"env_file,omitempty"`     // the PHP file that sets the site's environment variables
 	Secure       bool      `json:"secure"`
 	Linked       bool      `json:"linked"` // added explicitly, not only found in a scan folder
 	Problems     []string  `json:"problems,omitempty"`
@@ -54,7 +56,7 @@ type WPConfig struct {
 }
 
 // Version is SiteMan's version, shared by the daemon, CLI and app.
-const Version = "0.8.6"
+const Version = "0.8.7"
 
 // Settings is the part of config.json the app edits (POST /v1/settings sets
 // the fields that are not empty).

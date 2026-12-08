@@ -16,6 +16,7 @@ import (
 	"fyne.io/fyne/v2/widget"
 
 	"siteman/internal/api"
+	"siteman/internal/siteenv"
 )
 
 func (u *ui) sitesPage() fyne.CanvasObject {
@@ -433,7 +434,9 @@ func (u *ui) siteDatabase(s api.SiteView) fyne.CanvasObject {
 						}
 					}, u.win)
 			})
-			localRows = append(localRows, row(filepath.Base(c.File), "Yours, not SiteMan's", take))
+			snippet := widget.NewButton("Copy Snippet", func() { u.app.Clipboard().SetContent(siteenv.Snippet) })
+			localRows = append(localRows, row(filepath.Base(c.File), "Yours, not SiteMan's", snippet, take),
+				muted("Paste the snippet into it to use SiteMan's database and address under SiteMan (your own values stay for elsewhere), or let SiteMan manage the file."))
 		default:
 			localRows = append(localRows, row("No local file", ""), muted(c.Note))
 		}
@@ -442,6 +445,9 @@ func (u *ui) siteDatabase(s api.SiteView) fyne.CanvasObject {
 	out := []fyne.CanvasObject{section("Database", dbRows...)}
 	if len(localRows) > 0 {
 		out = append(out, section("Local config", localRows...))
+	}
+	if s.EnvFile != "" {
+		out = append(out, u.siteEnv(s)...)
 	}
 	return container.NewVBox(out...)
 }
@@ -506,4 +512,23 @@ func (u *ui) pickFolder(set func(string)) {
 		}()
 	}, u.win)
 	d.Show()
+}
+
+// siteEnv is the site's environment variables: SITEMAN_* always, Pantheon's
+// when switched on.
+func (u *ui) siteEnv(s api.SiteView) []fyne.CanvasObject {
+	snippet := widget.NewButton("Copy Snippet", func() { u.app.Clipboard().SetContent(siteenv.Snippet) })
+	rows := []fyne.CanvasObject{
+		row("SITEMAN_* variables", "Always on, in the browser and in php/wp commands", snippet),
+		muted("SITEMAN=1, SITEMAN_DB_NAME, SITEMAN_DB_USER, SITEMAN_DB_PASSWORD, SITEMAN_DB_HOST, SITEMAN_URL, SITEMAN_SMTP_HOST and SITEMAN_SMTP_PORT. The snippet reads them in your own wp-config-local.php."),
+	}
+	pan := widget.NewCheck("", func(on bool) {
+		if on != s.PantheonEnv {
+			u.call("POST", "/v1/sites/"+s.Name+"/pantheon-env", map[string]bool{"on": on})
+		}
+	})
+	pan.SetChecked(s.PantheonEnv)
+	rows = append(rows, row("Pantheon-style variables", "Like Lando, for Pantheon's own wp-config.php", pan),
+		muted("PANTHEON_ENVIRONMENT=lando, DB_NAME, DB_HOST, DB_PORT, DB_USER, DB_PASSWORD, keys and salts, so Pantheon's committed wp-config.php works with no local file. Pantheon-only plugin code wakes up too."))
+	return []fyne.CanvasObject{section("Environment variables", rows...)}
 }

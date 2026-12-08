@@ -38,7 +38,7 @@ func Resolve(cfg config.Config, scanned []project.Info, installedPHP []string) [
 			Node:         versions.Node(cfg, site, info),
 			MariaDB:      versions.MariaDB(cfg, site),
 			WantsMariaDB: info.MariaDB,
-			DB:           site.DB, Secure: site.Secure, Linked: linked, Pantheon: site.Pantheon, Debug: site.Debug,
+			DB:           site.DB, Secure: site.Secure, Linked: linked, Pantheon: site.Pantheon, Debug: site.Debug, PantheonEnv: site.PantheonEnv,
 		}
 		if v.DB == "" {
 			v.DB = mariadb.DefaultDBName(site.Name)
@@ -99,6 +99,7 @@ func WebSites(root string, views []SiteView, installedPHP []string) []web.Site {
 			Root:      filepath.Join(v.Path, info.Docroot),
 			WordPress: v.Kind == project.WordPress,
 			ErrorLog:  paths.SiteErrorLog(root, v.Name),
+			EnvFile:   v.EnvFile,
 		}
 		if v.Kind != project.Node && contains(installedPHP, v.PHP.Version) {
 			s.Socket = php.Socket(root, v.PHP.Version)

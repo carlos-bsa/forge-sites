@@ -25,6 +25,7 @@ import (
 	"siteman/internal/paths"
 	"siteman/internal/php"
 	"siteman/internal/project"
+	"siteman/internal/siteenv"
 	"siteman/internal/supervisor"
 	"siteman/internal/web"
 )
@@ -164,6 +165,12 @@ func (d *Daemon) Sync() error {
 		if strings.HasPrefix(name, "mariadb") && !wantDB[name] {
 			d.Sup.Stop(name)
 		}
+	}
+
+	// Environment variables first: the web server config points PHP at
+	// these files, and PHP fails on a missing one.
+	if err := d.writeEnv(views, cfg, login); err != nil {
+		errs = append(errs, err.Error())
 	}
 
 	mailUI := 0
@@ -510,4 +517,34 @@ func (d *Daemon) syncDNS(cfg config.Config) {
 		}
 		d.dns = srv
 	}
+}
+
+// writeEnv writes each PHP site's environment variables file (see siteenv)
+// and notes it on the view.
+func (d *Daemon) writeEnv(views []SiteView, cfg config.Config, login mariadb.Login) error {
+	secret, err := d.secret()
+	if err != nil {
+		return err
+	}
+	var errs []string
+	for i, v := range views {
+		if v.Kind == project.Node {
+			continue
+		}
+		vals := siteenv.Values{Site: v.Name, URL: v.URL, SMTPPort: cfg.Ports.SMTP,
+			Pantheon: v.PantheonEnv, PantheonID: v.Pantheon, Secret: secret}
+		if v.DB != "" && login.User != "" {
+			vals.DBName, vals.DBUser, vals.DBPassword, vals.DBHost = v.DB, login.User, login.Password, v.DBHost
+		}
+		file := paths.SiteEnv(d.Root, v.Name)
+		if err := siteenv.Write(file, v.Name, siteenv.Vars(vals)); err != nil {
+			errs = append(errs, err.Error())
+			continue
+		}
+		views[i].EnvFile = file
+	}
+	if len(errs) > 0 {
+		return errors.New(strings.Join(errs, "; "))
+	}
+	return nil
 }

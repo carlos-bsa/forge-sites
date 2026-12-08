@@ -26,6 +26,9 @@ type Site struct {
 	Secure   bool     `json:"secure"`             // HTTPS with a redirect from HTTP
 	Pantheon string   `json:"pantheon,omitempty"` // Pantheon site it pulls from and pushes to
 	Debug    bool     `json:"debug,omitempty"`    // WordPress debug mode
+	// PantheonEnv gives the site Pantheon's environment variables, the way
+	// Lando does, so a committed Pantheon wp-config.php works as it is.
+	PantheonEnv bool `json:"pantheon_env,omitempty"`
 }
 
 // Ports SiteMan listens on.

@@ -285,7 +285,7 @@ func wpCmd(root string, args []string) error {
 	}
 	cmd := exec.Command(wp, args...)
 	if own {
-		cmd = exec.Command(bin, append([]string{wp}, args...)...)
+		cmd = exec.Command(bin, append(append(shim.EnvArgs(root, dir), wp), args...)...)
 	}
 	return passthrough(cmd)
 }

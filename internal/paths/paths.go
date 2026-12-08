@@ -64,3 +64,8 @@ func SiteAccessLog(root, site string) string { return filepath.Join(Logs(root), 
 
 // Snapshots is where a site's database snapshots are kept.
 func Snapshots(root, site string) string { return filepath.Join(root, "snapshots", site) }
+
+// SiteEnv is the PHP file that sets a site's environment variables (SITEMAN_*
+// and, if switched on, Pantheon's). PHP loads it before every request and
+// every `php`/`wp` command in the site's folder (auto_prepend_file).
+func SiteEnv(root, site string) string { return filepath.Join(root, "env", site+".php") }

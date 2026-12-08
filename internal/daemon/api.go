@@ -46,6 +46,7 @@ func (d *Daemon) serveAPI(addr, token string) (func(), error) {
 	mux.HandleFunc("POST /v1/sites/{name}/wpconfig", d.handleLocalConfig)
 	mux.HandleFunc("POST /v1/sites/{name}/pantheon", d.handleSitePantheon)
 	mux.HandleFunc("POST /v1/sites/{name}/debug", d.handleDebug)
+	mux.HandleFunc("POST /v1/sites/{name}/pantheon-env", d.handlePantheonEnv)
 	mux.HandleFunc("GET /v1/sites/{name}/logs", d.handleLogs)
 	mux.HandleFunc("POST /v1/sites/{name}/logs/clear", d.handleClearLog)
 	mux.HandleFunc("POST /v1/mariadb", d.handleMariaDB)
@@ -385,4 +386,20 @@ func (d *Daemon) handleParts(w http.ResponseWriter, r *http.Request) {
 		err = d.Sync()
 	}
 	reply(w, d.Status(), err)
+}
+
+// handlePantheonEnv switches a site's Pantheon-style environment variables.
+func (d *Daemon) handlePantheonEnv(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		On bool `json:"on"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		reply(w, nil, badRequest(err))
+		return
+	}
+	if err := d.updateSite(r.PathValue("name"), func(s *config.Site) { s.PantheonEnv = req.On }); err != nil {
+		reply(w, nil, err)
+		return
+	}
+	reply(w, nil, d.Sync())
 }
