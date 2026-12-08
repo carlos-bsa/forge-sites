@@ -67,6 +67,7 @@ func main() {
 	a.Settings().SetTheme(siteTheme{})
 	a.SetIcon(appIcon)
 	w := a.NewWindow("SiteMan")
+	w.SetIcon(appIcon)
 	u := &ui{app: a, win: w, content: container.NewStack()}
 	u.pages = []page{
 		{"Home", theme.HomeIcon(), u.homePage},

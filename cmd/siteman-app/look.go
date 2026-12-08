@@ -34,7 +34,8 @@ var (
 //go:embed icon.png
 var iconPNG []byte
 
-// appIcon is SiteMan's icon (the .exe's own icon comes from rsrc_windows_amd64.syso).
+// appIcon is SiteMan's window/taskbar icon. The .exe carries the same icon as resource GLFW_ICON
+// (rsrc_windows_amd64.syso), which GLFW also uses as the window class icon.
 var appIcon = fyne.NewStaticResource("icon.png", iconPNG)
 
 // logo is the white Blacksmith wordmark for the sidebar.
