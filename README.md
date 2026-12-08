@@ -2,6 +2,8 @@
 
 Local WordPress and PHP sites in WSL, without Lando. A sibling of LandoMan.
 
+**Docs:** [user guide](docs/README.md) · [project notes and decisions](CLAUDE.md) · [development](docs/development.md)
+
 ![SiteMan's Home page: service cards with on/off switches, recent sites, connections and latest mail](docs/img/home.png)
 
 - **Web server:** Caddy, built into the `siteman` daemon. Every folder in
@@ -182,5 +184,4 @@ The Windows app uses cgo (Fyne): `sudo apt install gcc-mingw-w64-x86-64`.
 
 Data lives in `~/.local/share/siteman` (`$SITEMAN_HOME` to move it).
 
-Not built yet: Node versions, Pantheon and WP Engine sync,
-importing an existing nginx/MariaDB setup.
+Not built yet: WP Engine sync, importing an existing nginx/MariaDB setup.

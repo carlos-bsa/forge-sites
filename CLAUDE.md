@@ -1,0 +1,129 @@
+# SiteMan: project notes
+
+Read this before changing anything. It records **what SiteMan is, the
+decisions behind it and the rules the code must keep**, so the reasoning
+isn't lost between people or AI sessions. When a decision changes, update
+this file in the same commit. User docs are in `docs/`; how to build and
+release is in `docs/development.md`.
+
+## What it is and who it's for
+
+SiteMan is a local dev tool for the Blacksmith (BSA) team: WordPress and PHP
+sites served natively inside WSL Ubuntu, **without Lando**. It is a sibling of
+LandoMan (Carlos's Lando GUI); it shares code ideas, not the app.
+
+- Users are teammates leaving Lando. They should need **no WSL or terminal
+  knowledge**.
+- Sites live in `/var/www/websites/<folder>` and open as `<folder>.test`.
+- Staging/hosting is mostly **Pantheon**, plus many **WP Engine** sites.
+- Code lives in **Bitbucket**; the team clones into WSL and pushes there.
+  SiteMan's own repo is `carlos-bsa/siteman` on GitHub (private).
+
+## Shape
+
+- **Windows app** `SiteMan.exe` (Go + Fyne): the control panel, shipped as a
+  zip. All sites and services run inside WSL.
+- **`siteman`** (Linux, Go): CLI + daemon, run as **`siteman.service`**
+  (plain system unit, not `siteman@user`).
+- **`siteman-helper.exe`**: Windows service for `.test` DNS (127.0.0.1:53 + an
+  NRPT rule for `.test` only; hosts-file block fallback if 53 is taken).
+- Architecture follows Flock's approach (embedded Caddy, built-in DNS,
+  supervisor). Flock is AGPL: **ideas only, no code**.
+- A Linux/WSLg build of the app comes from the same code; Windows first.
+  Mac: not planned.
+
+## Rules (do not break)
+
+1. **The app does every install, update and repair itself.** Never make
+   "open a terminal and run X" or "run Setup again" the fix. Fix the cause so
+   SiteMan self-heals. On open, the app copies its bundled `siteman` into WSL
+   when the hash differs (and re-runs root setup), and installs Mailpit if
+   missing, so an update is just a new zip.
+2. **Never edit `wp-config.php`** (Pantheon commits it). SiteMan writes the
+   local file it loads (`wp-config-local.php`) between `// BEGIN SiteMan` and
+   `// END SiteMan`, kept out of git via `.git/info/exclude`. A local file
+   SiteMan didn't write is left alone until the user picks "Let SiteMan manage
+   it" (keeps a `.before-siteman` copy).
+3. **Never touch the developer's own Apache/nginx configs** (no vhosts, no
+   edits). Choosing them on the Web card only stops Caddy and frees the ports.
+4. **Never push to Pantheon live.** The MCP server can pull but never push.
+5. **Closing the app stops nothing.** Developers use the per-part toggles.
+6. **No automatic downloads** of MariaDB versions; the user chooses.
+7. WSL root steps go through `wsl -u root`; no sudo passwords.
+
+## Decisions, by area
+
+**Startup and parts (0.8.0).** One `siteman.service` with a toggle per part,
+not separate units. The light agent (API, sites, settings, logs, snapshots,
+Pantheon; holds **no ports**) starts when the app opens. The heavy parts wait
+for their toggle: web (Caddy / user's Apache or nginx / off), `.test` DNS,
+PHP-FPM, Mailpit. State in `config.json` (`web_off`, `dns_off`, `php_off`,
+`mail_off`), `POST /v1/parts`, `siteman parts`. Home has Turn On/Off per
+card plus Start All / Stop All. General has per-part "Start when the app
+opens" ticks, **all off by default**. "Start SiteMan with WSL" is opt-in.
+HTTP/HTTPS ports are configurable (URLs then carry the port).
+
+**PHP.** ondrej/php PPA via apt; Ubuntu's `phpX.Y-fpm` services are disabled;
+the daemon runs the `php-fpmX.Y` binaries with its own pools and ini. No own
+PHP builds. A site's version comes from `pantheon.yml` or is pinned. The
+`php` command in WSL is a shim (`/usr/local/bin/php` -> siteman) that runs the
+PHP of the site whose folder you're in. Default PHP comes from Ubuntu's `php`
+alternative on first start.
+
+**MariaDB.** One server for every site: Ubuntu's system MariaDB (systemd runs
+it); setup creates a `siteman` user (password in `<root>/mariadb-login.json`).
+If none exists, Setup asks which version to install. `pantheon.yml`'s DB
+version is only shown. A site can move to another version, which runs on its
+own port: `3000 + (major-9)*100 + minor` (10.4 -> 3104, 11.4 -> 3204).
+Database name = site name with `-` -> `_`.
+
+**HTTPS.** Caddy internal CA, trusted per user on Windows (`certutil -user`).
+
+**Mail.** Mailpit at `mailpit.test`; PHP `mail()` via `siteman sendmail`;
+WP Mail SMTP via `WPMS_*` constants in the local config.
+
+**Node.** Only through the user's **nvm** (no own Node downloads).
+
+**Env vars (0.8.7).** Per site, via `<data>/env/<site>.php` as
+`auto_prepend_file`, in PHP-FPM (Caddy `PHP_VALUE`) and in the php/wp CLI.
+Always `SITEMAN=1` + `SITEMAN_DB_*`, `SITEMAN_URL`, `SITEMAN_SMTP_*`; plus
+switchable per Pantheon site the Lando-style set (`PANTHEON_ENVIRONMENT=lando`,
+`DB_*`, keys and salts), so teams' own `wp-config-local.php` or Pantheon's
+`wp-config.php` work. The file must be readable by php-fpm (0644/0755 when
+running as root).
+
+**Pantheon.** Terminus + rsync. Pantheon page: install Terminus, machine-token
+login, add SSH key, run commands. Per site: pull/push database and files,
+fresh backup by default, wp-cli search-replace, automatic snapshot before
+every pull (last 5 kept). Code is never pulled/pushed (that's git).
+
+**App UI.** Opens on Home (problem banners each with a fix, service cards,
+recent sites, connections, latest mail). Sites = list + tabbed detail
+(Overview, Database, Pantheon, Snapshots); Code button opens the editor picked
+on General (VS Code / PhpStorm / Cursor). Logs and DB snapshots are per site.
+No separate Dumps/Debugger pages. AI page = install Claude Code + connect
+`siteman mcp` (and Claude Desktop). BSA brand: near-black, gold accent, white
+wordmark. Checkbox borders use a visible gray (`#9a9aa2`).
+
+**Windows quirks to keep.**
+- `third_party/glfw`: go-gl/glfw with the DirectInput joystick scan removed
+  (go.mod `replace`). It made the window take 21s on Carlos's machine.
+  LandoMan (also Fyne) may need the same.
+- Taskbar icon: the resource must be named `GLFW_ICON`.
+- No Fyne Select dropdown for the web picker (it crashed); a dialog is used.
+- Crashes go to `%LOCALAPPDATA%\SiteMan\crash.log` and are shown next start;
+  About shows start-step timings and a slow-start stack report.
+- Startup: one WSL probe, cached last state shown at once, then the agent.
+
+**Releases.** Bump `Version` in `internal/api/api.go`, push to main; the
+Release workflow publishes `v<version>` with `SiteMan-windows-<version>.zip`.
+Zips are also kept in the project files under `siteman/`, with versioned names.
+
+## Not done yet / parked
+
+- **WP Engine sync** (db + files via SSH gateway + wp-cli + rsync). Planned.
+- **Import** an existing nginx/MariaDB setup (Setup would offer Import or
+  Start fresh; old services disabled, not removed). Planned.
+- **App self-update** (latest.json + zip, read-only token): designed, parked
+  on branch `updater-later` by Carlos's choice. Release host undecided.
+- wordpress-rust (wprs) was asked about only; not to add.

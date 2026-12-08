@@ -1,0 +1,92 @@
+# Sites
+
+## Where sites come from
+
+Every folder in `/var/www/websites` is a site named after the folder:
+`/var/www/websites/acme` opens as `http://acme.test` (subdomains such as
+`www.acme.test` work too). Add more folders to scan on **General > Project
+folders**.
+
+To add a folder from somewhere else, press **Add Site** on the Sites page and
+pick the folder, a name, its PHP version ("From the project" reads
+`pantheon.yml`) and whether to serve it over HTTPS.
+
+**Remove from SiteMan** (on a site's Overview) only stops serving it. Nothing
+is deleted.
+
+## A site's page
+
+Pick a site on the **Sites** page to see its tabs. The buttons at the top open
+the site, WP Admin, its folder in your code editor (**Code**; pick the editor
+on General) and its logs.
+
+### Overview
+
+- **PHP version.** The site uses the version in its `pantheon.yml`, or the one
+  you pick here. Missing versions are installed from the **PHP** page.
+- **Serve over HTTPS.** Uses SiteMan's own certificate, which Windows already
+  trusts after Setup.
+- **Domains** the site answers on.
+
+### Database
+
+Each site gets its own database named after it (`my-site` becomes `my_site`)
+on the shared MariaDB. You can move one site to another MariaDB version; it
+then runs on its own port next to the shared one.
+
+**Local config (WordPress).** SiteMan never edits `wp-config.php`, because on
+Pantheon it is committed. It writes the local file `wp-config.php` loads
+(`wp-config-local.php`) with the database, the site's URL, keys and Mailpit
+settings, between `// BEGIN SiteMan` and `// END SiteMan`. Your own lines go
+below that block. The file is kept out of git through `.git/info/exclude`,
+which is never committed.
+
+If the site already has a `wp-config-local.php` that SiteMan didn't write,
+SiteMan leaves it alone. Press **Let SiteMan manage it** to replace it (a
+`.before-siteman` copy is kept), or use the environment variables below in
+your own file.
+
+### Environment variables
+
+Every site gets these, in the browser and in `php` / `wp` commands run in its
+folder:
+
+| Variable | Value |
+| --- | --- |
+| `SITEMAN` | `1` |
+| `SITEMAN_DB_NAME`, `SITEMAN_DB_USER`, `SITEMAN_DB_PASSWORD`, `SITEMAN_DB_HOST` | the site's database |
+| `SITEMAN_URL` | the site's address |
+| `SITEMAN_SMTP_HOST`, `SITEMAN_SMTP_PORT` | Mailpit |
+
+So a team's own `wp-config-local.php` can work on SiteMan and elsewhere:
+
+```php
+if (getenv('SITEMAN')) {
+    define('DB_NAME', getenv('SITEMAN_DB_NAME'));
+    define('DB_USER', getenv('SITEMAN_DB_USER'));
+    define('DB_PASSWORD', getenv('SITEMAN_DB_PASSWORD'));
+    define('DB_HOST', getenv('SITEMAN_DB_HOST'));
+}
+```
+
+**Copy Snippet** copies this for you.
+
+**Pantheon-style variables.** Tick this on a Pantheon site to also get the
+variables Lando sets (`PANTHEON_ENVIRONMENT=lando`, `DB_NAME`, `DB_HOST`,
+`DB_PORT`, keys and salts). Pantheon's committed `wp-config.php` then works
+with no local file at all.
+
+### Logs
+
+**View Logs** opens the site's own PHP error log and its requests, live, with a
+filter. WordPress sites can switch on debug mode, which sets `WP_DEBUG` in the
+local config and logs errors instead of printing them on the page.
+
+### Snapshots
+
+**Take Snapshot** saves the database; **Restore** puts it back. SiteMan also
+takes one by itself before every Pantheon pull and keeps the last 5 of those.
+
+### Pantheon
+
+Link the site to its Pantheon site, then pull or push. See [Pantheon](pantheon.md).

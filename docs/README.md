@@ -1,0 +1,23 @@
+# SiteMan docs
+
+SiteMan runs local WordPress and PHP sites inside WSL, without Lando. You use
+it from the Windows app (`SiteMan.exe`); it installs and fixes what it needs by
+itself, so you never have to open a WSL terminal.
+
+![SiteMan's Home page](img/home.png)
+
+## For everyone
+
+1. [Install and first run](getting-started.md): download, set up the computer, update, uninstall
+2. [Home and the services](home.md): the on/off switches, Start All / Stop All, using Lando alongside
+3. [Sites](sites.md): add a site, PHP version, HTTPS, the database, wp-config-local.php, environment variables, logs and snapshots
+4. [Pantheon](pantheon.md): log in, link a site, pull and push the database and files
+5. [Mail, Node and AI](tools.md): Mailpit, nvm, Claude Code
+6. [Settings](settings.md): the General, PHP, Services, Setup and About pages
+7. [Troubleshooting](troubleshooting.md): what to do when something looks wrong
+
+## For people working on SiteMan
+
+- [Development](development.md): how it's built, the code layout, making a release
+- [Command line](cli.md): every `siteman` command (the app runs these for you)
+- [Project notes](../CLAUDE.md): what SiteMan is, every decision and the rules the code keeps

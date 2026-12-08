@@ -1,0 +1,36 @@
+# Settings and other pages
+
+## General
+
+- **Open SiteMan at sign-in.**
+- **Start when the app opens:** which parts (web, DNS, PHP, Mailpit) start
+  with the app. SiteMan itself always starts.
+- **Start SiteMan with WSL:** brings SiteMan back by itself after WSL or
+  Windows restarts.
+- **Code editor:** VS Code, PhpStorm or Cursor, used by a site's Code button.
+- **SiteMan in WSL:** its state, Restart, Start/Stop.
+- **Project folders:** the folders scanned for sites (`/var/www/websites` by default).
+
+## PHP
+
+The installed PHP versions and which sites use each. **Install** adds a
+version, **Make Default** picks the one for sites without their own, and
+**Extensions** installs PHP extensions. Inside WSL, the `php` command runs the
+version of the site whose folder you are in.
+
+## Services
+
+MariaDB versions (**Use for Every Site**, **Install**), the web ports
+(**Save Ports**, **Use 80 and 443**), and buttons to stop Lando or a WSL
+Apache/nginx that holds the ports.
+
+## Setup
+
+Runs the computer setup again (safe; finished steps are skipped), **Trust HTTPS
+certificate again**, **Check everything** (a full health check), and
+**Uninstall**.
+
+## About
+
+The version, how long the last start took, **Copy Report** for bug reports,
+and buttons to open the data folder and the logs.
