@@ -134,6 +134,7 @@ func (u *ui) aboutPage() fyne.CanvasObject {
 	versions := container.NewGridWithColumns(2,
 		widget.NewLabelWithStyle("App", fyne.TextAlignTrailing, fyne.TextStyle{}), widget.NewLabelWithStyle(api.Version, fyne.TextAlignLeading, fyne.TextStyle{Bold: true}),
 		widget.NewLabelWithStyle("Daemon", fyne.TextAlignTrailing, fyne.TextStyle{}), widget.NewLabelWithStyle(daemon, fyne.TextAlignLeading, fyne.TextStyle{Bold: true}),
+		widget.NewLabelWithStyle("This start", fyne.TextAlignTrailing, fyne.TextStyle{}), widget.NewLabel(startTimes.String()),
 	)
 	data := widget.NewButton("Data Folder", func() {
 		if dir, err := wsl(dataDirScript); err == nil {

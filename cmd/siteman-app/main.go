@@ -113,16 +113,26 @@ func main() {
 	if crashed != "" {
 		u.showCrash(crashed)
 	}
+	a.Lifecycle().SetOnStarted(func() { startTimes.mark("window") })
 	go func() {
 		s, err := probe() // one WSL call for everything startup needs
+		startTimes.mark("WSL")
 		if err == nil {
 			// A new build installs itself and starts the agent; otherwise
 			// the agent starts here (it holds no ports, so it's always safe).
-			if u.keepWSLCurrent(s) || u.startAgent(s) {
-				_ = u.waitConnected(10 * time.Second)
+			if u.keepWSLCurrent(s) {
+				startTimes.mark("update")
+				s.Active = true
+			} else if u.startAgent(s) {
+				startTimes.mark("agent start")
+				s.Active = true
+			}
+			if s.Active && s.Token != "" {
+				u.useAgent(s) // talk to it straight away, without asking WSL again
 			}
 		}
 		u.refresh()
+		startTimes.mark("sites")
 		fyne.Do(func() { w.SetTitle("SiteMan") })
 		go u.ensureMailpit(s)
 		for range time.Tick(10 * time.Second) {
