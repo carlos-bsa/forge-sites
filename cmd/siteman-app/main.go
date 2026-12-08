@@ -63,6 +63,7 @@ type ui struct {
 }
 
 func main() {
+	crashed := keepCrashes()
 	a := app.NewWithID("agency.blacksmith.siteman")
 	a.Settings().SetTheme(siteTheme{})
 	a.SetIcon(appIcon)
@@ -108,6 +109,9 @@ func main() {
 		u.st, u.sites, u.last = l.Status, l.Sites, "cached"
 		w.SetTitle("SiteMan (updating…)")
 		u.redraw()
+	}
+	if crashed != "" {
+		u.showCrash(crashed)
 	}
 	go func() {
 		s, err := probe() // one WSL call for everything startup needs

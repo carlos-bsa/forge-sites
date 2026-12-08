@@ -5,7 +5,9 @@ import (
 	"strings"
 
 	"fyne.io/fyne/v2"
+	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/dialog"
+	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 
 	"siteman/internal/api"
@@ -108,7 +110,9 @@ func (u *ui) webChoice() string {
 
 // webPicker picks the web server: SiteMan's Caddy, your own Apache or
 // nginx in WSL, or none. SiteMan only starts and stops them (the way
-// systemctl does); it never touches their configs or virtual hosts.
+// systemctl does); it never touches their configs or virtual hosts. It is a
+// button with a small dialog, not a dropdown: the page redraws every few
+// seconds, and a dropdown's popup must not outlive it.
 func (u *ui) webPicker() fyne.CanvasObject {
 	opts := []string{webCaddy}
 	for _, s := range u.st.OtherWeb {
@@ -116,15 +120,20 @@ func (u *ui) webPicker() fyne.CanvasObject {
 	}
 	opts = append(opts, webOff)
 	current := u.webChoice()
-	sel := widget.NewSelect(opts, nil)
-	sel.SetSelected(current)
-	sel.OnChanged = func(pick string) {
-		if pick == current {
-			return
-		}
-		u.pickWeb(pick)
-	}
-	return sel
+	return widget.NewButtonWithIcon("Change", theme.MenuDropDownIcon(), func() {
+		radio := widget.NewRadioGroup(opts, nil)
+		radio.SetSelected(current)
+		text := widget.NewLabel("Only one can serve ports 80 and 443. Picking Apache or nginx stops Caddy and starts yours; SiteMan never changes their settings.")
+		text.Wrapping = fyne.TextWrapWord
+		d := dialog.NewCustomConfirm("Web server", "Use", "Cancel",
+			container.NewVBox(text, radio), func(ok bool) {
+				if ok && radio.Selected != "" && radio.Selected != current {
+					u.pickWeb(radio.Selected)
+				}
+			}, u.win)
+		d.Resize(fyne.NewSize(420, 0))
+		d.Show()
+	})
 }
 
 func (u *ui) pickWeb(pick string) {
