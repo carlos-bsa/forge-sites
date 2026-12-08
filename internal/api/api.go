@@ -54,7 +54,7 @@ type WPConfig struct {
 }
 
 // Version is SiteMan's version, shared by the daemon, CLI and app.
-const Version = "0.8.5"
+const Version = "0.8.6"
 
 // Settings is the part of config.json the app edits (POST /v1/settings sets
 // the fields that are not empty).

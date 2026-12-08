@@ -181,3 +181,7 @@ require (
 	gopkg.in/yaml.v3 v3.0.1 // indirect
 	howett.net/plist v1.0.0 // indirect
 )
+
+// Patched GLFW: skips the game-controller scan that made the Windows app
+// take 20+ seconds to open on some machines (see third_party/glfw).
+replace github.com/go-gl/glfw/v3.3/glfw => ./third_party/glfw

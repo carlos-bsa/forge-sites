@@ -1,0 +1,1 @@
+Copy of github.com/go-gl/glfw/v3.3/glfw@v0.0.0-20240506104042-037f3cc74f2a with win32_joystick.c patched to skip joystick detection (glfwInit hung for 20s+ on some Windows machines). BSD-style license in LICENSE.
