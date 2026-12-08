@@ -36,6 +36,8 @@ func (u *ui) generalPage() fyne.CanvasObject {
 		})
 	})
 
+	autoStartCheck := widget.NewCheck("", func(on bool) { u.app.Preferences().SetBool(autoStartKey, on) })
+	autoStartCheck.SetChecked(u.autoStart())
 	keep := widget.NewCheck("", func(on bool) {
 		if on == u.keepRunning() {
 			return
@@ -52,16 +54,17 @@ func (u *ui) generalPage() fyne.CanvasObject {
 	body := []fyne.CanvasObject{
 		section("Startup",
 			row("Open SiteMan at sign-in", "", startup),
+			row("Start SiteMan when the app opens", "Off: press Start SiteMan when you want your sites", autoStartCheck),
 		),
 		section("While the app is closed",
-			row("Keep SiteMan running", "Off: SiteMan starts with the app and stops when you close it, freeing ports 80 and 443", keep),
+			row("Keep SiteMan running", "Off: SiteMan stops when you close the app, freeing ports 80 and 443", keep),
 		),
 		section("Code editor",
 			row("Open sites in", "The Code button on a site's page opens its folder here", container.NewGridWrap(fyne.NewSize(180, 38), editorSel)),
 		),
 		section("SiteMan in WSL",
 			container.NewBorder(nil, nil, container.NewHBox(dot(u.connected()), widget.NewLabel(shorten(daemonState, 60))), container.NewHBox(restart, u.onOffButton())),
-			muted("SiteMan runs while this app is open and stops when you close it. To use Lando while the app is open, press Stop SiteMan, or give SiteMan other ports below."),
+			muted("Start SiteMan when you want your sites; it stops when you close the app. To use Lando, press Stop SiteMan, or give SiteMan other ports below."),
 		),
 	}
 	if u.connected() {

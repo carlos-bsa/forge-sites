@@ -30,6 +30,12 @@ func serviceEnabled() (bool, error) {
 
 const keepRunningKey = "keepRunning"
 
+const autoStartKey = "autoStartService"
+
+// autoStart is General's "Start SiteMan when the app opens" (off by default:
+// you press Start SiteMan).
+func (u *ui) autoStart() bool { return u.app.Preferences().Bool(autoStartKey) }
+
 // keepRunning is General's "Keep SiteMan running when the app is closed".
 func (u *ui) keepRunning() bool { return u.app.Preferences().Bool(keepRunningKey) }
 
@@ -46,9 +52,12 @@ func (u *ui) serviceScript(name string, on bool) string {
 	return "systemctl stop " + unit
 }
 
-// startWithApp starts SiteMan when the app opens (quietly; Setup handles a
-// SiteMan that isn't installed yet).
+// startWithApp starts SiteMan when the app opens, if you asked for that
+// (quietly; Setup handles a SiteMan that isn't installed yet).
 func (u *ui) startWithApp() {
+	if !u.autoStart() && !u.keepRunning() {
+		return
+	}
 	name, err := wslUser()
 	if err != nil {
 		return

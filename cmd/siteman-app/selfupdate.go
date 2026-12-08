@@ -49,7 +49,15 @@ func (u *ui) keepWSLCurrent() {
 		name, err := wslUser()
 		if err == nil {
 			script := "install -m 755 \"$(wslpath -u " + shq(src) + ")\" /usr/local/bin/siteman"
-			script += " && siteman setup --for " + shq(name) + " && " + u.serviceScript(name, true)
+			// Setup starts the service; leave it running only if it was,
+			// or you asked for it to start with the app.
+			running, _ := serviceEnabled()
+			script += " && siteman setup --for " + shq(name)
+			if running || u.autoStart() || u.keepRunning() {
+				script += " && " + u.serviceScript(name, true)
+			} else {
+				script += " && systemctl disable --now siteman.service"
+			}
 			_, err = wslRun(true, script)
 		}
 		if err != nil {

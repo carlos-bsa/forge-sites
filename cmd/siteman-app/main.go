@@ -208,7 +208,7 @@ func (u *ui) refresh() {
 	})
 }
 
-var errStopped = fmt.Errorf("SiteMan is stopped. Press Start SiteMan to bring your sites back.")
+var errStopped = fmt.Errorf("SiteMan isn't running. Press Start SiteMan to start your sites, or turn on \"Start SiteMan when the app opens\" on the General page.")
 
 // connected reports whether the daemon answered the last refresh.
 func (u *ui) connected() bool { return u.connErr == "" && u.last != "" }
