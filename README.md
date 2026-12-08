@@ -86,6 +86,22 @@ and Open, Logs and Pull), your connections (Pantheon, Claude Code, Claude
 Desktop, Node) and the newest mail. PHP errors count the last 24 hours of
 the site's error log, without notices and deprecations.
 
+## SiteMan and its parts
+
+SiteMan is one service in WSL (`siteman.service`) in two layers. The agent
+(API, sites, settings, logs, snapshots, Pantheon) holds no ports and starts
+when the app opens, so the app always shows everything. The parts each have
+a switch on Home, remembered across restarts:
+
+- Web: Caddy, your own Apache or nginx, or Off. Picking Apache or nginx only
+  stops Caddy and starts theirs; SiteMan never writes or edits their configs.
+- .test DNS, PHP (the PHP-FPM pools) and Mailpit: Turn On / Turn Off.
+
+Start All / Stop All switch every part at once (Stop All frees the ports for
+Lando). General's "Start when the app opens" picks which parts start with the
+agent when the app starts it; closing the app stops nothing. From a terminal:
+`siteman parts`, `siteman parts web=off mail=on`.
+
 ## Logs and snapshots (per site)
 
 Each site's details have:

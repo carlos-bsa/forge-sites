@@ -36,8 +36,6 @@ func (u *ui) generalPage() fyne.CanvasObject {
 		})
 	})
 
-	autoStartCheck := widget.NewCheck("", func(on bool) { u.app.Preferences().SetBool(autoStartKey, on) })
-	autoStartCheck.SetChecked(u.autoStart())
 	keep := widget.NewCheck("", func(on bool) {
 		if on == u.keepRunning() {
 			return
@@ -54,8 +52,9 @@ func (u *ui) generalPage() fyne.CanvasObject {
 	body := []fyne.CanvasObject{
 		section("Startup",
 			row("Open SiteMan at sign-in", "", startup),
-			row("Start SiteMan when the app opens", "Off: press Start SiteMan when you want your sites", autoStartCheck),
 		),
+		section("Start when the app opens", u.partTicks()...),
+		muted("SiteMan itself always starts with the app, so you see your sites; it holds no ports. The parts ticked here start with it, the rest wait for Turn On on Home. Closing the app leaves everything as it is."),
 		section("When WSL starts",
 			row("Start SiteMan with WSL", "On: SiteMan comes back by itself after a restart of WSL or Windows", keep),
 		),
@@ -64,7 +63,7 @@ func (u *ui) generalPage() fyne.CanvasObject {
 		),
 		section("SiteMan in WSL",
 			container.NewBorder(nil, nil, container.NewHBox(dot(u.connected()), widget.NewLabel(shorten(daemonState, 60))), container.NewHBox(restart, u.onOffButton())),
-			muted("Start SiteMan when you want your sites; closing the app leaves it as it is. To use Lando, press Stop SiteMan, or give SiteMan other ports below."),
+			muted("Switch the parts on Home; closing the app leaves them as they are. To use Lando, press Stop All on Home, or give SiteMan other ports below."),
 		),
 	}
 	if u.connected() {

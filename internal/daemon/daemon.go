@@ -42,6 +42,9 @@ type Daemon struct {
 	lastErr  string
 	lastSync time.Time
 
+	dns   *dnsserver.Server // nil while .test DNS is off
+	webOn bool              // Caddy is loaded
+
 	dbMu     sync.Mutex
 	dbs      map[string]*dbState // by MariaDB version
 	dbSource string              // "system", "siteman" or "" (none)
@@ -91,7 +94,11 @@ func (d *Daemon) Sync() error {
 
 	var errs []string
 	want := map[string]bool{}
-	for _, v := range PHPVersionsInUse(views, installed) {
+	phpVersions := PHPVersionsInUse(views, installed)
+	if cfg.PHPOff {
+		phpVersions = nil // switched off: every php* process is stopped below
+	}
+	for _, v := range phpVersions {
 		spec, err := php.Prepare(d.Root, v, php.Options{Sendmail: d.sendmail(cfg)})
 		if err != nil {
 			errs = append(errs, err.Error())
@@ -160,7 +167,7 @@ func (d *Daemon) Sync() error {
 	}
 
 	mailUI := 0
-	if bin, err := mailpit.Find(d.Root); err == nil {
+	if bin, err := mailpit.Find(d.Root); err == nil && !cfg.MailOff {
 		_ = os.MkdirAll(mailpit.Dir(d.Root), 0o700) // for mail.db, even when Mailpit came from elsewhere
 		d.Sup.Ensure(mailpit.Spec(d.Root, bin, cfg.Ports.SMTP, cfg.Ports.MailUI))
 		mailUI = cfg.Ports.MailUI
@@ -176,9 +183,20 @@ func (d *Daemon) Sync() error {
 	if err := os.WriteFile(filepath.Join(d.Root, "Caddyfile"), []byte(cf), 0o600); err != nil {
 		errs = append(errs, err.Error())
 	}
-	if err := d.Web.Apply(cf); err != nil {
-		errs = append(errs, err.Error())
+	switch {
+	case cfg.WebOff && d.webOn:
+		if err := d.Web.Stop(); err != nil {
+			errs = append(errs, err.Error())
+		}
+		d.webOn = false
+	case !cfg.WebOff:
+		if err := d.Web.Apply(cf); err != nil {
+			errs = append(errs, err.Error())
+		} else {
+			d.webOn = true
+		}
 	}
+	d.syncDNS(cfg)
 
 	// Tell each site about its database server's state, then write the
 	// WordPress sites' local config files.
@@ -360,7 +378,8 @@ func (d *Daemon) Status() Status {
 	}
 	st := Status{Version: api.Version, Settings: set, MariaDBInstalled: inst, Root: d.Root, LastSync: d.lastSync, LastErr: d.lastErr,
 		PHP: php.Installed(), Procs: d.Sup.States(), Sites: len(d.views), MariaDB: dbs,
-		MariaDBSource: source, MariaDBSystem: sysVersion, MariaDBOff: cfg.MariaDBOff}
+		MariaDBSource: source, MariaDBSystem: sysVersion, MariaDBOff: cfg.MariaDBOff,
+		Parts: api.Parts{Web: !cfg.WebOff, DNS: !cfg.DNSOff, PHP: !cfg.PHPOff, Mail: !cfg.MailOff}}
 	if l, err := mariadb.EnsureLogin(d.Root); err == nil {
 		st.DBUser, st.DBPassword = l.User, l.Password
 	}
@@ -400,21 +419,19 @@ func (d *Daemon) Run(ctx context.Context, interval time.Duration) error {
 	if err != nil {
 		return err
 	}
-	if err := d.Sync(); err != nil {
-		d.Log.Printf("sync: %v", err)
-	}
+	// The API comes up first, so the app can show everything at once; the
+	// parts (web, DNS, PHP, Mailpit) follow in the first sync.
 	cfg := d.Store.Get()
-	dnsSrv := dnsserver.New(cfg.TLD)
-	if err := dnsSrv.Start(fmt.Sprintf("127.0.0.1:%d", cfg.Ports.DNS)); err != nil {
-		d.Log.Printf("dns: %v (.%s names will not resolve on this machine)", err, cfg.TLD)
-	} else {
-		defer dnsSrv.Stop()
-	}
 	stopAPI, err := d.serveAPI(fmt.Sprintf("127.0.0.1:%d", cfg.Ports.API), token)
 	if err != nil {
 		return err
 	}
 	defer stopAPI()
+	go func() {
+		if err := d.Sync(); err != nil {
+			d.Log.Printf("sync: %v", err)
+		}
+	}()
 
 	t := time.NewTicker(interval)
 	defer t.Stop()
@@ -424,6 +441,11 @@ func (d *Daemon) Run(ctx context.Context, interval time.Duration) error {
 			d.Log.Printf("stopping")
 			d.Sup.StopAll()
 			_ = d.Web.Stop()
+			d.mu.Lock()
+			if d.dns != nil {
+				d.dns.Stop()
+			}
+			d.mu.Unlock()
 			return nil
 		case <-t.C:
 			if err := d.Sync(); err != nil {
@@ -472,4 +494,20 @@ func logTail(path string, n int) string {
 		lines = lines[len(lines)-n:]
 	}
 	return strings.Join(lines, "\n")
+}
+
+// syncDNS starts or stops the .test DNS server; call with d.mu held.
+func (d *Daemon) syncDNS(cfg config.Config) {
+	switch {
+	case cfg.DNSOff && d.dns != nil:
+		d.dns.Stop()
+		d.dns = nil
+	case !cfg.DNSOff && d.dns == nil:
+		srv := dnsserver.New(cfg.TLD)
+		if err := srv.Start(fmt.Sprintf("127.0.0.1:%d", cfg.Ports.DNS)); err != nil {
+			d.Log.Printf("dns: %v (.%s names will not resolve inside WSL)", err, cfg.TLD)
+			return
+		}
+		d.dns = srv
+	}
 }

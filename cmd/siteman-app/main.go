@@ -111,9 +111,12 @@ func main() {
 	}
 	go func() {
 		s, err := probe() // one WSL call for everything startup needs
-		started := err == nil && u.startWithApp(s)
 		if err == nil {
-			u.keepWSLCurrent(s, started)
+			// A new build installs itself and starts the agent; otherwise
+			// the agent starts here (it holds no ports, so it's always safe).
+			if u.keepWSLCurrent(s) || u.startAgent(s) {
+				_ = u.waitConnected(10 * time.Second)
+			}
 		}
 		u.refresh()
 		fyne.Do(func() { w.SetTitle("SiteMan") })
@@ -208,8 +211,14 @@ func (u *ui) refresh() {
 	}
 	writeSitesFile(names)
 	st.LastSync = time.Time{} // changes every sync; not worth a redraw
-	web := checkWeb(st.Settings.HTTPPort, st.Settings.TLD)
-	mail := fetchMail(st.Mail)
+	web := ""
+	if st.Parts.Web {
+		web = checkWeb(st.Settings.HTTPPort, st.Settings.TLD)
+	}
+	var mail *mailSummary
+	if st.Parts.Mail {
+		mail = fetchMail(st.Mail)
+	}
 	data, _ := json.Marshal([]any{st, sites, web, mail})
 	saveLast(st, sites)
 	fyne.Do(func() {
@@ -225,7 +234,7 @@ func (u *ui) refresh() {
 
 var errNotSetUp = fmt.Errorf("SiteMan isn't set up in WSL yet: open Setup and press Start")
 
-var errStopped = fmt.Errorf("SiteMan isn't running. Press Start SiteMan to start your sites, or turn on \"Start SiteMan when the app opens\" on the General page.")
+var errStopped = fmt.Errorf("SiteMan isn't running in WSL. Press Start SiteMan to see your sites again.")
 
 // connected reports whether the daemon answered the last refresh.
 func (u *ui) connected() bool { return u.connErr == "" && u.last != "" }

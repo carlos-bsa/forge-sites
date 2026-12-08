@@ -53,7 +53,7 @@ func (u *ui) setOtherWeb(s api.WebService, on bool) {
 
 // otherWebProblems are Home banners for web servers holding SiteMan's ports.
 func (u *ui) otherWebProblems() []problem {
-	if !u.usesDefaultPorts() {
+	if !u.usesDefaultPorts() || !u.st.Parts.Web {
 		return nil
 	}
 	var out []problem

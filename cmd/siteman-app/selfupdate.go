@@ -6,7 +6,6 @@ import (
 	"io"
 	"os"
 	"strings"
-	"time"
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
@@ -17,20 +16,19 @@ import (
 // keepWSLCurrent runs when the app opens. Once Setup has run, it brings WSL
 // in line with this copy of the app by itself, so a new build never needs a
 // terminal or a second Setup: it installs the siteman that ships next to
-// SiteMan.exe when WSL has an older one (and re-runs the root part of setup,
-// which restarts the service and fixes its files), and installs Mailpit when
-// it is missing.
-func (u *ui) keepWSLCurrent(s wslState, started bool) {
+// SiteMan.exe when WSL has an older one, re-runs the root part of setup and
+// (re)starts the agent. It reports whether it did.
+func (u *ui) keepWSLCurrent(s wslState) bool {
 	if s.SHA == "" {
-		return // not set up yet: the Setup page does the first install
+		return false // not set up yet: the Setup page does the first install
 	}
 	src, err := bundled("siteman")
 	if err != nil {
-		return
+		return false
 	}
 	want, err := fileSHA(src)
 	if err != nil || s.SHA == want {
-		return
+		return false
 	}
 	var prog dialog.Dialog
 	fyne.Do(func() {
@@ -38,29 +36,19 @@ func (u *ui) keepWSLCurrent(s wslState, started bool) {
 			container.NewVBox(widget.NewLabel("Installing the new version. This takes a few seconds."), widget.NewProgressBarInfinite()), u.win)
 		prog.Show()
 	})
-	// Setup starts the service; leave it running only if it was, or you
-	// asked for it to start with the app.
-	run := s.Active || started || u.autoStart()
-	script := "install -m 755 \"$(wslpath -u " + shq(src) + ")\" /usr/local/bin/siteman" +
-		" && siteman setup --for " + shq(s.User)
-	if run {
-		script += " && " + u.serviceScript(s.User, true)
-	} else {
-		script += " && systemctl stop siteman.service"
-		if !u.keepRunning() {
-			script += " && systemctl disable siteman.service"
-		}
+	script := "install -m 755 \"$(wslpath -u " + shq(src) + ")\" /usr/local/bin/siteman"
+	if !s.Active {
+		script += " && " + u.partsConfigScript(s.User) // only the parts ticked on General
 	}
+	script += " && siteman setup --for " + shq(s.User) + " && " + u.serviceScript(s.User, true)
 	_, err = wslRun(true, script)
-	if err == nil && run {
-		_ = u.waitConnected(15 * time.Second) // only when SiteMan should answer
-	}
 	fyne.Do(func() {
 		prog.Hide()
 		if err != nil {
 			dialog.ShowInformation("SiteMan", "The new version didn't install by itself ("+err.Error()+"). Open Setup and press Start to finish.", u.win)
 		}
 	})
+	return err == nil
 }
 
 // ensureMailpit installs Mailpit when it is missing, in the background.

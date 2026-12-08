@@ -54,7 +54,7 @@ type WPConfig struct {
 }
 
 // Version is SiteMan's version, shared by the daemon, CLI and app.
-const Version = "0.7.4"
+const Version = "0.8.0"
 
 // Settings is the part of config.json the app edits (POST /v1/settings sets
 // the fields that are not empty).
@@ -92,7 +92,21 @@ type Status struct {
 	// OtherWeb lists Apache, nginx and friends installed in WSL, which
 	// can hold the ports SiteMan wants.
 	OtherWeb []WebService `json:"other_web,omitempty"`
+	// Parts says which of SiteMan's parts are switched on.
+	Parts Parts `json:"parts"`
 }
+
+// Parts are the pieces SiteMan runs besides the agent, each switched on and
+// off by itself (POST /v1/parts with {"web": false}, say).
+type Parts struct {
+	Web  bool `json:"web"`
+	DNS  bool `json:"dns"`
+	PHP  bool `json:"php"`
+	Mail bool `json:"mail"`
+}
+
+// PartNames are the keys POST /v1/parts takes.
+var PartNames = []string{"web", "dns", "php", "mail"}
 
 // WebService is another web server installed in WSL.
 type WebService struct {

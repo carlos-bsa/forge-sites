@@ -52,6 +52,9 @@ Usage:
   siteman db use <version> <site>       move one site to another version ("default" to undo)
   siteman db stop | start               stop MariaDB (it stays off) or start it again
   siteman wpconfig <site> [--replace]   write the site's wp-config-local.php now
+  siteman parts [web=on|off dns=... php=... mail=...] [--config]
+                                        show or switch SiteMan's parts (--config: only
+                                        write the choice, for the next start)
   siteman mail                          Mailpit's state and inbox address
   siteman mail install                  download Mailpit, which catches the sites' email
   siteman ai status|install|update|connect|disconnect
@@ -114,6 +117,8 @@ func run(args []string) error {
 		return dbCmd(root, args[1:])
 	case "mail":
 		return mailCmd(root, args[1:])
+	case "parts":
+		return partsCmd(root, args[1:])
 	case "mcp":
 		return mcpCmd(root)
 	case "ai":

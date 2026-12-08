@@ -51,6 +51,12 @@ type Config struct {
 	MariaDBSource string `json:"mariadb_source,omitempty"`
 	// MariaDBOff is set by Stop MariaDB: SiteMan runs no MariaDB until Start.
 	MariaDBOff bool   `json:"mariadb_off,omitempty"`
+	// The parts switched off on Home. SiteMan itself (the agent: API, sites,
+	// logs, snapshots, Pantheon) always runs; these hold ports and memory.
+	WebOff  bool `json:"web_off,omitempty"`  // Caddy, ports 80/443
+	DNSOff  bool `json:"dns_off,omitempty"`  // .test names inside WSL
+	PHPOff  bool `json:"php_off,omitempty"`  // PHP-FPM pools
+	MailOff bool `json:"mail_off,omitempty"` // Mailpit
 	Ports      Ports  `json:"ports"`
 	Sites      []Site `json:"sites"`
 }
@@ -205,4 +211,22 @@ func Slug(folder string) string {
 		out = strings.TrimSuffix(out[:63], "-")
 	}
 	return out
+}
+
+// SetPart switches one of SiteMan's parts ("web", "dns", "php", "mail") on
+// or off.
+func (c *Config) SetPart(name string, on bool) error {
+	switch name {
+	case "web":
+		c.WebOff = !on
+	case "dns":
+		c.DNSOff = !on
+	case "php":
+		c.PHPOff = !on
+	case "mail":
+		c.MailOff = !on
+	default:
+		return fmt.Errorf("unknown part %q (want web, dns, php or mail)", name)
+	}
+	return nil
 }

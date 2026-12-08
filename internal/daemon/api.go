@@ -50,6 +50,7 @@ func (d *Daemon) serveAPI(addr, token string) (func(), error) {
 	mux.HandleFunc("POST /v1/sites/{name}/logs/clear", d.handleClearLog)
 	mux.HandleFunc("POST /v1/mariadb", d.handleMariaDB)
 	mux.HandleFunc("POST /v1/mariadb/power", d.handleMariaDBPower)
+	mux.HandleFunc("POST /v1/parts", d.handleParts)
 	mux.HandleFunc("POST /v1/php/{version}/reload", d.handlePHPReload)
 	mux.HandleFunc("POST /v1/settings", d.handleSettings)
 	mux.HandleFunc("GET /v1/ca", d.handleCA)
@@ -362,4 +363,26 @@ func (d *Daemon) handleMariaDBPower(w http.ResponseWriter, r *http.Request) {
 		err = d.Sync()
 	}
 	reply(w, nil, err)
+}
+
+// handleParts switches SiteMan's parts on and off: {"web": false, "php": true}.
+// The choice is kept in config.json, so it lasts across restarts.
+func (d *Daemon) handleParts(w http.ResponseWriter, r *http.Request) {
+	var req map[string]bool
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		reply(w, nil, badRequest(err))
+		return
+	}
+	err := d.Store.Update(func(c *config.Config) error {
+		for name, on := range req {
+			if err := c.SetPart(name, on); err != nil {
+				return badRequest(err)
+			}
+		}
+		return nil
+	})
+	if err == nil {
+		err = d.Sync()
+	}
+	reply(w, d.Status(), err)
 }

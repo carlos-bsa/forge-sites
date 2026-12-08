@@ -187,6 +187,11 @@ func (u *ui) siteDetail(s api.SiteView) fyne.CanvasObject {
 	if s.Kind == "wordpress" {
 		top.Add(widget.NewButton("WP Admin", func() { u.noteRecent(s.Name); _ = openPath(strings.TrimSuffix(s.URL, "/") + "/wp-admin/") }))
 	}
+	if !u.served() {
+		for _, o := range top.Objects {
+			o.(*widget.Button).Disable()
+		}
+	}
 	path := note(s.Path)
 	path.Truncation = fyne.TextTruncateEllipsis
 	titleBlock := container.NewVBox(tags, widget.NewHyperlink(s.URL, link), path)
@@ -244,6 +249,31 @@ func smallButton(label string, icon fyne.Resource, fn func()) *widget.Button {
 
 // siteOverview is the Overview tab: problems, the site's settings and its
 // database at a glance, and the last pull.
+// served reports whether SiteMan's web server and PHP are on, so its sites
+// open in a browser.
+func (u *ui) served() bool { return u.st.Parts.Web && u.st.Parts.PHP }
+
+// notServed explains on a site's page why it doesn't open, with the fix.
+func (u *ui) notServed() fyne.CanvasObject {
+	var off []string
+	want := map[string]bool{}
+	if !u.st.Parts.Web {
+		off, want["web"] = append(off, "web server"), true
+	}
+	if !u.st.Parts.PHP {
+		off, want["php"] = append(off, "PHP"), true
+	}
+	b := widget.NewButton("Turn On", func() {
+		if u.webChoice() != webCaddy && u.webChoice() != webOff {
+			u.pickWeb(webCaddy)
+		}
+		u.setParts(want, nil)
+	})
+	b.Importance = widget.HighImportance
+	verb := map[bool]string{true: "are", false: "is"}[len(off) > 1]
+	return alert(problem{"Not being served", "SiteMan's " + strings.Join(off, " and ") + " " + verb + " off, so this site doesn't open. Everything else here works.", b})
+}
+
 func (u *ui) siteOverview(s api.SiteView) fyne.CanvasObject {
 	secure := widget.NewCheck("", func(on bool) {
 		if on != s.Secure {
@@ -309,6 +339,9 @@ func (u *ui) siteOverview(s api.SiteView) fyne.CanvasObject {
 	}
 
 	var body []fyne.CanvasObject
+	if !u.served() {
+		body = append(body, u.notServed())
+	}
 	for _, p := range s.Problems {
 		body = append(body, alert(problem{"Needs a look", p, nil}))
 	}

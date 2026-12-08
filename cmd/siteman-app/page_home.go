@@ -180,6 +180,8 @@ func (u *ui) problems() []problem {
 		}
 	}
 	switch m := st.Mail; {
+	case !st.Parts.Mail:
+		// switched off on purpose
 	case !m.Installed:
 		b := widget.NewButtonWithIcon("Install Mailpit", theme.DownloadIcon(), func() {
 			u.runLive("Installing Mailpit", false, "siteman mail install")
@@ -232,16 +234,31 @@ func alert(p problem) fyne.CanvasObject {
 
 // card is one service on the Home page.
 func card(title, detail string, ok bool, extra fyne.CanvasObject) fyne.CanvasObject {
+	return stateCard(title, detail, map[bool]cardState{true: cardOK, false: cardBad}[ok], extra)
+}
+
+type cardState int
+
+const (
+	cardOK cardState = iota
+	cardBad
+	cardOff // switched off on purpose: grey, not red
+)
+
+func stateCard(title, detail string, state cardState, extra fyne.CanvasObject) fyne.CanvasObject {
 	bg := canvas.NewRectangle(colPanel)
 	bg.StrokeColor = colBorder
-	if !ok {
+	if state == cardBad {
 		bg.StrokeColor = tint(colBad, 0xb0)
 	}
 	bg.StrokeWidth = 1
 	bg.CornerRadius = 8
 	light := canvas.NewCircle(colGood)
-	if !ok {
+	switch state {
+	case cardBad:
 		light.FillColor = colBad
+	case cardOff:
+		light.FillColor = colMuted
 	}
 	head := container.NewHBox(container.NewCenter(container.NewGridWrap(fyne.NewSize(10, 10), light)),
 		widget.NewLabelWithStyle(title, fyne.TextAlignLeading, fyne.TextStyle{Bold: true}))
@@ -257,7 +274,16 @@ func card(title, detail string, ok bool, extra fyne.CanvasObject) fyne.CanvasObj
 
 func (u *ui) serviceCards() fyne.CanvasObject {
 	st, set := u.st, u.st.Settings
-	web := card("Web", fmt.Sprintf("Caddy · ports %d/%d", set.HTTPPort, set.HTTPSPort), u.webProblem == "", nil)
+	parts := st.Parts
+	var web fyne.CanvasObject
+	switch choice := u.webChoice(); choice {
+	case webCaddy:
+		web = card("Web", fmt.Sprintf("Caddy · ports %d/%d", set.HTTPPort, set.HTTPSPort), u.webProblem == "", u.webPicker())
+	case webOff:
+		web = stateCard("Web", "Off · sites aren't served", cardOff, u.webPicker())
+	default:
+		web = stateCard("Web", choice+" (yours) · SiteMan's sites aren't served", cardOff, u.webPicker())
+	}
 
 	var running, failed []string
 	for _, p := range st.Procs {
@@ -277,7 +303,10 @@ func (u *ui) serviceCards() fyne.CanvasObject {
 	if len(failed) > 0 {
 		phpDetail += " · " + strings.Join(failed, ", ") + " stopped"
 	}
-	php := card("PHP", phpDetail, len(running) > 0 && len(failed) == 0, nil)
+	php := card("PHP", phpDetail, len(running) > 0 && len(failed) == 0, u.partButton("php", true))
+	if !parts.PHP {
+		php = stateCard("PHP", "Off", cardOff, u.partButton("php", false))
+	}
 
 	dbOK, dbDetail := false, "Not installed"
 	var dbExtra fyne.CanvasObject
@@ -316,9 +345,15 @@ func (u *ui) serviceCards() fyne.CanvasObject {
 	case m.Running:
 		mailDetail = "Mailpit · running"
 	}
-	mail := card("Mail", mailDetail, mailOK, nil)
+	mail := card("Mail", mailDetail, mailOK, u.partButton("mail", true))
+	if !parts.Mail {
+		mail = stateCard("Mail", "Mailpit · off", cardOff, u.partButton("mail", false))
+	}
 
-	dns := card("."+set.TLD+" DNS", fmt.Sprintf("*.%s → 127.0.0.1", set.TLD), u.webProblem == "", nil)
+	dns := card("."+set.TLD+" DNS", fmt.Sprintf("*.%s → 127.0.0.1", set.TLD), u.webProblem == "", u.partButton("dns", true))
+	if !parts.DNS {
+		dns = stateCard("."+set.TLD+" DNS", "Off", cardOff, u.partButton("dns", false))
+	}
 	return container.NewGridWithColumns(5, web, php, db, mail, dns)
 }
 
@@ -552,7 +587,7 @@ func (u *ui) homePage() fyne.CanvasObject {
 	sub := fmt.Sprintf("%d site%s", len(u.sites), plural(len(u.sites)))
 	if n := len(probs); n > 0 {
 		sub += fmt.Sprintf(" · %d thing%s need%s attention", n, plural(n), map[bool]string{true: "s", false: ""}[n == 1])
-	} else {
+	} else if u.allOn() {
 		sub += " · everything is running"
 	}
 
@@ -588,5 +623,5 @@ func (u *ui) homePage() fyne.CanvasObject {
 	right := container.NewVBox(heading("Connections", nil), u.connections(), heading("Latest mail", mailBtn), u.latestMail())
 	body = append(body, container.New(sideBySide{0.6}, left, right))
 
-	return pageLayout(greeting(time.Now()), sub, container.NewHBox(inbox, add), body...)
+	return pageLayout(greeting(time.Now()), sub, container.NewHBox(u.allButton(), inbox, add), body...)
 }

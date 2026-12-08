@@ -28,11 +28,9 @@ func serviceEnabled() (bool, error) {
 
 const keepRunningKey = "keepRunning"
 
+// autoStartKey was 0.7's "Start SiteMan when the app opens"; now the
+// default for General's per-part ticks (see startPart).
 const autoStartKey = "autoStartService"
-
-// autoStart is General's "Start SiteMan when the app opens" (off by default:
-// you press Start SiteMan).
-func (u *ui) autoStart() bool { return u.app.Preferences().Bool(autoStartKey) }
 
 // keepRunning is General's "Start SiteMan with WSL" (the preference kept its
 // old name). Closing the app never stops SiteMan.
@@ -51,19 +49,8 @@ func (u *ui) serviceScript(name string, on bool) string {
 	return "systemctl stop " + unit
 }
 
-// startWithApp starts SiteMan when the app opens, if you asked for that
-// (quietly; Setup handles a SiteMan that isn't installed yet). It reports
-// whether it started it.
-func (u *ui) startWithApp(s wslState) bool {
-	if !u.autoStart() || !s.SystemdOK || !s.Unit || s.Active || s.User == "" {
-		return false
-	}
-	_, err := wslRun(true, u.serviceScript(s.User, true))
-	return err == nil
-}
-
 func (u *ui) setService(on bool) {
-	title, done := "Stopping SiteMan", "SiteMan is stopped. Lando can use ports 80 and 443 now. Press Start SiteMan to bring your sites back."
+	title, done := "Stopping SiteMan", "SiteMan is stopped, with all its parts. Press Start SiteMan (or reopen the app) to bring it back."
 	if on {
 		title, done = "Starting SiteMan", "SiteMan is running."
 	}
@@ -94,7 +81,7 @@ func (u *ui) onOffButton() fyne.CanvasObject {
 		return b
 	}
 	return widget.NewButton("Stop SiteMan", func() {
-		dialog.ShowConfirm("Stop SiteMan?", "Your .test sites and Mailpit stop until you start SiteMan again (or reopen the app), so Lando can use ports 80 and 443. Nothing is deleted.", func(ok bool) {
+		dialog.ShowConfirm("Stop SiteMan?", "SiteMan and all its parts stop until you start it again or reopen the app. To free ports for Lando, Stop All on Home is enough. Nothing is deleted.", func(ok bool) {
 			if ok {
 				u.setService(false)
 			}

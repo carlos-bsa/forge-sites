@@ -29,7 +29,10 @@ func (u *ui) mailPage() fyne.CanvasObject {
 				muted("About 15 MB from Mailpit's GitHub releases. Until it's installed, email from your sites fails instead of being sent.")))
 	}
 	state := "Not running"
-	if m.Running {
+	switch {
+	case !u.st.Parts.Mail:
+		state = "Off · mail is kept for when you turn it on"
+	case m.Running:
 		state = "Running"
 	}
 	var problem []fyne.CanvasObject
@@ -43,11 +46,17 @@ func (u *ui) mailPage() fyne.CanvasObject {
 	if u.webProblem != "" && m.UIPort > 0 {
 		inbox = fmt.Sprintf("http://localhost:%d", m.UIPort) // straight to Mailpit, past whatever holds port 80
 	}
-	open := widget.NewButtonWithIcon("Open Inbox", theme.MailComposeIcon(), func() { _ = openPath(inbox) })
-	open.Importance = widget.HighImportance
+	var open fyne.CanvasObject
+	if u.st.Parts.Mail {
+		b := widget.NewButtonWithIcon("Open Inbox", theme.MailComposeIcon(), func() { _ = openPath(inbox) })
+		b.Importance = widget.HighImportance
+		open = b
+	} else {
+		open = u.partButton("mail", false)
+	}
 	body := u.webBanner()
 	body = append(body, section("Mailpit",
-		container.NewBorder(nil, nil, container.NewHBox(dot(m.Running), widget.NewLabelWithStyle("Mailpit", fyne.TextAlignLeading, fyne.TextStyle{Bold: true})), widget.NewLabel(state)),
+		container.NewBorder(nil, nil, container.NewHBox(dot(m.Running), widget.NewLabelWithStyle("Mailpit", fyne.TextAlignLeading, fyne.TextStyle{Bold: true})), container.NewHBox(widget.NewLabel(state), u.partButton("mail", u.st.Parts.Mail))),
 		kv("Inbox", widget.NewLabel(m.URL)),
 		kv("SMTP", widget.NewLabel(m.SMTP+" (no login)")),
 	))
