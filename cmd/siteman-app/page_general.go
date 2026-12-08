@@ -137,9 +137,6 @@ func (u *ui) aboutPage() fyne.CanvasObject {
 		name, tag, container.NewCenter(versions),
 		container.NewCenter(container.NewHBox(data, logs)),
 	)
-	if b := u.checkUpdatesButton(); b != nil {
-		top.Add(container.NewCenter(b))
-	}
 	return container.NewPadded(container.NewCenter(top))
 }
 

@@ -563,11 +563,6 @@ func (u *ui) homePage() fyne.CanvasObject {
 	add.Importance = widget.HighImportance
 
 	var body []fyne.CanvasObject
-	if r := u.update; r != nil {
-		b := widget.NewButton("Update", func() { u.updateNow(r) })
-		b.Importance = widget.HighImportance
-		body = append(body, group(row("SiteMan "+r.Version+" is available", "You have "+api.Version+". Updating takes a minute and keeps your sites running.", b)))
-	}
 	for _, p := range probs {
 		body = append(body, alert(p))
 	}
