@@ -14,6 +14,19 @@ Current version: see `internal/api/api.go`.
 
 ## Planned
 
+- **Redis** (asked 2026-12-08): one shared Redis server, a new part with its
+  own card and toggle on Home (off by default). Ubuntu's `redis-server`
+  package, run by SiteMan like PHP-FPM (Ubuntu's own service disabled). Each
+  site gets its own database number and key prefix, and the local config gets
+  `WP_REDIS_HOST/PORT/DATABASE/PREFIX` (plus `CACHE_HOST`/`CACHE_PORT` for
+  Pantheon-style env vars), so the Redis Object Cache plugin and Pantheon's
+  wp-redis work. The phpredis extension is installed for each PHP version in
+  use. Flush button per site.
+- **Elasticsearch** (asked 2026-12-08): for ElasticPress / WP Engine Smart
+  Search. Official tarball (or OpenSearch) run by SiteMan, a part with its own
+  toggle, off by default because it needs about 1 GB of RAM. Local config gets
+  `EP_HOST` and a per-site index prefix. Note: Pantheon offers Solr, not
+  Elasticsearch; Solr could be a later addition.
 - **WP Engine sync:** pull/push database and files through WP Engine's SSH
   gateway with wp-cli and rsync, like Pantheon (never to production).
 - **Import an existing setup:** Setup offers "Import" or "Start fresh" for a
