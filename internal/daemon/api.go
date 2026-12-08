@@ -201,7 +201,36 @@ func (d *Daemon) handleSettings(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	cur := d.Store.Get().Ports
+	for _, p := range []int{req.HTTPPort, req.HTTPSPort} {
+		if p != 0 && (p < 1 || p > 65535) {
+			reply(w, nil, badRequest(fmt.Errorf("port %d is out of range", p)))
+			return
+		}
+		if p != 0 && (p == cur.DNS || p == cur.API || p == cur.MariaDB || p == cur.SMTP || p == cur.MailUI) {
+			reply(w, nil, badRequest(fmt.Errorf("port %d is already used by another part of SiteMan", p)))
+			return
+		}
+	}
+	httpP, httpsP := cur.HTTP, cur.HTTPS
+	if req.HTTPPort != 0 {
+		httpP = req.HTTPPort
+	}
+	if req.HTTPSPort != 0 {
+		httpsP = req.HTTPSPort
+	}
+	if httpP == httpsP {
+		reply(w, nil, badRequest(fmt.Errorf("HTTP and HTTPS need different ports")))
+		return
+	}
+	for _, p := range []int{req.HTTPPort, req.HTTPSPort} {
+		if p != 0 && p != cur.HTTP && p != cur.HTTPS && portBusy(p) {
+			reply(w, nil, badRequest(fmt.Errorf("port %d is in use by another program in WSL", p)))
+			return
+		}
+	}
 	err := d.Store.Update(func(c *config.Config) error {
+		c.Ports.HTTP, c.Ports.HTTPS = httpP, httpsP
 		if req.DefaultPHP != "" {
 			c.DefaultPHP = req.DefaultPHP
 		}

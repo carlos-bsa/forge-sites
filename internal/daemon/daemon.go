@@ -384,6 +384,7 @@ func (d *Daemon) Status() Status {
 			}
 		}
 	}
+	st.OtherWeb = OtherWeb()
 	return st
 }
 

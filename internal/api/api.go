@@ -54,7 +54,7 @@ type WPConfig struct {
 }
 
 // Version is SiteMan's version, shared by the daemon, CLI and app.
-const Version = "0.6.0"
+const Version = "0.7.0"
 
 // Settings is the part of config.json the app edits (POST /v1/settings sets
 // the fields that are not empty).
@@ -89,6 +89,17 @@ type Status struct {
 	DBUser        string `json:"db_user,omitempty"`
 	DBPassword    string `json:"db_password,omitempty"`
 	Mail          Mail   `json:"mail"`
+	// OtherWeb lists Apache, nginx and friends installed in WSL, which
+	// can hold the ports SiteMan wants.
+	OtherWeb []WebService `json:"other_web,omitempty"`
+}
+
+// WebService is another web server installed in WSL.
+type WebService struct {
+	Name    string `json:"name"`  // the systemd unit, e.g. apache2
+	Label   string `json:"label"` // Apache
+	Running bool   `json:"running"`
+	Enabled bool   `json:"enabled"` // starts with WSL
 }
 
 // Mail is Mailpit's state.

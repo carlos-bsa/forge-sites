@@ -49,9 +49,7 @@ func (u *ui) keepWSLCurrent() {
 		name, err := wslUser()
 		if err == nil {
 			script := "install -m 755 \"$(wslpath -u " + shq(src) + ")\" /usr/local/bin/siteman"
-			if on, _ := serviceEnabled(); on { // stopped for Lando: update, but leave it off
-				script += " && siteman setup --for " + shq(name)
-			}
+			script += " && siteman setup --for " + shq(name) + " && " + u.serviceScript(name, true)
 			_, err = wslRun(true, script)
 		}
 		if err != nil {

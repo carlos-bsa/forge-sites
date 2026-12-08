@@ -40,18 +40,34 @@ func (u *ui) generalPage() fyne.CanvasObject {
 		})
 	})
 
+	keep := widget.NewCheck("", func(on bool) {
+		if on == u.keepRunning() {
+			return
+		}
+		u.app.Preferences().SetBool(keepRunningKey, on)
+		go func() {
+			if name, err := wslUser(); err == nil {
+				verb := map[bool]string{true: "enable", false: "disable"}[on]
+				_, _ = wslRun(true, "systemctl "+verb+" siteman@"+shq(name)+".service")
+			}
+		}()
+	})
+	keep.SetChecked(u.keepRunning())
 	editorSel := widget.NewSelect(editors, func(e string) { u.app.Preferences().SetString(editorKey, e) })
 	editorSel.SetSelected(u.editor())
 	body := []fyne.CanvasObject{
 		section("Startup",
 			row("Open SiteMan at sign-in", "", startup),
 		),
+		section("While the app is closed",
+			row("Keep SiteMan running", "Off: SiteMan starts with the app and stops when you close it, freeing ports 80 and 443", keep),
+		),
 		section("Code editor",
 			row("Open sites in", "The Code button on a site's page opens its folder here", container.NewGridWrap(fyne.NewSize(180, 38), editorSel)),
 		),
 		section("SiteMan in WSL",
 			container.NewBorder(nil, nil, container.NewHBox(dot(u.connected()), widget.NewLabel(shorten(daemonState, 60))), container.NewHBox(restart, u.onOffButton())),
-			muted("SiteMan and Lando both need ports 80 and 443, so only one can run at a time. Stop SiteMan to use Lando; it stays off, even after a restart, until you start it again."),
+			muted("SiteMan runs while this app is open and stops when you close it. To use Lando while the app is open, press Stop SiteMan, or give SiteMan other ports below."),
 		),
 	}
 	if u.connected() {
@@ -84,6 +100,7 @@ func (u *ui) generalPage() fyne.CanvasObject {
 				}, u.win)
 		})
 		rows = append(rows, container.NewHBox(addFolder))
+		body = append(body, u.webSettings()...)
 		body = append(body,
 			section("Project folders", rows...),
 			muted(fmt.Sprintf("Every folder inside a project folder is served as <folder>.%s.", u.st.Settings.TLD)),

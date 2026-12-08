@@ -8,6 +8,7 @@ import (
 	"flag"
 	"fmt"
 	"net/http"
+	"net/url"
 	"os"
 	"os/exec"
 	"strings"
@@ -202,7 +203,7 @@ func siteInfo(root, name string) (pantheon.Local, string, error) {
 		_, phpBin := shim.Resolve(root, v.Path)
 		return pantheon.Local{
 			Name: v.Name, Dir: joinDir(v.Path, info.Docroot), WordPress: v.Kind == project.WordPress,
-			Domain: v.Domains[0], Secure: v.Secure, DB: v.DB, DBHost: v.DBHost,
+			Domain: siteHost(v), Secure: v.Secure, DB: v.DB, DBHost: v.DBHost,
 			DBUser: st.DBUser, DBPass: st.DBPassword,
 			DBClient: mariadb.SystemClient(mariadb.Login{}).Bin, PHP: phpBin,
 		}, v.Pantheon, nil
@@ -298,4 +299,13 @@ func passthrough(cmd *exec.Cmd) error {
 		return err
 	}
 	return nil
+}
+
+// siteHost is the site's address as its links use it: the domain, plus the
+// port when SiteMan serves on one other than 80/443.
+func siteHost(v api.SiteView) string {
+	if u, err := url.Parse(v.URL); err == nil && u.Host != "" {
+		return u.Host
+	}
+	return v.Domains[0]
 }

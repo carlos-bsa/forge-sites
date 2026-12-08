@@ -103,6 +103,7 @@ func main() {
 	u.nav.Select(0)
 
 	go func() {
+		u.startWithApp()
 		u.keepWSLCurrent()
 		u.refresh()
 		for range time.Tick(10 * time.Second) {
@@ -110,6 +111,7 @@ func main() {
 		}
 	}()
 	w.ShowAndRun()
+	u.stopWithApp() // the window is closed: free ports 80 and 443
 }
 
 // show switches to page i.
@@ -206,7 +208,7 @@ func (u *ui) refresh() {
 	})
 }
 
-var errStopped = fmt.Errorf("SiteMan is stopped, so Lando can use ports 80 and 443. Press Start SiteMan to bring your sites back.")
+var errStopped = fmt.Errorf("SiteMan is stopped. Press Start SiteMan to bring your sites back.")
 
 // connected reports whether the daemon answered the last refresh.
 func (u *ui) connected() bool { return u.connErr == "" && u.last != "" }

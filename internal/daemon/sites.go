@@ -48,6 +48,11 @@ func Resolve(cfg config.Config, scanned []project.Info, installedPHP []string) [
 			scheme = "https://"
 		}
 		v.URL = scheme + v.Domains[0]
+		if v.Secure && cfg.Ports.HTTPS != 443 && cfg.Ports.HTTPS != 0 {
+			v.URL += fmt.Sprintf(":%d", cfg.Ports.HTTPS)
+		} else if !v.Secure && cfg.Ports.HTTP != 80 && cfg.Ports.HTTP != 0 {
+			v.URL += fmt.Sprintf(":%d", cfg.Ports.HTTP)
+		}
 		if !contains(installedPHP, v.PHP.Version) {
 			v.Problems = append(v.Problems, "PHP "+v.PHP.Version+" is not installed (siteman php install "+v.PHP.Version+")")
 		}
