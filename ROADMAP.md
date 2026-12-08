@@ -11,6 +11,11 @@ Current version: see `internal/api/api.go`.
   exports). Served by SiteMan's PHP at `db.test`, logged in automatically with
   the `siteman` user; a Database button on each site opens its database.
   Maybe later: an "Open in HeidiSQL/TablePlus" button.
+- **Pantheon push: LIVE never offered** (Carlos 2026-12-08, security). Today
+  a push to live is already refused (app dialog and daemon), but the site's
+  Pantheon tab shares one environment picker for Pull and Push and defaults
+  to live, so Push looks possible. Change: Push gets its own environment list
+  without live (Pull keeps live); the CLI/MCP refusal stays.
 
 ## Planned
 
