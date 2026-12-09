@@ -7,9 +7,11 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"siteman/internal/multisite"
 	"siteman/internal/pantheon"
 	"siteman/internal/paths"
 	"slices"
+	"strings"
 
 	"siteman/internal/api"
 	"siteman/internal/config"
@@ -81,6 +83,7 @@ func (d *Daemon) localConfig(v *SiteView, cfg config.Config, login mariadb.Login
 		DBName: v.DB, DBUser: login.User, DBPassword: login.Password, DBHost: v.DBHost,
 		URL: v.URL, SMTPPort: cfg.Ports.SMTP, Secret: secret,
 		Debug: v.Debug, DebugLog: paths.SiteErrorLog(d.Root, v.Name),
+		Multisite: v.Multisite,
 	}, replace)
 	if err != nil {
 		v.Problems = append(v.Problems, "local config: "+err.Error())
@@ -172,4 +175,23 @@ func (d *Daemon) handleSitePantheon(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	reply(w, nil, d.updateSite(r.PathValue("name"), func(s *config.Site) { s.Pantheon = req.Site }))
+}
+
+// siteMultisite reads what a WordPress site's wp-config.php says about
+// multisite.
+func siteMultisite(v SiteView) multisite.Config {
+	info := project.Inspect(v.Path)
+	dir, ok := wpconfig.Find(v.Path, info.Docroot)
+	if !ok {
+		return multisite.Config{}
+	}
+	return multisite.Read(dir)
+}
+
+// urlHost is a URL's host, without scheme or port.
+func urlHost(u string) string {
+	u = strings.TrimPrefix(strings.TrimPrefix(u, "https://"), "http://")
+	u, _, _ = strings.Cut(u, "/")
+	host, _, _ := strings.Cut(u, ":")
+	return host
 }

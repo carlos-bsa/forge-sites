@@ -28,6 +28,11 @@ and what to bring down:
 
 **Pull Again** repeats the last pull.
 
+**Multisite:** a pull also moves the network's own tables (`wp_site`,
+`wp_blogs`) to `.test`: `sub.example.com` becomes `sub.<site>.test`, and a
+subsite on its own domain (`brand.com`) becomes `brand.<site>.test`. Every
+subsite's tables get the same search-replace.
+
 ## It keeps running
 
 A pull or push runs inside SiteMan, not in the window. You can close the
@@ -46,3 +51,6 @@ Files can go up too.
 **SiteMan never pushes to live:** live isn't even in Push's list of
 environments, and SiteMan refuses it anyway. Code is not pulled or pushed; that goes
 through git.
+
+For a multisite network, push does the reverse: `sub.<site>.test` becomes
+`sub.<environment's domain>`.

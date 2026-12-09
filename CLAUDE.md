@@ -95,6 +95,17 @@ running even with no site on it); Caddy refuses addresses other than
 To update Adminer: replace adminer.php with the new `adminer-X-mysql-en.php`
 release and bump `adminer.Version`.
 
+**Multisite (0.9.0).** Subdomain networks only (Sandridge). Detected from
+`MULTISITE`/`SUBDOMAIN_INSTALL` in wp-config.php (or its parent folder). The
+local config defines `DOMAIN_CURRENT_SITE` = the `.test` host and **not**
+`WP_HOME`/`WP_SITEURL`; if the committed wp-config.php hardcodes a domain,
+the env prepend file defines `DOMAIN_CURRENT_SITE` first (`defined() ||
+define()`). Subsites answer on the existing `*.<site>.test` wildcard. A mapped
+domain becomes `<first label>.<site>.test`. Pull/push rewrite `wp_site` and
+`wp_blogs` with SQL (they hold bare domains, so search-replace misses them),
+then search-replace each pair with `--url=`. Multisite needs ports 80/443
+(a Problem is shown otherwise). Subdirectory networks: not yet.
+
 **HTTPS.** Caddy internal CA, trusted per user on Windows (`certutil -user`).
 
 **Mail.** Mailpit at `mailpit.test`; PHP `mail()` via `siteman sendmail`;

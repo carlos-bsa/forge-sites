@@ -295,12 +295,24 @@ func pullDB(w io.Writer, root string, l Local, o Options) error {
 	}
 	imp.done()
 	if l.WordPress {
+		var pairs [][2]string
+		url := ""
+		// A multisite network: its own tables name every subsite's domain.
+		if net, err := pullNetwork(w, l); err != nil {
+			fmt.Fprintln(w, "! Couldn't move the multisite network to", l.Domain+":", err)
+		} else if net != nil {
+			url = l.Domain
+			for _, p := range net {
+				pairs = append(pairs, [2]string{"//" + p[0], "//" + p[1]})
+				if !l.Secure {
+					pairs = append(pairs, [2]string{"https://" + p[1], "http://" + p[1]})
+				}
+			}
+		}
 		domains, err := Domains(root, o.siteEnv())
 		if err != nil {
-			fmt.Fprintln(w, "! Couldn't list the environment's domains, so links still point there:", err)
-			return nil
+			fmt.Fprintln(w, "! Couldn't list the environment's domains, so some links may still point there:", err)
 		}
-		var pairs [][2]string
 		for _, d := range domains {
 			if d != l.Domain {
 				pairs = append(pairs, [2]string{"//" + d, "//" + l.Domain})
@@ -309,7 +321,7 @@ func pullDB(w io.Writer, root string, l Local, o Options) error {
 		if !l.Secure {
 			pairs = append(pairs, [2]string{"https://" + l.Domain, "http://" + l.Domain})
 		}
-		if err := searchReplace(w, root, l, pairs); err != nil {
+		if err := searchReplace(w, root, l, pairs, url); err != nil {
 			fmt.Fprintln(w, "! search-replace failed; the site works, but some links may still point to Pantheon:", err)
 		}
 	}
@@ -403,21 +415,30 @@ func pushDB(w io.Writer, root string, l Local, o Options, c Conn) error {
 			return nil
 		}
 		target := domains[0]
-		args := []string{"remote:wp", o.siteEnv(), "--", "search-replace", "//" + l.Domain, "//" + target,
-			"--all-tables-with-prefix", "--skip-columns=guid", "--precise"}
-		fmt.Fprintf(w, "== search-replace on %s: //%s -> //%s\n", o.siteEnv(), l.Domain, target)
-		if err := Stream(w, root, args...); err != nil {
-			fmt.Fprintln(w, "!", err)
+		pairs := [][2]string{{l.Domain, target}}
+		var extra []string
+		if net, err := pushNetwork(w, l, c, target); err != nil {
+			fmt.Fprintln(w, "! Couldn't move the multisite network to", target+":", err)
+		} else if net != nil {
+			pairs, extra = net, []string{"--url=" + target}
 		}
-		if !l.Secure {
-			_ = Stream(w, root, "remote:wp", o.siteEnv(), "--", "search-replace", "http://"+target, "https://"+target,
-				"--all-tables-with-prefix", "--skip-columns=guid", "--precise")
+		for _, p := range pairs {
+			args := append([]string{"remote:wp", o.siteEnv(), "--", "search-replace", "//" + p[0], "//" + p[1],
+				"--all-tables-with-prefix", "--skip-columns=guid", "--precise"}, extra...)
+			fmt.Fprintf(w, "== search-replace on %s: //%s -> //%s\n", o.siteEnv(), p[0], p[1])
+			if err := Stream(w, root, args...); err != nil {
+				fmt.Fprintln(w, "!", err)
+			}
+			if !l.Secure {
+				_ = Stream(w, root, append([]string{"remote:wp", o.siteEnv(), "--", "search-replace", "http://" + p[1], "https://" + p[1],
+					"--all-tables-with-prefix", "--skip-columns=guid", "--precise"}, extra...)...)
+			}
 		}
 	}
 	return nil
 }
 
-func searchReplace(w io.Writer, root string, l Local, pairs [][2]string) error {
+func searchReplace(w io.Writer, root string, l Local, pairs [][2]string, url string) error {
 	if len(pairs) == 0 {
 		return nil
 	}
@@ -430,6 +451,9 @@ func searchReplace(w io.Writer, root string, l Local, pairs [][2]string) error {
 		args := []string{"search-replace", p[0], p[1],
 			"--all-tables-with-prefix", "--skip-columns=guid", "--precise", "--skip-plugins", "--skip-themes",
 			"--report-changed-only", "--path=" + l.Dir}
+		if url != "" {
+			args = append(args, "--url="+url) // multisite: which network to load
+		}
 		cmd := exec.Command(wp, args...)
 		if own {
 			cmd = exec.Command(l.PHP, append([]string{wp}, args...)...)

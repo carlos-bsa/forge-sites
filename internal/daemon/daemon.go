@@ -559,8 +559,23 @@ func (d *Daemon) writeEnv(views []SiteView, cfg config.Config, login mariadb.Log
 		if v.DB != "" && login.User != "" {
 			vals.DBName, vals.DBUser, vals.DBPassword, vals.DBHost = v.DB, login.User, login.Password, v.DBHost
 		}
+		var consts map[string]string
+		if v.Kind == project.WordPress {
+			if ms := siteMultisite(v); ms.Multisite {
+				views[i].Multisite = true
+				host := urlHost(v.URL)
+				if ms.Domain != "" && ms.Domain != host {
+					// wp-config.php names the live domain: the local one goes
+					// first (this file loads before it).
+					consts = map[string]string{"DOMAIN_CURRENT_SITE": host}
+				}
+				if strings.Contains(strings.TrimPrefix(strings.TrimPrefix(v.URL, "https://"), "http://"), ":") {
+					views[i].Problems = append(views[i].Problems, "WordPress multisite needs the web server on ports 80 and 443 (Services page)")
+				}
+			}
+		}
 		file := paths.SiteEnv(d.Root, v.Name)
-		if err := siteenv.Write(file, v.Name, siteenv.Vars(vals)); err != nil {
+		if err := siteenv.Write(file, v.Name, siteenv.Vars(vals), consts); err != nil {
 			errs = append(errs, err.Error())
 			continue
 		}

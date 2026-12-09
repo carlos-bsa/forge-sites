@@ -6,20 +6,13 @@ Current version: see `internal/api/api.go`.
 
 ## Next release
 
-- **WordPress multisite, subdomain networks** (asked 2026-12-09 for
-  Sandridge). Detect multisite (`MULTISITE`/`SUBDOMAIN_INSTALL` in
-  wp-config.php or `wp_blogs`); define `DOMAIN_CURRENT_SITE` etc. for the
-  `.test` domain before wp-config.php loads (prepend file, like Pantheon/Lando
-  env vars) so a committed live domain doesn't break local; on Pull, also
-  rewrite `wp_blogs.domain` and `wp_site.domain` (`sub.live.com` ->
-  `sub.sandridge.test`) and run search-replace with `--network`; subsites
-  already answer on `*.sandridge.test`. Subsites with their own mapped domain
-  (none on Sandridge yet, may come) become a subdomain of the site
-  (`brand.com` -> `brand.sandridge.test`), so the existing wildcard serves
-  them with no setup. Push does the reverse (never live).
-  Subdirectory networks (extra Caddy rewrites) later, if a site needs them.
+(Nothing picked yet.)
 
 ## Released
+
+- **0.9.0:** WordPress multisite, subdomain networks (Sandridge): detected
+  from wp-config.php, `DOMAIN_CURRENT_SITE` set locally, pull/push rewrite
+  `wp_site`/`wp_blogs` (mapped domains become `<label>.<site>.test`).
 
 - **0.8.9:** Adminer and Database buttons open the browser (0.8.8 opened File Explorer on Windows).
 - **0.8.8:** Adminer at `db.test` (auto-login, Database button per site);
@@ -27,6 +20,9 @@ Current version: see `internal/api/api.go`.
   reopened; database login copy buttons, Copy All and Change Password.
 
 ## Planned
+
+- **Multisite subdirectory networks** (extra Caddy rewrites), when a site
+  needs them.
 
 - **Windows installer instead of a zip** (asked 2026-12-09).
   `SiteMan-Setup-<version>.exe` built in the Release workflow with NSIS

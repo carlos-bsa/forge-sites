@@ -28,6 +28,9 @@ type Values struct {
 	Secret                             []byte // per-install secret the keys derive from
 	Debug                              bool   // WordPress debug mode, logged and not shown
 	DebugLog                           string // where WP_DEBUG_LOG writes
+	// Multisite: no WP_HOME/WP_SITEURL (they would send every subsite to the
+	// main one); DOMAIN_CURRENT_SITE is set instead.
+	Multisite bool
 }
 
 // State says what SiteMan did with a site's local file.
@@ -168,8 +171,13 @@ func managed(v Values) string {
 	def("DB_CHARSET", "utf8mb4")
 	def("DB_COLLATE", "")
 	b.WriteString("\n// Address\n")
-	def("WP_HOME", v.URL)
-	def("WP_SITEURL", v.URL)
+	if v.Multisite {
+		b.WriteString("// Multisite network: each subsite keeps its own address (in the database).\n")
+		def("DOMAIN_CURRENT_SITE", hostOf(v.URL))
+	} else {
+		def("WP_HOME", v.URL)
+		def("WP_SITEURL", v.URL)
+	}
 	def("WP_ENVIRONMENT_TYPE", "local")
 	b.WriteString("\n// Keys, fixed for this site on this computer\n")
 	for _, k := range []string{"AUTH_KEY", "SECURE_AUTH_KEY", "LOGGED_IN_KEY", "NONCE_KEY",
@@ -242,4 +250,12 @@ func Exclude(dir, name string) error {
 	defer f.Close()
 	_, err = fmt.Fprintf(f, "\n# Local config written by SiteMan\n/%s\n", filepath.ToSlash(rel))
 	return err
+}
+
+// hostOf is the host of a URL, without scheme or port.
+func hostOf(u string) string {
+	u = strings.TrimPrefix(strings.TrimPrefix(u, "https://"), "http://")
+	u, _, _ = strings.Cut(u, "/")
+	host, _, _ := strings.Cut(u, ":")
+	return host
 }

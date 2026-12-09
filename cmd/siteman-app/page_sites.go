@@ -185,6 +185,9 @@ func (u *ui) siteDetail(s api.SiteView) fyne.CanvasObject {
 	if kind != "" {
 		tags.Add(container.NewCenter(badge(kind, colMuted)))
 	}
+	if s.Multisite {
+		tags.Add(container.NewCenter(badge("MULTISITE", colMuted)))
+	}
 	openSite := widget.NewButton("Open Site", func() { u.noteRecent(s.Name); _ = openPath(s.URL) })
 	openSite.Importance = widget.HighImportance
 	top := container.NewHBox(openSite)

@@ -93,6 +93,22 @@ variables Lando sets (`PANTHEON_ENVIRONMENT=lando`, `DB_NAME`, `DB_HOST`,
 `DB_PORT`, keys and salts). Pantheon's committed `wp-config.php` then works
 with no local file at all.
 
+### Multisite networks
+
+WordPress multisite networks that use **subdomains** work (the site header
+shows a MULTISITE tag). For a site in `sandridge/`:
+
+- The main site is `sandridge.test`, and every subsite answers on
+  `<sub>.sandridge.test` with no setup.
+- SiteMan sets `DOMAIN_CURRENT_SITE` to the `.test` domain before
+  `wp-config.php` loads, so a committed live domain doesn't break local, and
+  it doesn't set `WP_HOME`/`WP_SITEURL` (each subsite keeps its own).
+- A subsite with its own domain (`brand.com`) becomes a subdomain of the site:
+  `brand.sandridge.test`.
+- Multisite needs the web server on ports **80 and 443**; with other ports
+  Home shows a problem banner.
+- Networks that use subdirectories aren't supported yet.
+
 ### Logs
 
 **View Logs** opens the site's own PHP error log and its requests, live, with a

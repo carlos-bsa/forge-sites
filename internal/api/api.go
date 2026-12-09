@@ -23,6 +23,8 @@ type SiteView struct {
 	MariaDB versions.Choice `json:"mariadb"`
 	DB      string          `json:"db,omitempty"`
 	DBHost  string          `json:"db_host,omitempty"` // "127.0.0.1:3306", for wp-config's DB_HOST
+	// Multisite is a WordPress multisite network (subsites on *.<domain>).
+	Multisite bool `json:"multisite,omitempty"`
 	// WantsMariaDB is pantheon.yml's database version, shown but not followed.
 	WantsMariaDB string    `json:"wants_mariadb,omitempty"`
 	WPConfig     *WPConfig `json:"wp_config,omitempty"`
@@ -57,7 +59,7 @@ type WPConfig struct {
 }
 
 // Version is SiteMan's version, shared by the daemon, CLI and app.
-const Version = "0.8.9"
+const Version = "0.9.0"
 
 // Settings is the part of config.json the app edits (POST /v1/settings sets
 // the fields that are not empty).

@@ -83,7 +83,7 @@ func Vars(v Values) map[string]string {
 }
 
 // PHP renders the file that sets the variables.
-func PHP(site string, vars map[string]string) string {
+func PHP(site string, vars map[string]string, consts ...map[string]string) string {
 	keys := make([]string, 0, len(vars))
 	for k := range vars {
 		keys = append(keys, k)
@@ -96,6 +96,16 @@ func PHP(site string, vars map[string]string) string {
 		fmt.Fprintf(&b, "\t%s => %s,\n", phpString(k), phpString(vars[k]))
 	}
 	b.WriteString("] as $k => $v) {\n\t$_ENV[$k] = $v;\n\t$_SERVER[$k] = $v;\n\tputenv(\"$k=$v\");\n}\nunset($k, $v);\n")
+	for _, c := range consts {
+		names := make([]string, 0, len(c))
+		for k := range c {
+			names = append(names, k)
+		}
+		sort.Strings(names)
+		for _, k := range names {
+			fmt.Fprintf(&b, "defined(%s) || define(%s, %s);\n", phpString(k), phpString(k), phpString(c[k]))
+		}
+	}
 	return b.String()
 }
 
@@ -106,8 +116,8 @@ func phpString(s string) string {
 // Write writes a site's file when it changed. It holds a password: 0600 in
 // a 0700 folder, as the PHP-FPM pools run as the same user. A daemon running
 // as root (containers) runs its pools as nobody, which must read it too.
-func Write(file, site string, vars map[string]string) error {
-	text := PHP(site, vars)
+func Write(file, site string, vars map[string]string, consts ...map[string]string) error {
+	text := PHP(site, vars, consts...)
 	dirMode, mode := os.FileMode(0o700), os.FileMode(0o600)
 	if os.Geteuid() == 0 {
 		dirMode, mode = 0o755, 0o644
