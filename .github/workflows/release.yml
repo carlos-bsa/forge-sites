@@ -12,11 +12,17 @@ on:
 permissions:
   contents: write
 
+# One release run at a time: a second push waits instead of racing the first
+# (both would see no release yet and both try to create it).
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 jobs:
   release:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Version
         id: v
@@ -29,7 +35,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
 
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v6
         if: steps.v.outputs.exists != 'true'
         with:
           go-version-file: go.mod
@@ -46,6 +52,10 @@ jobs:
         if: steps.v.outputs.exists != 'true'
         run: |
           v=${{ steps.v.outputs.version }}
+          if gh release view "v$v" >/dev/null 2>&1; then
+            echo "v$v was published meanwhile; nothing to do."
+            exit 0
+          fi
           gh release create "v$v" "SiteMan-windows-$v.zip" \
             --target "$(git rev-parse HEAD)" \
             --title "SiteMan $v" \
