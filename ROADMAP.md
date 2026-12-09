@@ -21,6 +21,23 @@ Current version: see `internal/api/api.go`.
 
 ## Planned
 
+- **Share a site with external users** (asked 2026-12-09, like Expose).
+  Recommended: **Cloudflare Tunnel** (`cloudflared`, one binary, outbound
+  only, no router/firewall setup, free). Two modes: *Quick share* (no
+  account, random `*.trycloudflare.com` URL, one click, gone when stopped)
+  and *Team share* later (named tunnel on a BSA domain, stable
+  `<site>-<dev>.share.<domain>` URLs, optional Cloudflare Access email
+  login). A Share button per site with Copy URL, Stop, optional password
+  (Caddy basic auth) and auto-stop after N hours. The WordPress part is the
+  real work: when a request comes in on the share host, the env prepend file
+  defines `WP_HOME`/`WP_SITEURL` for it and an output buffer rewrites leftover
+  `.test` URLs, so the database is never changed. Multisite: main site only
+  at first. Alternatives considered: ngrok (polished, free tier shows a
+  warning page and has limits, paid per user), Expose (PHP-based, needs PHP
+  CLI, custom subdomains need its paid plan or a self-hosted server),
+  Tailscale Funnel (free, needs an account per dev, few ports), self-hosted
+  frp/sish on a VPS (full control, a server to maintain).
+
 - **Multisite subdirectory networks** (extra Caddy rewrites), when a site
   needs them.
 
