@@ -10,6 +10,7 @@ Current version: see `internal/api/api.go`.
 
 ## Released
 
+- **0.8.9:** Adminer and Database buttons open the browser (0.8.8 opened File Explorer on Windows).
 - **0.8.8:** Adminer at `db.test` (auto-login, Database button per site);
   Push never offers live; Pantheon pull/push keep running and can be
   reopened; database login copy buttons, Copy All and Change Password.

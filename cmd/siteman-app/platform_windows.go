@@ -20,6 +20,11 @@ func hideWindow(cmd *exec.Cmd) {
 
 // openPath opens a URL or folder with its default program.
 func openPath(p string) error {
+	if strings.HasPrefix(p, "http://") || strings.HasPrefix(p, "https://") {
+		// explorer.exe drops a URL with a query (?db=...) and opens File
+		// Explorer instead; the URL handler gives it to the default browser.
+		return exec.Command("rundll32.exe", "url.dll,FileProtocolHandler", p).Start()
+	}
 	cmd := exec.Command("explorer.exe", p)
 	return cmd.Start()
 }
