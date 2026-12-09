@@ -16,6 +16,13 @@ Current version: see `internal/api/api.go`.
   Pantheon tab shares one environment picker for Pull and Push and defaults
   to live, so Push looks possible. Change: Push gets its own environment list
   without live (Pull keeps live); the CLI/MCP refusal stays.
+- **Pantheon pull/push keeps running and can be reopened** (Carlos
+  2026-12-08). Today the progress window runs the command from the app, and
+  after closing it there's no way to see whether it finished. Change: the
+  pull/push runs as a job in SiteMan in WSL with its own log. Closing the
+  window doesn't stop it; the site's Pantheon tab (and Home) shows "Pull
+  running..." or the result, and opening it again shows the live output from
+  the start. Also survives closing the app. One job per site at a time.
 
 ## Planned
 
