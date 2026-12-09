@@ -14,7 +14,9 @@ Current version: see `internal/api/api.go`.
   rewrite `wp_blogs.domain` and `wp_site.domain` (`sub.live.com` ->
   `sub.sandridge.test`) and run search-replace with `--network`; subsites
   already answer on `*.sandridge.test`. Subsites with their own mapped domain
-  get a `.test` name each (extra domains). Push does the reverse (never live).
+  (none on Sandridge yet, may come) become a subdomain of the site
+  (`brand.com` -> `brand.sandridge.test`), so the existing wildcard serves
+  them with no setup. Push does the reverse (never live).
   Subdirectory networks (extra Caddy rewrites) later, if a site needs them.
 
 ## Released
