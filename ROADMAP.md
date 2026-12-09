@@ -17,6 +17,16 @@ Current version: see `internal/api/api.go`.
 
 ## Planned
 
+- **Windows installer instead of a zip** (asked 2026-12-09).
+  `SiteMan-Setup-<version>.exe` built in the Release workflow with NSIS
+  (runs on Linux CI). Installs per user into `%LOCALAPPDATA%\Programs\SiteMan`
+  (no admin prompt), Start menu and optional desktop shortcut, appears in
+  Apps & features with an uninstaller (which runs the app's own Uninstall
+  steps), and installing a newer version over an older one just upgrades.
+  Notes: Carlos can't download .exe files directly, so the release also keeps
+  the installer inside a zip; an unsigned installer shows a SmartScreen
+  "unknown publisher" warning until we buy a code-signing certificate. Pairs
+  well with the parked self-update.
 - **Git status per site** (asked 2026-12-08, small). Show the current branch
   on each site (list, Overview, Home's recent sites), a "3 changed" badge for
   uncommitted changes, and ahead/behind its remote. A "New branch" button
