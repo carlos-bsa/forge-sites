@@ -34,6 +34,13 @@ Current version: see `internal/api/api.go`.
 
 ## Planned
 
+- **Git status per site** (asked 2026-12-08, small). Show the current branch
+  on each site (list, Overview, Home's recent sites), a "3 changed" badge for
+  uncommitted changes, and ahead/behind its remote. A "New branch" button
+  creates and switches to a branch, keeping uncommitted changes. Read with
+  `git status --porcelain=v2 --branch` run as the folder's owner (no
+  safe.directory warnings), cached and refreshed on the sync loop. No commit,
+  pull or push from SiteMan (that stays in the editor/terminal).
 - **Redis** (asked 2026-12-08): one shared Redis server, a new part with its
   own card and toggle on Home (off by default). Ubuntu's `redis-server`
   package, run by SiteMan like PHP-FPM (Ubuntu's own service disabled). Each
