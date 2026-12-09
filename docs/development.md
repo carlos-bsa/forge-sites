@@ -30,6 +30,8 @@ app logs and `crash.log` in `%LOCALAPPDATA%\SiteMan`.
 | `internal/web` | Caddyfile generation and the embedded Caddy |
 | `internal/php`, `internal/mariadb` | PHP-FPM pools, the MariaDB server |
 | `internal/siteenv` | per-site environment variable files |
+| `internal/jobs` | background jobs (Pantheon pull/push) with logs |
+| `internal/adminer` | the embedded Adminer and its auto-login wrapper |
 | `internal/dnsserver`, `internal/hostsfile` | `.test` DNS and the hosts fallback |
 | `internal/project`, `internal/versions` | site detection and version rules |
 | `internal/pantheon`, `internal/node` | Terminus pull/push, nvm |

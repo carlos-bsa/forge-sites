@@ -376,7 +376,11 @@ func (u *ui) homeSite(s api.SiteView) fyne.CanvasObject {
 	}
 	buttons = append(buttons, widget.NewButton("Open", func() { u.noteRecent(s.Name); _ = openPath(s.URL) }))
 	if s.Pantheon != "" {
-		buttons = append(buttons, widget.NewButton("Pull", func() { u.noteRecent(s.Name); u.syncPick(s, "pull") }))
+		label := "Pull"
+		if u.runningJob(s.Name) != nil {
+			label = "Running..."
+		}
+		buttons = append(buttons, widget.NewButton(label, func() { u.noteRecent(s.Name); u.syncPick(s, "pull") }))
 	}
 	more := widget.NewButtonWithIcon("", theme.NavigateNextIcon(), func() {
 		u.noteRecent(s.Name)
@@ -403,6 +407,10 @@ func (u *ui) homeSite(s api.SiteView) fyne.CanvasObject {
 // syncPick asks which environment to pull from or push to, then shows the
 // usual pull or push dialog.
 func (u *ui) syncPick(s api.SiteView, verb string) {
+	if j := u.runningJob(s.Name); j != nil {
+		u.showJob(*j)
+		return
+	}
 	u.loadEnvs(s.Pantheon)
 	envs := u.pan.envs[s.Pantheon]
 	if envs == nil {

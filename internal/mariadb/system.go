@@ -72,6 +72,32 @@ func EnsureLogin(root string) (Login, error) {
 	return l, nil
 }
 
+// ValidPassword reports whether a password can be SiteMan's MariaDB
+// password: letters, digits and _, up to 32.
+func ValidPassword(p string) bool { return safeWord.MatchString(p) }
+
+// SaveLogin replaces the login file.
+func SaveLogin(root string, l Login) error {
+	if !safeWord.MatchString(l.User) || !safeWord.MatchString(l.Password) {
+		return errors.New("the password can only have letters, digits and _ (up to 32)")
+	}
+	data, _ := json.MarshalIndent(l, "", "  ")
+	return os.WriteFile(LoginFile(root), append(data, '\n'), 0o600)
+}
+
+// PasswordSQL changes the login's password on every host it was created
+// for. Unlike UserSQL it needs no GRANT OPTION, so the login can run it.
+func PasswordSQL(l Login) (string, error) {
+	if !safeWord.MatchString(l.User) || !safeWord.MatchString(l.Password) {
+		return "", errors.New("invalid MariaDB login")
+	}
+	var b strings.Builder
+	for _, host := range []string{"localhost", "127.0.0.1", "::1"} {
+		fmt.Fprintf(&b, "ALTER USER IF EXISTS '%s'@'%s' IDENTIFIED BY '%s';", l.User, host, l.Password)
+	}
+	return b.String(), nil
+}
+
 // UserSQL creates (or resets) the login with every privilege, for TCP from
 // 127.0.0.1 and ::1 and for the socket. Safe to run again.
 func UserSQL(l Login) (string, error) {

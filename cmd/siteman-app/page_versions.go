@@ -9,6 +9,7 @@ import (
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/dialog"
+	"fyne.io/fyne/v2/layout"
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 
@@ -282,6 +283,20 @@ func (u *ui) serviceDetail(key string) fyne.CanvasObject {
 			container.NewBorder(nil, nil, widget.NewLabelWithStyle("MariaDB", fyne.TextAlignLeading, fyne.TextStyle{Bold: true}), u.mariadbPowerButton()),
 			muted(u.mariadbIntro()),
 			section("Versions", rows...),
+		}
+		if u.st.DBUser != "" {
+			change := widget.NewButton("Change Password", u.changeDBPassword)
+			actions := container.NewHBox(layout.NewSpacer(), change)
+			if u.st.Adminer != "" {
+				actions.Add(widget.NewButtonWithIcon("Open Adminer", theme.StorageIcon(), func() { _ = openPath(u.st.Adminer) }))
+			}
+			body = append(body, section("Login (every site)",
+				u.copyKV("User", u.st.DBUser),
+				u.copyKV("Password", u.st.DBPassword),
+				actions))
+			if u.st.Adminer != "" {
+				body = append(body, muted("Adminer at "+strings.TrimPrefix(u.st.Adminer, "http://")+" opens every database without typing a password. Each site's Database button opens its own."))
+			}
 		}
 	}
 	return container.NewVScroll(container.NewPadded(container.NewVBox(body...)))

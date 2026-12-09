@@ -27,6 +27,8 @@ Local WordPress and PHP sites in WSL, without Lando. A sibling of LandoMan.
   `.git/info/exclude`, which is never committed. A local file SiteMan didn't
   write is left alone until you choose "Let SiteMan manage it"
   (`siteman wpconfig my-site --replace`, which keeps a `.before-siteman` copy).
+- **Database tool:** Adminer, built in, at `db.test`, logged in already
+  (a site's Database button opens its own database).
 - **Mail:** Mailpit (`siteman mail install`) catches every email at
   `mailpit.test`. PHP's `mail()` goes to it through `siteman sendmail`, and
   the local config file points WP Mail SMTP at it.

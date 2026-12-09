@@ -4,14 +4,17 @@ import (
 	"fmt"
 	"net/url"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"sort"
 	"strings"
+	"time"
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/canvas"
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/dialog"
+	"fyne.io/fyne/v2/layout"
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 
@@ -202,6 +205,9 @@ func (u *ui) siteDetail(s api.SiteView) fyne.CanvasObject {
 		smallButton("Terminal", theme.MediaPlayIcon(), func() { u.noteRecent(s.Name); _ = openTerminal(s.Path) }),
 		smallButton("Code", codeIcon, func() { u.noteRecent(s.Name); u.openCode(s.Path) }),
 	)
+	if dbURL := u.adminerURL(s); dbURL != "" {
+		quick.Add(smallButton("Database", theme.StorageIcon(), func() { u.noteRecent(s.Name); _ = openPath(dbURL) }))
+	}
 	if s.Pantheon != "" {
 		quick.Add(smallButton("Pull", theme.DownloadIcon(), func() { u.noteRecent(s.Name); u.syncPick(s, "pull") }))
 		quick.Add(smallButton("Push", theme.UploadIcon(), func() { u.noteRecent(s.Name); u.syncPick(s, "push") }))
@@ -406,13 +412,28 @@ func (u *ui) siteDatabase(s api.SiteView) fyne.CanvasObject {
 		}
 		u.call("POST", "/v1/sites/"+s.Name+"/mariadb", map[string]string{"version": v})
 	}
-	password := widget.NewLabel(u.st.DBPassword)
+	host, port := splitHostPort(s.DBHost)
+	var copyAll *widget.Button
+	copyAll = widget.NewButtonWithIcon("Copy All", theme.ContentCopyIcon(), func() {
+		u.copyText(copyAll, dbDetails(host, port, u.st.DBUser, u.st.DBPassword, s.DB))
+	})
+	copyAll.Importance = widget.LowImportance
+	change := widget.NewButton("Change Password", u.changeDBPassword)
+	change.Importance = widget.LowImportance
+	actions := container.NewHBox(layout.NewSpacer(), change, copyAll)
+	if dbURL := u.adminerURL(s); dbURL != "" {
+		open := widget.NewButtonWithIcon("Open in Adminer", theme.StorageIcon(), func() { _ = openPath(dbURL) })
+		open.Importance = widget.HighImportance
+		actions.Add(open)
+	}
 	dbRows := []fyne.CanvasObject{
-		kv("Database", widget.NewLabel(s.DB)),
+		u.copyKV("Database", s.DB),
 		kv("Server", container.NewGridWrap(fyne.NewSize(240, 38), dbSel)),
-		kv("Host", widget.NewLabel(s.DBHost)),
-		kv("User", widget.NewLabel(u.st.DBUser)),
-		kv("Password", password),
+		u.copyKV("Host", host),
+		u.copyKV("Port", port),
+		u.copyKV("User", u.st.DBUser),
+		u.copyKV("Password", u.st.DBPassword),
+		actions,
 	}
 	if s.WantsMariaDB != "" && s.WantsMariaDB != s.MariaDB.Version {
 		dbRows = append(dbRows, muted("pantheon.yml asks for MariaDB "+s.WantsMariaDB+". The shared server works for most sites; switch this one above if it doesn't."))
@@ -531,4 +552,85 @@ func (u *ui) siteEnv(s api.SiteView) []fyne.CanvasObject {
 	rows = append(rows, row("Pantheon-style variables", "Like Lando, for Pantheon's own wp-config.php", pan),
 		muted("PANTHEON_ENVIRONMENT=lando, DB_NAME, DB_HOST, DB_PORT, DB_USER, DB_PASSWORD, keys and salts, so Pantheon's committed wp-config.php works with no local file. Pantheon-only plugin code wakes up too."))
 	return []fyne.CanvasObject{section("Environment variables", rows...)}
+}
+
+// copyKV is a label and value with a button that copies the value.
+func (u *ui) copyKV(label, value string) fyne.CanvasObject {
+	var b *widget.Button
+	b = iconButton(theme.ContentCopyIcon(), "Copy", func() { u.copyText(b, value) })
+	return kv(label, container.NewHBox(widget.NewLabel(value), b))
+}
+
+// copyText puts text on the clipboard; the button shows a tick for a moment.
+func (u *ui) copyText(b *widget.Button, text string) {
+	u.app.Clipboard().SetContent(text)
+	if b == nil {
+		return
+	}
+	icon := b.Icon
+	b.SetIcon(theme.ConfirmIcon())
+	time.AfterFunc(1500*time.Millisecond, func() { fyne.Do(func() { b.SetIcon(icon) }) })
+}
+
+// splitHostPort splits "127.0.0.1:3306"; the port is 3306 when missing.
+func splitHostPort(hp string) (string, string) {
+	if h, p, ok := strings.Cut(hp, ":"); ok {
+		return h, p
+	}
+	if hp == "" {
+		hp = "127.0.0.1"
+	}
+	return hp, "3306"
+}
+
+// dbDetails is every connection detail in one block, for database apps.
+func dbDetails(host, port, user, password, db string) string {
+	return fmt.Sprintf("Host: %s\nPort: %s\nUser: %s\nPassword: %s\nDatabase: %s\n\nmysql -h %s -P %s -u %s -p%s %s\n",
+		host, port, user, password, db, host, port, user, password, db)
+}
+
+// changeDBPassword sets the password of SiteMan's MariaDB user. SiteMan
+// changes it on every server and rewrites every site's local config.
+func (u *ui) changeDBPassword() {
+	pw := widget.NewEntry()
+	pw.SetText(u.st.DBPassword)
+	pw.Validator = func(v string) error {
+		if !dbPasswordRe.MatchString(v) {
+			return fmt.Errorf("letters, digits and _ only, up to 32")
+		}
+		return nil
+	}
+	body := container.NewVBox(
+		muted("One password for SiteMan's database user, used by every site. Something easy to type is fine: MariaDB only takes connections from this computer."),
+		pw,
+		muted("SiteMan changes it in MariaDB and updates every site's local config and environment variables by itself."),
+	)
+	d := dialog.NewCustomConfirm("Database password", "Change", "Cancel", body, func(ok bool) {
+		v := strings.TrimSpace(pw.Text)
+		if !ok || v == u.st.DBPassword {
+			return
+		}
+		if pw.Validate() != nil {
+			dialog.ShowError(fmt.Errorf("Use only letters, digits and _ (up to 32)."), u.win)
+			return
+		}
+		u.call("POST", "/v1/mariadb/password", map[string]string{"password": v})
+	}, u.win)
+	d.Resize(fyne.NewSize(520, 240))
+	d.Show()
+}
+
+var dbPasswordRe = regexp.MustCompile(`^[A-Za-z0-9_]{1,32}$`)
+
+// adminerURL opens the site's database in Adminer, "" when there's no
+// Adminer or no database.
+func (u *ui) adminerURL(s api.SiteView) string {
+	if u.st.Adminer == "" || s.DB == "" {
+		return ""
+	}
+	q := url.Values{"db": {s.DB}}
+	if _, port := splitHostPort(s.DBHost); s.MariaDB.Source == "isolated" && port != "" {
+		q.Set("port", port)
+	}
+	return u.st.Adminer + "/?" + q.Encode()
 }

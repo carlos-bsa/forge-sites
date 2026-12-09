@@ -77,6 +77,24 @@ version is only shown. A site can move to another version, which runs on its
 own port: `3000 + (major-9)*100 + minor` (10.4 -> 3104, 11.4 -> 3204).
 Database name = site name with `-` -> `_`.
 
+**Database login (0.8.8).** The Database tab has copy buttons for database,
+host, port, user, password, plus Copy All. The `siteman` user's password can
+be changed (Database tab or Services): letters, digits, `_`, up to 32;
+`POST /v1/mariadb/password` runs `ALTER USER` (no GRANT OPTION needed) on
+every server in use, saves `mariadb-login.json`, and the next sync rewrites
+every wp-config-local.php, env file and Adminer's login.
+
+**Adminer (0.8.8).** Chosen by Carlos over phpMyAdmin (one file, no setup).
+Adminer is embedded in the binary (`internal/adminer/adminer.php`, no
+download) and written to `<data>/adminer/` with an `index.php` wrapper that
+logs in with `login.json` (first visit, or `?db=<name>[&port=]` from a site's
+Database button) and logs in again by itself once if the session expired
+(`siteman_retry`). Served at `db.<tld>` by the default PHP's pool (kept
+running even with no site on it); Caddy refuses addresses other than
+127.0.0.0/8, ::1 and WSL's 172.16.0.0/12. A site named `db` wins over it.
+To update Adminer: replace adminer.php with the new `adminer-X-mysql-en.php`
+release and bump `adminer.Version`.
+
 **HTTPS.** Caddy internal CA, trusted per user on Windows (`certutil -user`).
 
 **Mail.** Mailpit at `mailpit.test`; PHP `mail()` via `siteman sendmail`;
@@ -96,12 +114,21 @@ running as root).
 login, add SSH key, run commands. Per site: pull/push database and files,
 fresh backup by default, wp-cli search-replace, automatic snapshot before
 every pull (last 5 kept). Code is never pulled/pushed (that's git).
+Push's environment list never contains live (0.8.8; the daemon and CLI also
+refuse it). Pull/push from the app run as **jobs in the daemon** (0.8.8,
+`internal/jobs`, `POST /v1/sites/{name}/pantheon/sync`, `GET /v1/jobs/{id}?from=`):
+the daemon runs `siteman pantheon pull|push` as a child with a log in
+`<data>/jobs/`, so closing the window or the app doesn't stop it; the site's
+Pantheon tab reopens the output; one job per site; last 5 kept per site; a
+job running when the daemon stops shows as "interrupted". The app runs
+`siteman pantheon prepare` as root first (rsync/ssh).
 
 **App UI.** Opens on Home (problem banners each with a fix, service cards,
 recent sites, connections, latest mail). Sites = list + tabbed detail
 (Overview, Database, Pantheon, Snapshots); Code button opens the editor picked
 on General (VS Code / PhpStorm / Cursor). Logs and DB snapshots are per site.
-No separate Dumps/Debugger pages. AI page = install Claude Code + connect
+No separate Dumps/Debugger pages. Copy feedback is a tick on the button,
+not a notification. AI page = install Claude Code + connect
 `siteman mcp` (and Claude Desktop). BSA brand: near-black, gold accent, white
 wordmark. Checkbox borders use a visible gray (`#9a9aa2`).
 

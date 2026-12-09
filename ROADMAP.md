@@ -6,31 +6,13 @@ Current version: see `internal/api/api.go`.
 
 ## Next release
 
-- **Adminer as the built-in database tool** (Carlos chose it 2026-12-08 over
-  phpMyAdmin: one file, no setup, easy to keep updated; plugins cover missing
-  exports). Served by SiteMan's PHP at `db.test`, logged in automatically with
-  the `siteman` user; a Database button on each site opens its database.
-  Maybe later: an "Open in HeidiSQL/TablePlus" button.
-- **Pantheon push: LIVE never offered** (Carlos 2026-12-08, security). Today
-  a push to live is already refused (app dialog and daemon), but the site's
-  Pantheon tab shares one environment picker for Pull and Push and defaults
-  to live, so Push looks possible. Change: Push gets its own environment list
-  without live (Pull keeps live); the CLI/MCP refusal stays.
-- **Pantheon pull/push keeps running and can be reopened** (Carlos
-  2026-12-08). Today the progress window runs the command from the app, and
-  after closing it there's no way to see whether it finished. Change: the
-  pull/push runs as a job in SiteMan in WSL with its own log. Closing the
-  window doesn't stop it; the site's Pantheon tab (and Home) shows "Pull
-  running..." or the result, and opening it again shows the live output from
-  the start. Also survives closing the app. One job per site at a time.
-- **Easier database login** (Carlos 2026-12-08). The `siteman` user's
-  password is 24 random hex characters, hard to type. Change: on a site's
-  Database tab, a copy button next to Host, Port (shown on its own line),
-  User, Password and Database, plus "Copy all" (a ready line for HeidiSQL /
-  TablePlus / mysql). And a "Change password" option on Services to set an
-  easy one (MariaDB only listens on 127.0.0.1 inside WSL); SiteMan then
-  updates the MariaDB user and rewrites every site's local config and env
-  file by itself.
+- _Nothing picked yet._
+
+## Released
+
+- **0.8.8:** Adminer at `db.test` (auto-login, Database button per site);
+  Push never offers live; Pantheon pull/push keep running and can be
+  reopened; database login copy buttons, Copy All and Change Password.
 
 ## Planned
 

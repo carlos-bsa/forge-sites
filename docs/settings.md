@@ -20,8 +20,9 @@ version of the site whose folder you are in.
 
 ## Services
 
-MariaDB versions (**Use for Every Site**, **Install**), the web ports
-(**Save Ports**, **Use 80 and 443**), and buttons to stop Lando or a WSL
+MariaDB versions (**Use for Every Site**, **Install**), the database login
+every site uses (copy buttons, **Change Password**, **Open Adminer**), the web
+ports (**Save Ports**, **Use 80 and 443**), and buttons to stop Lando or a WSL
 Apache/nginx that holds the ports.
 
 ## Setup

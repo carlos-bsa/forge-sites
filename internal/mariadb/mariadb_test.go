@@ -175,3 +175,15 @@ func TestMissingLibs(t *testing.T) {
 		t.Fatal(got)
 	}
 }
+
+func TestPasswordSQL(t *testing.T) {
+	sql, err := PasswordSQL(Login{User: "siteman", Password: "easy_1"})
+	if err != nil || !strings.Contains(sql, "ALTER USER IF EXISTS 'siteman'@'127.0.0.1' IDENTIFIED BY 'easy_1';") || strings.Contains(sql, "GRANT") {
+		t.Fatalf("%q %v", sql, err)
+	}
+	for _, bad := range []string{"", "a b", "x';DROP", strings.Repeat("a", 33)} {
+		if _, err := PasswordSQL(Login{User: "siteman", Password: bad}); err == nil {
+			t.Errorf("%q accepted", bad)
+		}
+	}
+}

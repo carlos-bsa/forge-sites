@@ -14,7 +14,7 @@ The page can also run any Terminus command for you.
 ## Link a site
 
 On a site's **Pantheon** tab, pick its Pantheon site and press **Link**.
-Sites with a `pantheon.yml` are often matched already.
+When a Pantheon site has the same name as the local one, it is picked for you.
 
 ## Pull (Pantheon to your computer)
 
@@ -28,11 +28,21 @@ and what to bring down:
 
 **Pull Again** repeats the last pull.
 
+## It keeps running
+
+A pull or push runs inside SiteMan, not in the window. You can close the
+window, or even the app, and it carries on. The site's **Pantheon** tab shows
+it as running (or finished, or failed) with **Show Progress** / **Show Log**,
+which opens the full output again. Home's Pull button says "Running..."
+meanwhile, and you get a notification when it ends. One pull or push per
+site runs at a time.
+
 ## Push (your computer to Pantheon)
 
 **Push...** backs up the environment's database first, copies the local one up,
 replaces the `.test` domain with the environment's, and clears its cache.
 Files can go up too.
 
-**SiteMan never pushes to live.** Code is not pulled or pushed; that goes
+**SiteMan never pushes to live:** live isn't even in Push's list of
+environments, and SiteMan refuses it anyway. Code is not pulled or pushed; that goes
 through git.

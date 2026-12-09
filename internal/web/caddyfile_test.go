@@ -35,3 +35,29 @@ func TestSecureSiteRedirectsHTTP(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestCaddyfileAdminer(t *testing.T) {
+	cf := Caddyfile(Options{HTTPPort: 80, HTTPSPort: 443, TLD: "test",
+		Adminer: &Adminer{Host: "db.test", Root: "/data/adminer", Socket: "/run/php8.3.sock"}}, nil)
+	for _, want := range []string{
+		"http://db.test, https://db.test {",
+		"@outside not remote_ip 127.0.0.0/8 ::1 172.16.0.0/12",
+		"root * /data/adminer",
+		"php_fastcgi unix//run/php8.3.sock",
+	} {
+		if !strings.Contains(cf, want) {
+			t.Errorf("missing %q in\n%s", want, cf)
+		}
+	}
+	if strings.Contains(Caddyfile(Options{TLD: "test"}, nil), "db.test") {
+		t.Error("db.test served without Adminer")
+	}
+}
+
+func TestCaddyfileAdminerAdapts(t *testing.T) {
+	cf := Caddyfile(Options{HTTPPort: 80, HTTPSPort: 443, TLD: "test", Storage: t.TempDir(),
+		Adminer: &Adminer{Host: "db.test", Root: "/data/adminer", Socket: "/run/php8.3.sock"}}, nil)
+	if _, err := Adapt(cf); err != nil {
+		t.Fatalf("%v\n%s", err, cf)
+	}
+}

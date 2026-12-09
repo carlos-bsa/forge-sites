@@ -34,6 +34,8 @@ type ui struct {
 	app fyne.App
 	win fyne.Window
 
+	jobStates map[string]string // job id -> state last seen (watchJobs)
+
 	mu      sync.Mutex
 	client  *client.Client
 	connErr string
@@ -251,6 +253,7 @@ func (u *ui) refresh() {
 		wasErr := u.connErr != ""
 		u.connErr, u.stopped = "", false
 		u.st, u.sites, u.webProblem, u.mail = st, sites, web, mail
+		u.watchJobs()
 		if string(data) != u.last || wasErr {
 			u.last = string(data)
 			u.redraw()

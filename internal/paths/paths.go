@@ -69,3 +69,7 @@ func Snapshots(root, site string) string { return filepath.Join(root, "snapshots
 // and, if switched on, Pantheon's). PHP loads it before every request and
 // every `php`/`wp` command in the site's folder (auto_prepend_file).
 func SiteEnv(root, site string) string { return filepath.Join(root, "env", site+".php") }
+
+// Jobs holds the background jobs (Pantheon pulls and pushes): a .json and
+// a .log per job.
+func Jobs(root string) string { return filepath.Join(root, "jobs") }

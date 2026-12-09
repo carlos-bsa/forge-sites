@@ -12,7 +12,9 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"siteman/internal/adminer"
 	"siteman/internal/api"
+	"siteman/internal/jobs"
 	"slices"
 	"strings"
 	"sync"
@@ -37,6 +39,7 @@ type Daemon struct {
 	Sup   *supervisor.Supervisor
 	Web   WebServer
 	Log   *log.Logger
+	Jobs  *jobs.Manager // Pantheon pulls and pushes; nil until Run opens it
 
 	mu       sync.Mutex
 	views    []SiteView
@@ -96,6 +99,10 @@ func (d *Daemon) Sync() error {
 	var errs []string
 	want := map[string]bool{}
 	phpVersions := PHPVersionsInUse(views, installed)
+	adminerPHP := d.adminerPHP(cfg, views, installed)
+	if adminerPHP != "" && !slices.Contains(phpVersions, adminerPHP) {
+		phpVersions = append(phpVersions, adminerPHP) // Adminer needs a pool even with no site on it
+	}
 	if cfg.PHPOff {
 		phpVersions = nil // switched off: every php* process is stopped below
 	}
@@ -185,7 +192,7 @@ func (d *Daemon) Sync() error {
 	cf := web.Caddyfile(web.Options{
 		HTTPPort: cfg.Ports.HTTP, HTTPSPort: cfg.Ports.HTTPS,
 		Storage: paths.Caddy(d.Root), LogDir: paths.Logs(d.Root),
-		MailUI: mailUI, TLD: cfg.TLD,
+		MailUI: mailUI, TLD: cfg.TLD, Adminer: d.adminerRoute(cfg, adminerPHP, login),
 	}, WebSites(d.Root, views, installed))
 	if err := os.WriteFile(filepath.Join(d.Root, "Caddyfile"), []byte(cf), 0o600); err != nil {
 		errs = append(errs, err.Error())
@@ -387,8 +394,17 @@ func (d *Daemon) Status() Status {
 		PHP: php.Installed(), Procs: d.Sup.States(), Sites: len(d.views), MariaDB: dbs,
 		MariaDBSource: source, MariaDBSystem: sysVersion, MariaDBOff: cfg.MariaDBOff,
 		Parts: api.Parts{Web: !cfg.WebOff, DNS: !cfg.DNSOff, PHP: !cfg.PHPOff, Mail: !cfg.MailOff}}
+	if d.Jobs != nil {
+		st.Jobs = d.Jobs.List()
+	}
 	if l, err := mariadb.EnsureLogin(d.Root); err == nil {
 		st.DBUser, st.DBPassword = l.User, l.Password
+	}
+	if !cfg.WebOff && st.DBUser != "" && d.adminerPHP(cfg, d.views, st.PHP) != "" {
+		st.Adminer = "http://" + adminer.Host + "." + cfg.TLD
+		if cfg.Ports.HTTP != 80 {
+			st.Adminer += fmt.Sprintf(":%d", cfg.Ports.HTTP)
+		}
 	}
 	st.Mail.SMTP = fmt.Sprintf("127.0.0.1:%d", cfg.Ports.SMTP)
 	st.Mail.UIPort = cfg.Ports.MailUI
@@ -421,6 +437,13 @@ func (d *Daemon) Run(ctx context.Context, interval time.Duration) error {
 		if _, err := paths.Ensure(dir); err != nil {
 			return err
 		}
+	}
+	if d.Jobs == nil {
+		m, err := jobs.Open(paths.Jobs(d.Root))
+		if err != nil {
+			return err
+		}
+		d.Jobs = m
 	}
 	token, err := EnsureToken(d.Root)
 	if err != nil {

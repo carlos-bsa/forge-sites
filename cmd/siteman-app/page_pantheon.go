@@ -380,36 +380,27 @@ func (u *ui) pantheonSection(s api.SiteView) fyne.CanvasObject {
 			muted("Link this site to its Pantheon site to pull and push its database and files."))
 	}
 
-	u.loadEnvs(s.Pantheon)
-	envs := u.pan.envs[s.Pantheon]
-	if envs == nil {
-		return section("Pantheon", kv("Site", widget.NewLabel(s.Pantheon)), widget.NewLabel("Loading environments..."))
-	}
-	if u.pan.envSel == nil {
-		u.pan.envSel = map[string]string{}
-	}
-	env := u.pan.envSel[s.Name]
-	if !slices.Contains(envs, env) {
-		env = envs[0]
-		if slices.Contains(envs, "live") {
-			env = "live" // pulls usually want the real content
-		}
-	}
-	envPick := widget.NewSelect(envs, func(v string) { u.pan.envSel[s.Name] = v })
-	envPick.SetSelected(env)
 	unlink := widget.NewButton("Change", func() {
 		u.call("POST", "/v1/sites/"+s.Name+"/pantheon", map[string]string{"site": ""})
 	})
 	unlink.Importance = widget.LowImportance
-	pull := widget.NewButtonWithIcon("Pull...", theme.DownloadIcon(), func() { u.syncDialog(s, "pull", envPick.Selected) })
+	// Each button asks for its environment; Push never offers live.
+	pull := widget.NewButtonWithIcon("Pull...", theme.DownloadIcon(), func() { u.syncPick(s, "pull") })
 	pull.Importance = widget.HighImportance
-	push := widget.NewButtonWithIcon("Push...", theme.UploadIcon(), func() { u.syncDialog(s, "push", envPick.Selected) })
+	push := widget.NewButtonWithIcon("Push...", theme.UploadIcon(), func() { u.syncPick(s, "push") })
+	if u.runningJob(s.Name) != nil {
+		pull.Disable()
+		push.Disable()
+	}
 	dash, _ := url.Parse("https://dashboard.pantheon.io/sites")
-	return section("Pantheon",
+	body := []fyne.CanvasObject{
 		kv("Site", container.NewHBox(widget.NewLabel(s.Pantheon), unlink)),
-		kv("Environment", container.NewGridWrap(fyne.NewSize(200, 38), envPick)),
 		container.NewHBox(pull, push, widget.NewHyperlink("Pantheon dashboard", dash)),
-	)
+	}
+	if r := u.jobRow(s.Name); r != nil {
+		body = append(body, r)
+	}
+	return section("Pantheon", body...)
 }
 
 // syncDialog asks what to pull or push, then runs it in a live window.
@@ -418,6 +409,10 @@ func (u *ui) syncDialog(s api.SiteView, verb, env string) {
 		return
 	}
 	target := s.Pantheon + "." + env
+	if j := u.runningJob(s.Name); j != nil {
+		u.showJob(*j)
+		return
+	}
 	if verb == "push" && env == "live" {
 		dialog.ShowInformation("Not to live", "SiteMan never pushes to live. Push to dev, test or a multidev, then deploy from Pantheon.", u.win)
 		return
@@ -445,30 +440,7 @@ func (u *ui) syncDialog(s api.SiteView, verb, env string) {
 		if !ok || (!db.Checked && !files.Checked) {
 			return
 		}
-		args := []string{"siteman", "pantheon", verb, s.Name, map[string]string{"pull": "--from", "push": "--to"}[verb], env}
-		if db.Checked {
-			args = append(args, "--db")
-		}
-		if files.Checked {
-			args = append(args, "--files")
-		}
-		if !backup.Checked {
-			args = append(args, "--no-backup")
-		}
-		for i := range args {
-			args[i] = shq(args[i])
-		}
-		go func() {
-			user, err := wslUser()
-			fyne.Do(func() {
-				if err != nil {
-					dialog.ShowError(err, u.win)
-					return
-				}
-				// rsync and ssh are installed as root first when missing.
-				u.runLive(title, true, "siteman pantheon prepare >/dev/null && runuser -l "+shq(user)+" -c "+shq(strings.Join(args, " ")))
-			})
-		}()
+		u.startSync(s, verb, env, db.Checked, files.Checked, backup.Checked)
 	}, u.win)
 	d.Resize(fyne.NewSize(560, 300))
 	d.Show()

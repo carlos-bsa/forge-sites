@@ -29,8 +29,16 @@ type Options struct {
 	HTTPPort, HTTPSPort int
 	Storage             string // Caddy's data folder (local CA, certificates)
 	LogDir              string
-	MailUI              int    // Mailpit's web UI port, 0 = no mailpit route
-	TLD                 string // "test"
+	MailUI              int      // Mailpit's web UI port, 0 = no mailpit route
+	TLD                 string   // "test"
+	Adminer             *Adminer // db.<tld>, nil = not served
+}
+
+// Adminer is the database tool's route (see internal/adminer).
+type Adminer struct {
+	Host   string // "db.test"
+	Root   string // its folder (index.php, adminer.php)
+	Socket string // a PHP-FPM socket
 }
 
 // Caddyfile renders the config for sites. Output is deterministic.
@@ -57,6 +65,13 @@ func Caddyfile(opts Options, sites []Site) string {
 
 	if opts.MailUI > 0 {
 		fmt.Fprintf(&b, "\nhttp://mailpit.%s, https://mailpit.%s {\n\treverse_proxy 127.0.0.1:%d\n}\n", opts.TLD, opts.TLD, opts.MailUI)
+	}
+
+	if a := opts.Adminer; a != nil {
+		// Adminer logs in by itself, so only this computer may reach it:
+		// localhost, and WSL's NAT addresses for Windows.
+		fmt.Fprintf(&b, "\nhttp://%s, https://%s {\n\t@outside not remote_ip 127.0.0.0/8 ::1 172.16.0.0/12\n\trespond @outside \"Adminer only answers on this computer.\" 403\n\troot * %s\n\tphp_fastcgi unix/%s\n\tfile_server\n}\n",
+			a.Host, a.Host, quote(a.Root), a.Socket)
 	}
 
 	// Anything else on .test gets a clear page instead of a connection error.

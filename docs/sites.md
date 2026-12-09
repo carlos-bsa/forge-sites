@@ -17,8 +17,8 @@ is deleted.
 ## A site's page
 
 Pick a site on the **Sites** page to see its tabs. The buttons at the top open
-the site, WP Admin, its folder in your code editor (**Code**; pick the editor
-on General) and its logs.
+the site, WP Admin, its folder, a terminal, your code editor (**Code**; pick
+the editor on General) and its database in Adminer (**Database**).
 
 ### Overview
 
@@ -33,6 +33,23 @@ on General) and its logs.
 Each site gets its own database named after it (`my-site` becomes `my_site`)
 on the shared MariaDB. You can move one site to another MariaDB version; it
 then runs on its own port next to the shared one.
+
+The tab shows the database, host, port, user and password, each with a copy
+button. **Copy All** copies all of them at once (plus a ready `mysql`
+command) for HeidiSQL, TablePlus or DBeaver. **Open in Adminer** opens the
+site's database in the browser, already logged in (see below).
+
+**Change Password** sets an easier password for SiteMan's database user
+(letters, digits and `_`). It is one password for every site; SiteMan changes
+it in MariaDB and updates every site's local config and environment
+variables by itself.
+
+### Adminer
+
+Adminer is a database tool in the browser, built into SiteMan: open
+`http://db.test` (or press a site's **Database** button) and you are logged
+in, no password to type. Browse and edit tables, run SQL, import and export.
+It only answers on your own computer, and needs the Web and PHP parts on.
 
 **Local config (WordPress).** SiteMan never edits `wp-config.php`, because on
 Pantheon it is committed. It writes the local file `wp-config.php` loads

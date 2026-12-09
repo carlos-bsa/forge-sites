@@ -3,6 +3,7 @@
 package api
 
 import (
+	"siteman/internal/jobs"
 	"time"
 
 	"siteman/internal/project"
@@ -56,7 +57,7 @@ type WPConfig struct {
 }
 
 // Version is SiteMan's version, shared by the daemon, CLI and app.
-const Version = "0.8.7"
+const Version = "0.8.8"
 
 // Settings is the part of config.json the app edits (POST /v1/settings sets
 // the fields that are not empty).
@@ -96,7 +97,16 @@ type Status struct {
 	OtherWeb []WebService `json:"other_web,omitempty"`
 	// Parts says which of SiteMan's parts are switched on.
 	Parts Parts `json:"parts"`
+	// Jobs are the Pantheon pulls and pushes, running and recent, newest first.
+	Jobs []Job `json:"jobs,omitempty"`
+	// Adminer is the database tool's address ("http://db.test"), "" when
+	// it isn't served. Add ?db=<name> (and &port=<port> for a site on its
+	// own MariaDB version) to open one database.
+	Adminer string `json:"adminer,omitempty"`
 }
+
+// Job is a background pull or push (see internal/jobs).
+type Job = jobs.Job
 
 // Parts are the pieces SiteMan runs besides the agent, each switched on and
 // off by itself (POST /v1/parts with {"web": false}, say).
