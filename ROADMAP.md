@@ -6,7 +6,16 @@ Current version: see `internal/api/api.go`.
 
 ## Next release
 
-- _Nothing picked yet._
+- **WordPress multisite, subdomain networks** (asked 2026-12-09 for
+  Sandridge). Detect multisite (`MULTISITE`/`SUBDOMAIN_INSTALL` in
+  wp-config.php or `wp_blogs`); define `DOMAIN_CURRENT_SITE` etc. for the
+  `.test` domain before wp-config.php loads (prepend file, like Pantheon/Lando
+  env vars) so a committed live domain doesn't break local; on Pull, also
+  rewrite `wp_blogs.domain` and `wp_site.domain` (`sub.live.com` ->
+  `sub.sandridge.test`) and run search-replace with `--network`; subsites
+  already answer on `*.sandridge.test`. Subsites with their own mapped domain
+  get a `.test` name each (extra domains). Push does the reverse (never live).
+  Subdirectory networks (extra Caddy rewrites) later, if a site needs them.
 
 ## Released
 
