@@ -41,6 +41,11 @@ Current version: see `internal/api/api.go`.
   prepend file: local `EP_HOST`, a per-site `EP_INDEX_PREFIX`, empty
   credentials. Then the site's committed config works unchanged. Solr is not
   planned (Pantheon ends Solr 3 support in January 2027).
+- **WP Engine sync:** pull/push database and files through WP Engine's SSH
+  gateway with wp-cli and rsync, like Pantheon (never to production).
+- **Import an existing setup:** Setup offers "Import" or "Start fresh" for a
+  machine that already has nginx/MariaDB sites; old services are disabled,
+  not removed.
 
 ## Ideas (not decided)
 
