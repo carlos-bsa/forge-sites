@@ -23,6 +23,14 @@ Current version: see `internal/api/api.go`.
   window doesn't stop it; the site's Pantheon tab (and Home) shows "Pull
   running..." or the result, and opening it again shows the live output from
   the start. Also survives closing the app. One job per site at a time.
+- **Easier database login** (Carlos 2026-12-08). The `siteman` user's
+  password is 24 random hex characters, hard to type. Change: on a site's
+  Database tab, a copy button next to Host, Port (shown on its own line),
+  User, Password and Database, plus "Copy all" (a ready line for HeidiSQL /
+  TablePlus / mysql). And a "Change password" option on Services to set an
+  easy one (MariaDB only listens on 127.0.0.1 inside WSL); SiteMan then
+  updates the MariaDB user and rewrites every site's local config and env
+  file by itself.
 
 ## Planned
 
