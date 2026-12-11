@@ -370,6 +370,12 @@ func (u *ui) homeSite(s api.SiteView) fyne.CanvasObject {
 		name.Add(container.NewCenter(badge("NEEDS A LOOK", colBad)))
 	}
 	detail := s.Domains[0] + " · PHP " + s.PHP.Version
+	if b := branchName(s.Git); b != "" {
+		detail += " · " + b
+		if s.Git.Changed > 0 {
+			detail += fmt.Sprintf(" (%d changed)", s.Git.Changed)
+		}
+	}
 	var buttons []fyne.CanvasObject
 	if s.RecentErrors > 0 {
 		buttons = append(buttons, widget.NewButton("Logs", func() { u.noteRecent(s.Name); u.logWindow(s.Name) }))

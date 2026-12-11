@@ -2,7 +2,8 @@
 
 Future releases and ideas. Add a line whenever an idea comes up; move it up
 when it's decided, and to `CLAUDE.md` (decisions) once it's built.
-Current version: see `internal/api/api.go`.
+Current version: see `internal/api/api.go`. Versions stay 0.x until the
+redesign, which will be 1.0.
 
 ## Next release
 
@@ -10,16 +11,24 @@ Current version: see `internal/api/api.go`.
 
 ## Released
 
+- **0.10.0:** Git per site (branch, changed files, ahead/behind, New Branch);
+  Windows installer (`SiteMan-Setup-<version>.exe`, per user, unsigned).
 - **0.9.0:** WordPress multisite, subdomain networks (Sandridge): detected
   from wp-config.php, `DOMAIN_CURRENT_SITE` set locally, pull/push rewrite
   `wp_site`/`wp_blogs` (mapped domains become `<label>.<site>.test`).
-
 - **0.8.9:** Adminer and Database buttons open the browser (0.8.8 opened File Explorer on Windows).
 - **0.8.8:** Adminer at `db.test` (auto-login, Database button per site);
   Push never offers live; Pantheon pull/push keep running and can be
   reopened; database login copy buttons, Copy All and Change Password.
 
 ## Planned
+
+- **Code-signing certificate** (asked 2026-12-10). Sign SiteMan.exe,
+  siteman-helper.exe and the installer in the Release workflow so Windows
+  stops showing "unknown publisher". Options: Azure Trusted Signing (cheapest
+  trusted, about $10/month, needs the company verified), a bought OV
+  certificate, or a company self-signed certificate pushed to BSA machines with
+  Intune. Needs GitHub secrets (`SIGN_PFX`/`SIGN_PASSWORD`, or Azure's).
 
 - **Share a site with external users** (asked 2026-12-09, like Expose).
   Recommended: **Cloudflare Tunnel** (`cloudflared`, one binary, outbound
@@ -41,23 +50,6 @@ Current version: see `internal/api/api.go`.
 - **Multisite subdirectory networks** (extra Caddy rewrites), when a site
   needs them.
 
-- **Windows installer instead of a zip** (asked 2026-12-09).
-  `SiteMan-Setup-<version>.exe` built in the Release workflow with NSIS
-  (runs on Linux CI). Installs per user into `%LOCALAPPDATA%\Programs\SiteMan`
-  (no admin prompt), Start menu and optional desktop shortcut, appears in
-  Apps & features with an uninstaller (which runs the app's own Uninstall
-  steps), and installing a newer version over an older one just upgrades.
-  Notes: Carlos can't download .exe files directly, so the release also keeps
-  the installer inside a zip; an unsigned installer shows a SmartScreen
-  "unknown publisher" warning until we buy a code-signing certificate. Pairs
-  well with the parked self-update.
-- **Git status per site** (asked 2026-12-08, small). Show the current branch
-  on each site (list, Overview, Home's recent sites), a "3 changed" badge for
-  uncommitted changes, and ahead/behind its remote. A "New branch" button
-  creates and switches to a branch, keeping uncommitted changes. Read with
-  `git status --porcelain=v2 --branch` run as the folder's owner (no
-  safe.directory warnings), cached and refreshed on the sync loop. No commit,
-  pull or push from SiteMan (that stays in the editor/terminal).
 - **Redis** (asked 2026-12-08): one shared Redis server, a new part with its
   own card and toggle on Home (off by default). Ubuntu's `redis-server`
   package, run by SiteMan like PHP-FPM (Ubuntu's own service disabled). Each

@@ -40,6 +40,20 @@ type SiteView struct {
 	RecentErrors int `json:"recent_errors,omitempty"`
 	// LastPull is the last pull from Pantheon into this site.
 	LastPull *Pull `json:"last_pull,omitempty"`
+	// Git is the site folder's git state; nil when it isn't a repository.
+	Git *GitStatus `json:"git,omitempty"`
+}
+
+// GitStatus is a site folder's git state.
+type GitStatus struct {
+	Branch   string `json:"branch,omitempty"`
+	Detached bool   `json:"detached,omitempty"` // no branch checked out
+	Commit   string `json:"commit,omitempty"`   // short hash
+	Upstream string `json:"upstream,omitempty"` // e.g. origin/main
+	Ahead    int    `json:"ahead,omitempty"`    // commits not pushed
+	Behind   int    `json:"behind,omitempty"`   // commits not pulled (as of the last fetch)
+	Changed  int    `json:"changed,omitempty"`  // uncommitted and untracked files
+	Error    string `json:"error,omitempty"`
 }
 
 // Pull is one pull from Pantheon.
@@ -59,7 +73,7 @@ type WPConfig struct {
 }
 
 // Version is SiteMan's version, shared by the daemon, CLI and app.
-const Version = "0.9.0"
+const Version = "0.10.0"
 
 // Settings is the part of config.json the app edits (POST /v1/settings sets
 // the fields that are not empty).

@@ -29,6 +29,7 @@ func (d *Daemon) serveAPI(addr, token string) (func(), error) {
 	mux.HandleFunc("GET /v1/status", func(w http.ResponseWriter, r *http.Request) { reply(w, d.Status(), nil) })
 	mux.HandleFunc("GET /v1/sites", func(w http.ResponseWriter, r *http.Request) {
 		views := d.Views()
+		d.fillGit(views)
 		for i := range views {
 			views[i].RecentErrors = recentErrors(paths.SiteErrorLog(d.Root, views[i].Name), time.Now())
 			if p := pantheon.LastPull(d.Root, views[i].Name); p != nil {
@@ -49,6 +50,7 @@ func (d *Daemon) serveAPI(addr, token string) (func(), error) {
 	mux.HandleFunc("POST /v1/sites/{name}/pantheon-env", d.handlePantheonEnv)
 	mux.HandleFunc("POST /v1/sites/{name}/pantheon/sync", d.handleSync)
 	mux.HandleFunc("GET /v1/jobs/{id}", d.handleJob)
+	mux.HandleFunc("POST /v1/sites/{name}/git/branch", d.handleNewBranch)
 	mux.HandleFunc("GET /v1/sites/{name}/logs", d.handleLogs)
 	mux.HandleFunc("POST /v1/sites/{name}/logs/clear", d.handleClearLog)
 	mux.HandleFunc("POST /v1/mariadb", d.handleMariaDB)

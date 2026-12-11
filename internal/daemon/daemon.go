@@ -14,6 +14,7 @@ import (
 	"path/filepath"
 	"siteman/internal/adminer"
 	"siteman/internal/api"
+	"siteman/internal/gitstat"
 	"siteman/internal/jobs"
 	"slices"
 	"strings"
@@ -40,6 +41,8 @@ type Daemon struct {
 	Web   WebServer
 	Log   *log.Logger
 	Jobs  *jobs.Manager // Pantheon pulls and pushes; nil until Run opens it
+
+	git gitstat.Cache // each site folder's git state, read every few seconds
 
 	mu       sync.Mutex
 	views    []SiteView
@@ -83,7 +86,8 @@ func New(root string, logger *log.Logger) (*Daemon, error) {
 			}
 		}
 	}
-	return &Daemon{Root: root, Store: store, Sup: supervisor.New(), Web: &web.Server{}, Log: logger}, nil
+	return &Daemon{Root: root, Store: store, Sup: supervisor.New(), Web: &web.Server{}, Log: logger,
+		git: gitstat.Cache{TTL: 8 * time.Second}}, nil
 }
 
 // Sync brings PHP pools and the web server in line with the config and the

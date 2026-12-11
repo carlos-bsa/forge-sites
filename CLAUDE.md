@@ -106,6 +106,14 @@ domain becomes `<first label>.<site>.test`. Pull/push rewrite `wp_site` and
 then search-replace each pair with `--url=`. Multisite needs ports 80/443
 (a Problem is shown otherwise). Subdirectory networks: not yet.
 
+**Git (0.10.0).** Per site: branch, changed-file count, ahead/behind the
+upstream (as of the last fetch; SiteMan never fetches). `internal/gitstat`
+runs `git --no-optional-locks status --porcelain=v2 --branch` **as the
+folder's owner** (the daemon is root: avoids "dubious ownership" and keeps
+`.git` files theirs), cached 8s, filled in `GET /v1/sites`. Only write:
+`POST /v1/sites/{name}/git/branch` (`git switch -c`, keeps changes). SiteMan
+never commits, pulls or pushes.
+
 **HTTPS.** Caddy internal CA, trusted per user on Windows (`certutil -user`).
 
 **Mail.** Mailpit at `mailpit.test`; PHP `mail()` via `siteman sendmail`;
@@ -154,8 +162,19 @@ wordmark. Checkbox borders use a visible gray (`#9a9aa2`).
 - Startup: one WSL probe, cached last state shown at once, then the agent.
 
 **Releases.** Bump `Version` in `internal/api/api.go`, push to main; the
-Release workflow publishes `v<version>` with `SiteMan-windows-<version>.zip`.
-Zips are also kept in the project files under `siteman/`, with versioned names.
+Release workflow publishes `v<version>` with `SiteMan-Setup-<version>.exe`,
+the same in a zip (Carlos can't download bare .exe files) and the portable
+`SiteMan-windows-<version>.zip`. **Versions stay 0.x** (0.9 -> 0.10 -> 0.11...):
+1.0 is kept for the planned redesign (Carlos, 2026-12-10). Builds are also
+kept in the project files under `siteman/`, with versioned names.
+
+**Installer (0.10.0).** NSIS (`installer/siteman.nsi`, built on Linux CI).
+Per user, no admin: `%LOCALAPPDATA%\Programs\SiteMan`, Start menu + optional
+desktop shortcut, HKCU Apps entry; a newer installer closes SiteMan.exe and
+upgrades in place. **Unsigned** for now (SmartScreen warning); signing is on
+the roadmap. Its uninstaller asks whether to also remove SiteMan from WSL and
+then runs `SiteMan.exe --uninstall` (the app's own Uninstall dialog, then it
+quits). The app knows it was installed by `uninstall.exe` next to it.
 
 ## Not done yet / parked
 

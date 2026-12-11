@@ -93,6 +93,18 @@ variables Lando sets (`PANTHEON_ENVIRONMENT=lando`, `DB_NAME`, `DB_HOST`,
 `DB_PORT`, keys and salts). Pantheon's committed `wp-config.php` then works
 with no local file at all.
 
+### Git
+
+If the site's folder is a git repository, the Overview shows its **branch**,
+how many files are changed (uncommitted or new), and how many commits are
+waiting to be pushed or pulled (as of your last fetch). The Sites list and
+Home's recent sites show the branch too, and the Sites filter finds sites by
+branch.
+
+**New Branch** creates a branch from the current commit and switches to it;
+uncommitted changes come along. Commit, pull and push stay in your editor or
+terminal: SiteMan never does them.
+
 ### Multisite networks
 
 WordPress multisite networks that use **subdomains** work (the site header

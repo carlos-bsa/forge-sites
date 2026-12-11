@@ -40,7 +40,7 @@ func (u *ui) sitesPage() fyne.CanvasObject {
 		if q == "" {
 			return true
 		}
-		hay := strings.ToLower(s.Name + " " + strings.Join(s.Domains, " ") + " " + s.Path + " " + s.Pantheon + " " + string(s.Kind) + " " + string(s.Host) + " php " + s.PHP.Version)
+		hay := strings.ToLower(s.Name + " " + strings.Join(s.Domains, " ") + " " + s.Path + " " + s.Pantheon + " " + string(s.Kind) + " " + string(s.Host) + " php " + s.PHP.Version + " " + branchName(s.Git))
 		for _, w := range strings.Fields(strings.ToLower(q)) {
 			if !strings.Contains(hay, w) {
 				return false
@@ -79,7 +79,14 @@ func (u *ui) sitesPage() fyne.CanvasObject {
 			b := o.(*fyne.Container)
 			v := b.Objects[0].(*fyne.Container)
 			v.Objects[0].(*widget.Label).SetText(s.Name)
-			v.Objects[1].(*widget.Label).SetText(s.Domains[0] + " · PHP " + s.PHP.Version)
+			sub := s.Domains[0] + " · PHP " + s.PHP.Version
+			if b := branchName(s.Git); b != "" {
+				sub += " · " + b
+				if s.Git.Changed > 0 {
+					sub += fmt.Sprintf(" (%d changed)", s.Git.Changed)
+				}
+			}
+			v.Objects[1].(*widget.Label).SetText(sub)
 			tags := b.Objects[1].(*fyne.Container).Objects[0].(*fyne.Container)
 			tags.Objects = nil
 			if s.RecentErrors > 0 || len(s.Problems) > 0 {
@@ -361,6 +368,9 @@ func (u *ui) siteOverview(s api.SiteView) fyne.CanvasObject {
 			"Errors and warnings from this site's PHP log.", logs}))
 	}
 	body = append(body, container.NewGridWithColumns(2, group(siteRows...), group(dbRows...)))
+	if g := u.gitRow(s); g != nil {
+		body = append(body, g)
+	}
 	if p := s.LastPull; p != nil {
 		what := map[[2]bool]string{{true, true}: "database and files", {true, false}: "database", {false, true}: "files"}[[2]bool{p.DB, p.Files}]
 		var again fyne.CanvasObject

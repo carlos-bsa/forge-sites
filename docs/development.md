@@ -40,8 +40,8 @@ app logs and `crash.log` in `%LOCALAPPDATA%\SiteMan`.
 ## Build
 
 ```sh
-sudo apt install gcc-mingw-w64-x86-64 zip
-./build.sh          # dist/siteman and dist/SiteMan-windows.zip
+sudo apt install gcc-mingw-w64-x86-64 zip nsis
+./build.sh          # dist/siteman, dist/SiteMan-windows.zip, dist/SiteMan-Setup.exe (+ .zip)
 go test ./...
 ```
 
@@ -53,7 +53,9 @@ window for 20 seconds or more. Keep it.
 
 Bump `const Version` in `internal/api/api.go` and push to `main`. The
 `Release` workflow (`.github/workflows/release.yml`) builds the Windows zip and
-publishes release `v<version>` with `SiteMan-windows-<version>.zip`. A version
+publishes release `v<version>` with `SiteMan-Setup-<version>.exe` (the NSIS
+installer from `installer/siteman.nsi`), the same zipped, and
+`SiteMan-windows-<version>.zip`. A version
 that already has a release is skipped.
 
 ## Rules the code follows

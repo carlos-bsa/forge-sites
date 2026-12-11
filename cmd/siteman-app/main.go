@@ -9,6 +9,8 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -31,8 +33,9 @@ type page struct {
 }
 
 type ui struct {
-	app fyne.App
-	win fyne.Window
+	uninstallMode bool // started by the uninstaller with --uninstall
+	app           fyne.App
+	win           fyne.Window
 
 	jobStates map[string]string // job id -> state last seen (watchJobs)
 
@@ -82,6 +85,9 @@ func main() {
 	startTimes.mark("new window")
 	w.SetIcon(appIcon)
 	u := &ui{app: a, win: w, content: container.NewStack()}
+	// --uninstall: the installer's uninstaller asks the app to remove SiteMan
+	// from WSL and Windows, then the app quits.
+	u.uninstallMode = slices.Contains(os.Args[1:], "--uninstall")
 	u.pages = []page{
 		{"Home", theme.HomeIcon(), u.homePage},
 		{"Sites", theme.GridIcon(), u.sitesPage},
@@ -134,7 +140,7 @@ func main() {
 		if err == nil {
 			// A new build installs itself and starts the agent; otherwise
 			// the agent starts here (it holds no ports, so it's always safe).
-			if u.keepWSLCurrent(s) {
+			if !u.uninstallMode && u.keepWSLCurrent(s) {
 				startTimes.mark("update")
 				s.Active = true
 			} else if u.startAgent(s) {
@@ -148,6 +154,10 @@ func main() {
 		u.refresh()
 		startTimes.mark("sites")
 		fyne.Do(func() { w.SetTitle("SiteMan") })
+		if u.uninstallMode {
+			fyne.Do(u.uninstall)
+			return
+		}
 		go u.ensureMailpit(s)
 		for range time.Tick(10 * time.Second) {
 			u.refresh()
@@ -310,7 +320,7 @@ func (u *ui) getRaw(path string) ([]byte, error) {
 }
 
 // runLong runs fn (a WSL command) with a progress dialog and shows its output.
-func (u *ui) runLong(title string, fn func() (string, error)) {
+func (u *ui) runLong(title string, fn func() (string, error), then ...func()) {
 	bar := widget.NewProgressBarInfinite()
 	prog := dialog.NewCustomWithoutButtons(title, container.NewVBox(widget.NewLabel("This can take a few minutes."), bar), u.win)
 	prog.Show()
@@ -331,6 +341,11 @@ func (u *ui) runLong(title string, fn func() (string, error)) {
 			box.SetMinRowsVisible(10)
 			res := dialog.NewCustom(title, "Close", box, u.win)
 			res.Resize(fyne.NewSize(700, 360))
+			res.SetOnClosed(func() {
+				for _, f := range then {
+					f()
+				}
+			})
 			res.Show()
 		})
 		u.refresh()
@@ -396,4 +411,15 @@ func (u *ui) runLive(title string, asRoot bool, script string, then ...func()) {
 func wslUser() (string, error) {
 	out, err := wsl("id -un")
 	return strings.TrimSpace(out), err
+}
+
+// installed reports whether this SiteMan.exe came from the installer (it puts
+// uninstall.exe next to it), not from the zip.
+func installed() bool {
+	exe, err := os.Executable()
+	if err != nil {
+		return false
+	}
+	_, err = os.Stat(filepath.Join(filepath.Dir(exe), "uninstall.exe"))
+	return err == nil
 }

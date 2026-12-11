@@ -7,10 +7,23 @@
 
 ## Download
 
-Get the newest `SiteMan-windows-<version>.zip` from the repository's
-[Releases](https://github.com/carlos-bsa/siteman/releases). Unzip it anywhere
-(for example `C:\Tools\SiteMan`) and open **SiteMan.exe**. Keep the three files
-in the zip together.
+Get the newest release from the repository's
+[Releases](https://github.com/carlos-bsa/siteman/releases):
+
+- **Installer (recommended):** `SiteMan-Setup-<version>.exe` (or the same in
+  `SiteMan-Setup-<version>.zip` if your browser won't download an .exe). It
+  installs for you only, with no admin prompt, adds SiteMan to the Start menu
+  (and the desktop if you tick it) and to Windows Settings > Apps. To update,
+  run the newer installer: it closes SiteMan and upgrades it in place.
+  Windows may say "Windows protected your PC" because the installer isn't
+  signed yet: choose **More info > Run anyway**.
+- **Portable zip:** `SiteMan-windows-<version>.zip`. Unzip it anywhere (for
+  example `C:\Tools\SiteMan`) and open **SiteMan.exe**. Keep the three files
+  together.
+
+Uninstalling from Windows Settings > Apps asks whether to also remove
+SiteMan from WSL (its service, the `.test` names and its certificate). Site
+folders and databases are never touched.
 
 ## Set up this computer (once)
 

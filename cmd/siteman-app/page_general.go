@@ -165,8 +165,14 @@ func (u *ui) uninstall() {
 	wipe := widget.NewCheck("Also delete SiteMan's databases and settings in WSL", nil)
 	msg := widget.NewLabel("This stops SiteMan, removes its service and files from WSL, the .test names from Windows (one admin prompt) and its HTTPS certificate.\n\nSite folders are never touched. PHP and MariaDB packages installed with apt stay.")
 	msg.Wrapping = fyne.TextWrapWord
+	quit := func() {
+		if u.uninstallMode {
+			u.app.Quit() // back to the uninstaller, which removes the program
+		}
+	}
 	d := dialog.NewCustomConfirm("Uninstall SiteMan?", "Uninstall", "Cancel", container.NewVBox(msg, wipe), func(ok bool) {
 		if !ok {
+			quit()
 			return
 		}
 		u.runLong("Uninstalling SiteMan", func() (string, error) {
@@ -198,9 +204,16 @@ func (u *ui) uninstall() {
 				}
 			}
 			_ = setStartup(false)
-			log.WriteString("\n\nSiteMan is uninstalled. You can delete this SiteMan folder.")
+			switch {
+			case u.uninstallMode:
+				log.WriteString("\n\nSiteMan is removed from WSL. Close this to finish uninstalling.")
+			case installed():
+				log.WriteString("\n\nSiteMan is removed from WSL. To remove the app too, uninstall SiteMan in Windows Settings > Apps.")
+			default:
+				log.WriteString("\n\nSiteMan is uninstalled. You can delete this SiteMan folder.")
+			}
 			return log.String(), nil
-		})
+		}, quit)
 	}, u.win)
 	d.Resize(fyne.NewSize(560, 280))
 	d.Show()

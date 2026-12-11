@@ -44,9 +44,11 @@ jobs:
         if: steps.v.outputs.exists != 'true'
         run: |
           sudo apt-get update -q
-          sudo apt-get install -yq gcc-mingw-w64-x86-64 zip
+          sudo apt-get install -yq gcc-mingw-w64-x86-64 zip nsis
           ./build.sh
           cp dist/SiteMan-windows.zip "SiteMan-windows-${{ steps.v.outputs.version }}.zip"
+          cp dist/SiteMan-Setup.exe "SiteMan-Setup-${{ steps.v.outputs.version }}.exe"
+          cp dist/SiteMan-Setup.zip "SiteMan-Setup-${{ steps.v.outputs.version }}.zip"
 
       - name: Publish
         if: steps.v.outputs.exists != 'true'
@@ -56,9 +58,9 @@ jobs:
             echo "v$v was published meanwhile; nothing to do."
             exit 0
           fi
-          gh release create "v$v" "SiteMan-windows-$v.zip" \
+          gh release create "v$v" "SiteMan-Setup-$v.exe" "SiteMan-Setup-$v.zip" "SiteMan-windows-$v.zip" \
             --target "$(git rev-parse HEAD)" \
             --title "SiteMan $v" \
-            --notes "Windows build. Unzip and open SiteMan.exe; it installs the matching siteman into WSL by itself."
+            --notes "Windows. Installer: SiteMan-Setup (also zipped); it upgrades an older install in place. Portable: SiteMan-windows zip, unzip and open SiteMan.exe. Either way SiteMan installs the matching siteman into WSL by itself."
         env:
           GH_TOKEN: ${{ github.token }}
