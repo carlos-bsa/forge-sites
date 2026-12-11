@@ -143,6 +143,10 @@ itself).
 - You get a random address like `https://quiet-river-ab12.trycloudflare.com`
   with **Copy Link** (and **Copy Link and Password**). A new share gets a new
   address.
+- For testing on your phone, scan the **QR code** in the same window with the
+  phone's camera. It opens the site straight away, without typing the
+  password (the code carries it; the phone then remembers it until sharing
+  stops). Details (on the Overview) shows the window and the code again.
 - The site's Overview shows it while it's shared, with **Stop Sharing**; Home
   lists every shared site under Connections.
 - Nothing in the database or files changes: SiteMan swaps the `.test` address

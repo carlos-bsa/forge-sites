@@ -14,8 +14,10 @@ package share
 import (
 	"bytes"
 	"context"
+	"crypto/rand"
 	"crypto/subtle"
 	"crypto/tls"
+	"encoding/hex"
 	"fmt"
 	"io"
 	"mime"
@@ -37,6 +39,7 @@ const maxRewrite = 32 << 20
 type Proxy struct {
 	origin   *url.URL // the site's own address: https://acme.test or http://acme.test:8080
 	password string   // "" = open to anyone with the link
+	token    string   // the cookie a visitor gets after a ?siteman_key= link (the QR code)
 	rp       *httputil.ReverseProxy
 }
 
@@ -48,7 +51,7 @@ func NewProxy(siteURL, password string) (*Proxy, error) {
 		return nil, fmt.Errorf("the site's address %q can't be shared", siteURL)
 	}
 	u.Path = ""
-	p := &Proxy{origin: u, password: password}
+	p := &Proxy{origin: u, password: password, token: randomToken()}
 	port := u.Port()
 	if port == "" {
 		port = map[string]string{"https": "443", "http": "80"}[u.Scheme]
@@ -81,8 +84,24 @@ func (p *Proxy) Origin() string { return p.origin.String() }
 
 func (p *Proxy) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if p.password != "" {
+		// A ?siteman_key=<password> link (the app's QR code) logs a phone in
+		// without typing: it gets a cookie and the same page without the key.
+		if key := r.URL.Query().Get(KeyParam); key != "" {
+			if !same(key, p.password) {
+				http.Error(w, "This link's password is wrong; the site may have been shared again.", http.StatusUnauthorized)
+				return
+			}
+			http.SetCookie(w, &http.Cookie{Name: cookieName, Value: p.token, Path: "/", HttpOnly: true, Secure: true, SameSite: http.SameSiteLaxMode})
+			q := r.URL.Query()
+			q.Del(KeyParam)
+			to := *r.URL
+			to.RawQuery = q.Encode()
+			http.Redirect(w, r, to.RequestURI(), http.StatusFound)
+			return
+		}
+		c, err := r.Cookie(cookieName)
 		_, pass, ok := r.BasicAuth()
-		if !ok || subtle.ConstantTimeCompare([]byte(pass), []byte(p.password)) != 1 {
+		if !(err == nil && same(c.Value, p.token)) && !(ok && same(pass, p.password)) {
 			w.Header().Set("WWW-Authenticate", `Basic realm="Shared from SiteMan (any user name)"`)
 			http.Error(w, "This site needs the password it was shared with.", http.StatusUnauthorized)
 			return
@@ -109,6 +128,14 @@ func (p *Proxy) rewriteRequest(pr *httputil.ProxyRequest) {
 	pr.SetXForwarded()
 	pr.Out.Header.Del("Accept-Encoding") // plain bodies, so they can be rewritten
 	pr.Out.Header.Del("Authorization")   // the share password isn't the site's business
+	if cs := pr.Out.Cookies(); len(cs) > 0 {
+		pr.Out.Header.Del("Cookie")
+		for _, c := range cs {
+			if c.Name != cookieName {
+				pr.Out.AddCookie(c)
+			}
+		}
+	}
 	back := strings.NewReplacer(pub, p.origin.String())
 	for _, h := range []string{"Origin", "Referer"} {
 		if v := pr.Out.Header.Get(h); v != "" {
@@ -166,6 +193,19 @@ func (p *Proxy) rewriteResponse(resp *http.Response) error {
 	resp.ContentLength = int64(len(out))
 	h.Set("Content-Length", strconv.Itoa(len(out)))
 	return nil
+}
+
+// KeyParam carries the password in a share link made for a phone.
+const KeyParam = "siteman_key"
+
+const cookieName = "siteman_share"
+
+func same(a, b string) bool { return subtle.ConstantTimeCompare([]byte(a), []byte(b)) == 1 }
+
+func randomToken() string {
+	b := make([]byte, 24)
+	_, _ = rand.Read(b)
+	return hex.EncodeToString(b)
 }
 
 // cookieDomain drops a cookie's Domain (set for acme.test or .acme.test, as

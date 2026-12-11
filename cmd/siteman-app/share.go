@@ -4,16 +4,21 @@ import (
 	"crypto/rand"
 	"fmt"
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
 
 	"fyne.io/fyne/v2"
+	"fyne.io/fyne/v2/canvas"
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/dialog"
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 
+	"github.com/skip2/go-qrcode"
+
 	"siteman/internal/api"
+	"siteman/internal/share"
 )
 
 // Sharing a site with people outside the team: the daemon opens a Cloudflare
@@ -126,6 +131,27 @@ func (u *ui) startShare(s api.SiteView, req api.ShareRequest) {
 	}()
 }
 
+// phoneLink is the share address for the QR code: with a password, it
+// carries it, so the phone gets in without typing it.
+func phoneLink(sh api.Share) string {
+	if sh.Password == "" {
+		return sh.URL
+	}
+	return sh.URL + "/?" + share.KeyParam + "=" + url.QueryEscape(sh.Password)
+}
+
+// shareQR is the phone link as a QR code (nil if it can't be made).
+func shareQR(sh api.Share) *canvas.Image {
+	png, err := qrcode.Encode(phoneLink(sh), qrcode.Medium, 400)
+	if err != nil {
+		return nil
+	}
+	img := canvas.NewImageFromResource(fyne.NewStaticResource("share-qr.png", png))
+	img.FillMode = canvas.ImageFillContain
+	img.ScaleMode = canvas.ImageScalePixels
+	return img
+}
+
 // showShared shows the public address with Copy buttons.
 func (u *ui) showShared(sh api.Share) {
 	link := widget.NewEntry()
@@ -145,8 +171,17 @@ func (u *ui) showShared(sh api.Share) {
 	}
 	rows = append(rows, muted(shareUntil(sh)+" Stop it any time on the site's page."))
 	open := widget.NewButton("Open", func() { _ = openPath(sh.URL) })
-	d := dialog.NewCustom(sh.Site+" is shared", "Done", container.NewVBox(append(rows, container.NewHBox(open))...), u.win)
-	d.Resize(fyne.NewSize(560, 260))
+	rows = append(rows, container.NewHBox(open))
+	body := container.NewVBox(rows...)
+	var content fyne.CanvasObject = body
+	if img := shareQR(sh); img != nil {
+		qrNote := muted("Scan with your phone's camera to open it" + map[bool]string{true: " (no password to type).", false: "."}[sh.Password != ""])
+		qrNote.Alignment = fyne.TextAlignCenter
+		content = container.NewBorder(nil, nil, nil,
+			container.NewVBox(container.NewGridWrap(fyne.NewSize(200, 200), img), container.NewGridWrap(fyne.NewSize(200, 60), qrNote)), body)
+	}
+	d := dialog.NewCustom(sh.Site+" is shared", "Done", content, u.win)
+	d.Resize(fyne.NewSize(780, 320))
 	d.Show()
 }
 

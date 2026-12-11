@@ -13,9 +13,9 @@ import (
 )
 
 func TestProxyRewrites(t *testing.T) {
-	var gotHost, gotBody, gotReferer, gotAuth string
+	var gotHost, gotBody, gotReferer, gotAuth, gotCookie string
 	site := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		gotHost, gotReferer, gotAuth = r.Host, r.Header.Get("Referer"), r.Header.Get("Authorization")
+		gotHost, gotReferer, gotAuth, gotCookie = r.Host, r.Header.Get("Referer"), r.Header.Get("Authorization"), r.Header.Get("Cookie")
 		b, _ := io.ReadAll(r.Body)
 		gotBody = string(b)
 		origin := "https://" + r.Host
@@ -124,7 +124,36 @@ func TestProxyRewrites(t *testing.T) {
 	if gotAuth != "" {
 		t.Errorf("site saw Authorization %q", gotAuth)
 	}
+
+	// A phone link: ?siteman_key= sets a cookie and drops the key.
+	jar := &cookieJar{}
+	c := &http.Client{Jar: jar}
+	r, err = c.Get(front2.URL + "/about/?x=1&" + KeyParam + "=s3cret")
+	if err != nil || r.StatusCode != http.StatusOK {
+		t.Fatalf("key link: %v %v", r.Status, err)
+	}
+	if r.Request.URL.RequestURI() != "/about/?x=1" {
+		t.Errorf("landed on %s", r.Request.URL.RequestURI())
+	}
+	r, _ = c.Get(front2.URL + "/next/")
+	if r.StatusCode != http.StatusOK {
+		t.Errorf("with the cookie: %s", r.Status)
+	}
+	if strings.Contains(gotCookie, "siteman_share") {
+		t.Errorf("site saw the share cookie: %q", gotCookie)
+	}
+	r, _ = http.Get(front2.URL + "/?" + KeyParam + "=wrong")
+	if r.StatusCode != http.StatusUnauthorized {
+		t.Errorf("wrong key: %s", r.Status)
+	}
 }
+
+// cookieJar keeps cookies for any host (the test server is plain http, the
+// share cookie is Secure, which net/http/cookiejar would not send back).
+type cookieJar struct{ cs []*http.Cookie }
+
+func (j *cookieJar) SetCookies(_ *url.URL, cs []*http.Cookie) { j.cs = append(j.cs, cs...) }
+func (j *cookieJar) Cookies(*url.URL) []*http.Cookie          { return j.cs }
 
 func TestReplacerDefaultPort(t *testing.T) {
 	r := newReplacer("https://acme.test", "https://x.trycloudflare.com", "acme.test", "x.trycloudflare.com")

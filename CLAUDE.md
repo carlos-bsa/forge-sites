@@ -155,7 +155,11 @@ public one (with either scheme, `//`, `\/\/` and URL-encoded forms),
 cookies lose their `Domain`, and form/JSON request bodies plus
 `Referer`/`Origin` are swapped back. Optional password (basic auth, any user
 name; checked in the proxy, the `Authorization` header is not passed on),
-`X-Robots-Tag: noindex`. Only that one site is reachable. Shares live in the
+`X-Robots-Tag: noindex`. Phone testing (0.14.2): the shared dialog shows
+a QR code (`skip2/go-qrcode`) of `<url>/?siteman_key=<password>`; the proxy
+trades a right key for a `siteman_share` cookie (a random per-share token,
+HttpOnly, Secure, never passed to the site) and redirects without the key.
+Only that one site is reachable. Shares live in the
 daemon's memory (`POST`/`DELETE /v1/sites/{name}/share`, `Status.Shares`):
 they end at their time limit (1h..1 day or never), on Stop, when the site is
 removed, or when the daemon stops (cloudflared gets SIGTERM via Pdeathsig).
