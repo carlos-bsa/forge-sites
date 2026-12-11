@@ -101,6 +101,9 @@ func WebSites(root string, views []SiteView, installedPHP []string) []web.Site {
 			ErrorLog:  paths.SiteErrorLog(root, v.Name),
 			EnvFile:   v.EnvFile,
 		}
+		if v.Multisite {
+			s.Subdir = !siteMultisite(v).Subdomain
+		}
 		if v.Kind != project.Node && contains(installedPHP, v.PHP.Version) {
 			s.Socket = php.Socket(root, v.PHP.Version)
 		}

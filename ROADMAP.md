@@ -11,6 +11,8 @@ redesign, which will be 1.0.
 
 ## Released
 
+- **0.13.0:** WordPress multisite networks that use subdirectories
+  (`site.test/<sub>/`), alongside subdomain networks.
 - **0.12.0:** Import Database (site > Database): from the site's Lando app,
   another database on this computer or another server, or a .sql/.sql.gz
   file; snapshot first, WordPress address moved to .test. Home shows when
@@ -54,9 +56,6 @@ redesign, which will be 1.0.
   CLI, custom subdomains need its paid plan or a self-hosted server),
   Tailscale Funnel (free, needs an account per dev, few ports), self-hosted
   frp/sish on a VPS (full control, a server to maintain).
-
-- **Multisite subdirectory networks** (extra Caddy rewrites), when a site
-  needs them.
 
 - **Redis** (asked 2026-12-08): one shared Redis server, a new part with its
   own card and toggle on Home (off by default). Ubuntu's `redis-server`

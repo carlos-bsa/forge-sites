@@ -22,6 +22,10 @@ type Site struct {
 	WordPress bool
 	ErrorLog  string // the site's own PHP error log, "" = PHP's default
 	EnvFile   string // PHP file setting the site's environment variables (auto_prepend_file), "" = none
+	// Subdir is a WordPress multisite network with subsites in
+	// subdirectories (/es/): their wp-admin, wp-content, wp-includes and
+	// .php files are the main site's, as WordPress's own .htaccess rules do.
+	Subdir bool
 }
 
 // Options for the whole server.
@@ -105,6 +109,14 @@ func writeSite(b *strings.Builder, opts Options, s Site) {
 	if s.WordPress {
 		b.WriteString("\t@wpconfig path /wp-config.php /wp-config-local.php\n\trespond @wpconfig 404\n")
 		b.WriteString("\t@uploadsphp path_regexp ^/wp-content/uploads/.*\\.php$\n\trespond @uploadsphp 403\n")
+	}
+	if s.Subdir {
+		// WordPress's subdirectory multisite rules: /es/wp-admin -> /es/wp-admin/,
+		// and /es/wp-admin/..., /es/wp-content/..., /es/wp-includes/... and
+		// /es/x.php are served from the main site's files (when no such file
+		// exists itself). Everything else falls through to index.php.
+		b.WriteString("\t@msadmin {\n\t\tnot file\n\t\tpath_regexp ^/[_0-9a-zA-Z-]+/wp-admin$\n\t}\n\tredir @msadmin {path}/ 301\n")
+		b.WriteString("\t@msdir {\n\t\tnot file\n\t\tpath_regexp msdir ^/[_0-9a-zA-Z-]+(/wp-(?:admin|content|includes)(?:/.*)?|/[^/]+\\.php)$\n\t}\n\trewrite @msdir {re.msdir.1}\n")
 	}
 	if s.Socket != "" {
 		// PHP_VALUE gives each site its own error log and environment

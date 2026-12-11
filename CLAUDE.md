@@ -95,7 +95,8 @@ running even with no site on it); Caddy refuses addresses other than
 To update Adminer: replace adminer.php with the new `adminer-X-mysql-en.php`
 release and bump `adminer.Version`.
 
-**Multisite (0.9.0).** Subdomain networks only (Sandridge). Detected from
+**Multisite (0.9.0, subdirectories 0.13.0).** Subdomain networks (Sandridge)
+and subdirectory networks. Detected from
 `MULTISITE`/`SUBDOMAIN_INSTALL` in wp-config.php (or its parent folder). The
 local config defines `DOMAIN_CURRENT_SITE` = the `.test` host and **not**
 `WP_HOME`/`WP_SITEURL`; if the committed wp-config.php hardcodes a domain,
@@ -104,7 +105,13 @@ define()`). Subsites answer on the existing `*.<site>.test` wildcard. A mapped
 domain becomes `<first label>.<site>.test`. Pull/push rewrite `wp_site` and
 `wp_blogs` with SQL (they hold bare domains, so search-replace misses them),
 then search-replace each pair with `--url=`. Multisite needs ports 80/443
-(a Problem is shown otherwise). Subdirectory networks: not yet.
+(a Problem is shown otherwise). Subdirectory networks (`SUBDOMAIN_INSTALL`
+false) get `web.Site.Subdir`: Caddy rewrites `/<sub>/wp-(admin|content|includes)/...`
+and `/<sub>/*.php` to the root when no such file exists, and redirects
+`/<sub>/wp-admin` to `/<sub>/wp-admin/`, like WordPress's .htaccess rules
+(tested against real Caddy + php-fpm in `internal/web/subdir_test.go`, run
+with `SITEMAN_TEST_PHPFPM=/usr/sbin/php-fpm8.3`). Pull/push/import need
+nothing extra: paths stay, only domains change.
 
 **Git (0.10.0).** Per site: branch, changed-file count, ahead/behind the
 upstream (as of the last fetch; SiteMan never fetches). `internal/gitstat`

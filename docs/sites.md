@@ -131,11 +131,13 @@ terminal: SiteMan never does them.
 
 ### Multisite networks
 
-WordPress multisite networks that use **subdomains** work (the site header
-shows a MULTISITE tag). For a site in `sandridge/`:
+WordPress multisite networks work, with **subdomains** or **subdirectories**
+(the site header shows a MULTISITE tag). For a site in `sandridge/`:
 
-- The main site is `sandridge.test`, and every subsite answers on
-  `<sub>.sandridge.test` with no setup.
+- The main site is `sandridge.test`. In a subdomain network every subsite
+  answers on `<sub>.sandridge.test`; in a subdirectory network on
+  `sandridge.test/<sub>/` (its admin at `sandridge.test/<sub>/wp-admin/`).
+  Neither needs any setup.
 - SiteMan sets `DOMAIN_CURRENT_SITE` to the `.test` domain before
   `wp-config.php` loads, so a committed live domain doesn't break local, and
   it doesn't set `WP_HOME`/`WP_SITEURL` (each subsite keeps its own).
@@ -143,7 +145,6 @@ shows a MULTISITE tag). For a site in `sandridge/`:
   `brand.sandridge.test`.
 - Multisite needs the web server on ports **80 and 443**; with other ports
   Home shows a problem banner.
-- Networks that use subdirectories aren't supported yet.
 
 ### Logs
 
