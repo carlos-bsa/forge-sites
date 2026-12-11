@@ -433,7 +433,9 @@ func (u *ui) siteDatabase(s api.SiteView) fyne.CanvasObject {
 	copyAll.Importance = widget.LowImportance
 	change := widget.NewButton("Change Password", u.changeDBPassword)
 	change.Importance = widget.LowImportance
-	actions := container.NewHBox(layout.NewSpacer(), change, copyAll)
+	imp := widget.NewButton("Import Database...", func() { u.importDialog(s) })
+	imp.Importance = widget.LowImportance
+	actions := container.NewHBox(layout.NewSpacer(), imp, change, copyAll)
 	if dbURL := u.adminerURL(s); dbURL != "" {
 		open := widget.NewButtonWithIcon("Open in Adminer", theme.StorageIcon(), func() { _ = openPath(dbURL) })
 		open.Importance = widget.HighImportance

@@ -61,17 +61,24 @@ func (u *ui) webBanner() []fyne.CanvasObject {
 
 // stopLandoButton runs `lando poweroff`, or is nil when Lando isn't installed.
 func (u *ui) stopLandoButton() *widget.Button {
-	lando, err := exec.LookPath("lando")
-	if err != nil {
+	winLando, _ := exec.LookPath("lando") // Lando installed on Windows
+	if len(u.st.Lando) == 0 && winLando == "" {
 		return nil
 	}
-	stop := widget.NewButton("Stop Lando", func() {
-		dialog.ShowConfirm("Stop Lando?", "Stops every Lando app and its proxy, which is holding the .test port. Start them again from LandoMan when you need them.", func(ok bool) {
+	stop := widget.NewButton("Power Off Lando", func() {
+		dialog.ShowConfirm("Power off Lando?", "Stops every Lando app and its proxy, like lando poweroff. Their files and databases stay; start them again with Lando or LandoMan when you need them.", func(ok bool) {
 			if !ok {
 				return
 			}
-			u.runLong("Stopping Lando", func() (string, error) {
-				cmd := exec.Command(lando, "poweroff")
+			u.runLong("Powering off Lando", func() (string, error) {
+				if len(u.st.Lando) > 0 {
+					// Lando's containers, through Docker in WSL.
+					if err := u.apiDo("POST", "/v1/lando/poweroff", map[string]string{}, nil); err != nil {
+						return "", err
+					}
+					return "Lando is powered off.", nil
+				}
+				cmd := exec.Command(winLando, "poweroff")
 				hideWindow(cmd)
 				out, err := cmd.CombinedOutput()
 				return string(out), err
@@ -80,4 +87,24 @@ func (u *ui) stopLandoButton() *widget.Button {
 	})
 	stop.Importance = widget.HighImportance
 	return stop
+}
+
+// landoProblem is Home's banner while Lando apps are running.
+func (u *ui) landoProblem() []problem {
+	if len(u.st.Lando) == 0 {
+		return nil
+	}
+	var apps []string
+	for _, a := range u.st.Lando {
+		if strings.HasPrefix(a, "landoproxy") {
+			continue // Lando's own proxy
+		}
+		apps = append(apps, a)
+	}
+	detail := "Only Lando's proxy is up."
+	if len(apps) > 0 {
+		detail = "Running: " + strings.Join(apps, ", ") + "."
+	}
+	detail += " SiteMan doesn't need it, and its proxy can hold ports 80 and 443. Import a Lando site's database first (site > Database > Import Database), then power it off."
+	return []problem{{"Lando is running", detail, u.stopLandoButton()}}
 }

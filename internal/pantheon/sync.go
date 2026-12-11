@@ -273,25 +273,8 @@ func pullDB(w io.Writer, root string, l Local, o Options) error {
 	if err != nil {
 		return fmt.Errorf("the backup isn't a gzip file: %w", err)
 	}
-	if ok, _ := dbExists(l); ok {
-		fmt.Fprintf(w, "== Saving a snapshot of %s first (restore it from the site's Snapshots if the pull goes wrong)\n", l.DB)
-		if s, err := snapshot.Take(root, l.Name, l.SnapshotDB(), "before-pull-"+o.Env, true); err != nil {
-			return fmt.Errorf("snapshot before the pull: %w", err)
-		} else {
-			fmt.Fprintln(w, "Saved", s.File)
-		}
-	}
-	fmt.Fprintf(w, "== Replacing the local database %s\n", l.DB)
-	host, port := splitHost(l.DBHost)
-	local := dbArgs(host, port, l.DBUser)
-	recreate := fmt.Sprintf("DROP DATABASE IF EXISTS `%s`; CREATE DATABASE `%s` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;", l.DB, l.DB)
-	ShowCmd(w, filepath.Base(l.DBClient), append(local, "-e", recreate)...)
-	if err := runDB(l.DBClient, l.DBPass, nil, nil, append(local, "-e", recreate)...); err != nil {
+	if err := replaceDB(w, root, l, gz, "gunzip -c db.sql.gz", "before-pull-"+o.Env); err != nil {
 		return err
-	}
-	fmt.Fprintf(w, "$ gunzip -c db.sql.gz | %s %s %s\n", filepath.Base(l.DBClient), strings.Join(local, " "), l.DB)
-	if err := runDB(l.DBClient, l.DBPass, gz, nil, append(local, l.DB)...); err != nil {
-		return fmt.Errorf("import: %w", err)
 	}
 	imp.done()
 	if l.WordPress {
@@ -324,6 +307,33 @@ func pullDB(w io.Writer, root string, l Local, o Options) error {
 		if err := searchReplace(w, root, l, pairs, url); err != nil {
 			fmt.Fprintln(w, "! search-replace failed; the site works, but some links may still point to Pantheon:", err)
 		}
+	}
+	return nil
+}
+
+// replaceDB saves a snapshot of the site's database (when it has tables),
+// recreates it empty and imports dump into it. what names the dump in the
+// output; label names the snapshot.
+func replaceDB(w io.Writer, root string, l Local, dump io.Reader, what, label string) error {
+	if ok, _ := dbExists(l); ok {
+		fmt.Fprintf(w, "== Saving a snapshot of %s first (restore it from the site's Snapshots if something goes wrong)\n", l.DB)
+		s, err := snapshot.Take(root, l.Name, l.SnapshotDB(), label, true)
+		if err != nil {
+			return fmt.Errorf("snapshot first: %w", err)
+		}
+		fmt.Fprintln(w, "Saved", s.File)
+	}
+	fmt.Fprintf(w, "== Replacing the local database %s\n", l.DB)
+	host, port := splitHost(l.DBHost)
+	local := dbArgs(host, port, l.DBUser)
+	recreate := fmt.Sprintf("DROP DATABASE IF EXISTS `%s`; CREATE DATABASE `%s` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;", l.DB, l.DB)
+	ShowCmd(w, filepath.Base(l.DBClient), append(local, "-e", recreate)...)
+	if err := runDB(l.DBClient, l.DBPass, nil, nil, append(local, "-e", recreate)...); err != nil {
+		return err
+	}
+	fmt.Fprintf(w, "$ %s | %s %s %s\n", what, filepath.Base(l.DBClient), strings.Join(local, " "), l.DB)
+	if err := runDB(l.DBClient, l.DBPass, stripDefiners(dump), nil, append(local, l.DB)...); err != nil {
+		return fmt.Errorf("import: %w", err)
 	}
 	return nil
 }

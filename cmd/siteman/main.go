@@ -430,6 +430,8 @@ func dbCmd(root string, args []string) error {
 			fmt.Printf("MariaDB %s (system): SiteMan's user is ready\n", v)
 		}
 		return err
+	case "import":
+		return dbImport(root, args[1:])
 	case "install":
 		if len(args) != 2 || !php.ValidVersion(args[1]) {
 			return errors.New("usage: siteman db install <version>, e.g. 10.6")

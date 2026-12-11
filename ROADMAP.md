@@ -11,6 +11,10 @@ redesign, which will be 1.0.
 
 ## Released
 
+- **0.12.0:** Import Database (site > Database): from the site's Lando app,
+  another database on this computer or another server, or a .sql/.sql.gz
+  file; snapshot first, WordPress address moved to .test. Home shows when
+  Lando is running, with Power Off Lando.
 - **0.11.0:** The app updates itself: Home shows when a new version is out,
   Update installs it and reopens SiteMan (About > Check for Updates too).
 - **0.10.1:** Git: Switch Branch (local and remote), New Branch from a chosen
@@ -76,7 +80,7 @@ redesign, which will be 1.0.
   gateway with wp-cli and rsync, like Pantheon (never to production).
 - **Import an existing setup:** Setup offers "Import" or "Start fresh" for a
   machine that already has nginx/MariaDB sites; old services are disabled,
-  not removed.
+  not removed. (Importing a site's database is done, 0.12.0.)
 
 ## Ideas (not decided)
 

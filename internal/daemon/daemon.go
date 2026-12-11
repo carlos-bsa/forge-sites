@@ -44,6 +44,11 @@ type Daemon struct {
 
 	git gitstat.Cache // each site folder's git state, read every few seconds
 
+	landoMu   sync.Mutex
+	lando     []string  // running Lando apps, refreshed in the background
+	landoAt   time.Time // when lando was last asked for
+	landoBusy bool
+
 	mu       sync.Mutex
 	views    []SiteView
 	lastErr  string
@@ -410,6 +415,7 @@ func (d *Daemon) Status() Status {
 			st.Adminer += fmt.Sprintf(":%d", cfg.Ports.HTTP)
 		}
 	}
+	st.Lando = d.landoApps()
 	st.Mail.SMTP = fmt.Sprintf("127.0.0.1:%d", cfg.Ports.SMTP)
 	st.Mail.UIPort = cfg.Ports.MailUI
 	if _, err := mailpit.Find(d.Root); err == nil {

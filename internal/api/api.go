@@ -80,7 +80,7 @@ type WPConfig struct {
 }
 
 // Version is SiteMan's version, shared by the daemon, CLI and app.
-const Version = "0.11.0"
+const Version = "0.12.0"
 
 // Settings is the part of config.json the app edits (POST /v1/settings sets
 // the fields that are not empty).
@@ -126,6 +126,30 @@ type Status struct {
 	// it isn't served. Add ?db=<name> (and &port=<port> for a site on its
 	// own MariaDB version) to open one database.
 	Adminer string `json:"adminer,omitempty"`
+	// Lando names the Lando apps with running containers (Lando's own proxy
+	// shows as "landoproxyhyperion5000gandalfedition").
+	Lando []string `json:"lando,omitempty"`
+}
+
+// LandoInfo is the Lando app in a site's folder, for importing its database.
+type LandoInfo struct {
+	Found     bool   `json:"found"`               // the folder has a .lando.yml
+	App       string `json:"app,omitempty"`       // its name
+	Container string `json:"container,omitempty"` // its database container
+	Running   bool   `json:"running,omitempty"`
+	Error     string `json:"error,omitempty"`
+}
+
+// ImportRequest says where a site's imported database comes from: one of
+// Lando, LocalDB, Server (with User, Password, DB) or File (a WSL path).
+type ImportRequest struct {
+	Lando    bool   `json:"lando,omitempty"`
+	LocalDB  string `json:"local_db,omitempty"`
+	Server   string `json:"server,omitempty"`
+	User     string `json:"user,omitempty"`
+	Password string `json:"password,omitempty"`
+	DB       string `json:"db,omitempty"`
+	File     string `json:"file,omitempty"`
 }
 
 // Job is a background pull or push (see internal/jobs).

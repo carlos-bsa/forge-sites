@@ -309,3 +309,44 @@ func siteHost(v api.SiteView) string {
 	}
 	return v.Domains[0]
 }
+
+const importUsage = `usage: siteman db import <site> --lando
+       siteman db import <site> --local-db <database>        (as root)
+       siteman db import <site> --server host:port --user U --database D
+                                (password in SITEMAN_IMPORT_PASSWORD)
+       siteman db import <site> --file dump.sql[.gz]
+Replaces the site's database (after a snapshot) and, for WordPress, moves
+its URLs to the site's .test address.`
+
+func dbImport(root string, args []string) error {
+	if len(args) == 0 || strings.HasPrefix(args[0], "-") {
+		return errors.New(importUsage)
+	}
+	fs := flag.NewFlagSet("import", flag.ContinueOnError)
+	var src pantheon.Source
+	fs.BoolVar(&src.Lando, "lando", false, "the Lando app in the site's folder")
+	fs.StringVar(&src.LocalDB, "local-db", "", "a database on this computer's MariaDB")
+	fs.StringVar(&src.Server, "server", "", "host:port of another server")
+	fs.StringVar(&src.User, "user", "", "login on --server")
+	fs.StringVar(&src.DB, "database", "", "database on --server")
+	fs.StringVar(&src.File, "file", "", ".sql or .sql.gz file")
+	if err := fs.Parse(args[1:]); err != nil {
+		return err
+	}
+	src.Pass = os.Getenv("SITEMAN_IMPORT_PASSWORD")
+	n := 0
+	for _, set := range []bool{src.Lando, src.LocalDB != "", src.Server != "", src.File != ""} {
+		if set {
+			n++
+		}
+	}
+	if n != 1 {
+		return errors.New(importUsage)
+	}
+	l, _, err := siteInfo(root, args[0])
+	if err != nil {
+		return err
+	}
+	fmt.Printf("== Importing %s into %s\n", src, l.Name)
+	return pantheon.Import(os.Stdout, root, l, src)
+}

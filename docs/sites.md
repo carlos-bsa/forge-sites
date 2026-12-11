@@ -44,6 +44,23 @@ site's database in the browser, already logged in (see below).
 it in MariaDB and updates every site's local config and environment
 variables by itself.
 
+**Import Database...** replaces the site's database with one from:
+
+- **This site's Lando app** (the folder has a `.lando.yml`). SiteMan reads
+  Lando's database container through Docker; Lando doesn't have to be
+  running (a stopped database container is started for the import and
+  stopped again).
+- **Another database on this computer**, for example from an nginx or Apache
+  setup you had before SiteMan.
+- **A database on another server** (host:port, user, password, database).
+- **A .sql or .sql.gz file**, in WSL or on Windows.
+
+SiteMan saves a snapshot of the current database first (Snapshots tab). For
+WordPress it then moves the imported site's address (for example
+`acme.lndo.site`) and a multisite network's domains to the `.test` address.
+The import runs in the background like a Pantheon pull: closing the window
+doesn't stop it.
+
 ### Adminer
 
 Adminer is a database tool in the browser, built into SiteMan: open

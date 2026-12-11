@@ -151,6 +151,7 @@ func (u *ui) problems() []problem {
 	st := u.st
 	nSites := fmt.Sprintf("%d site%s", len(u.sites), plural(len(u.sites)))
 	out = append(out, u.otherWebProblems()...)
+	out = append(out, u.landoProblem()...)
 	if u.webProblem != "" {
 		var action fyne.CanvasObject
 		if b := u.stopLandoButton(); b != nil {

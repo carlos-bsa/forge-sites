@@ -118,6 +118,23 @@ by the user, local or remote) and `POST .../git/fetch` (`fetch --all --prune`,
 ssh BatchMode so it fails instead of prompting). Changes come along; a clash
 is reported with the files. SiteMan never commits, pulls or pushes.
 
+**Database import and Lando (0.12.0).** Database tab > Import Database:
+from the site's Lando app, another database on this computer's MariaDB
+(listed and dumped as root over the socket), another server, or a
+.sql/.sql.gz file. Runs as a job (`siteman db import`, kind "import";
+password passed in `SITEMAN_IMPORT_PASSWORD`, never in args). Shares the
+pull's `replaceDB` (snapshot first, recreate, import) and drops `DEFINER=`
+clauses while streaming (SiteMan's user has no SUPER; pulls get this too).
+WordPress: multisite domains via `pullNetwork`, else the old `home` host ->
+`.test`, then wp search-replace. **Lando is reached through Docker as root**
+(`internal/lando`; the lando CLI refuses root): containers labelled
+`io.lando.container=TRUE`, app matched by `io.lando.src` or the project name
+from `.lando.yml`, the `database` service; a stopped one is started for the
+import and stopped after. `Status.Lando` lists running apps (docker ps every
+15s, in the background); Home shows "Lando is running" with **Power Off
+Lando** (`POST /v1/lando/poweroff` stops every Lando container, like `lando
+poweroff`; falls back to Windows lando.exe when Docker in WSL sees none).
+
 **HTTPS.** Caddy internal CA, trusted per user on Windows (`certutil -user`).
 
 **Mail.** Mailpit at `mailpit.test`; PHP `mail()` via `siteman sendmail`;
