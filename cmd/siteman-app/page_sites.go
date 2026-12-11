@@ -218,6 +218,9 @@ func (u *ui) siteDetail(s api.SiteView) fyne.CanvasObject {
 	if dbURL := u.adminerURL(s); dbURL != "" {
 		quick.Add(smallButton("Database", theme.StorageIcon(), func() { u.noteRecent(s.Name); _ = openPath(dbURL) }))
 	}
+	if u.siteShare(s.Name) == nil {
+		quick.Add(smallButton("Share", theme.MailForwardIcon(), func() { u.noteRecent(s.Name); u.shareDialog(s) }))
+	}
 	if s.Pantheon != "" {
 		quick.Add(smallButton("Pull", theme.DownloadIcon(), func() { u.noteRecent(s.Name); u.syncPick(s, "pull") }))
 		quick.Add(smallButton("Push", theme.UploadIcon(), func() { u.noteRecent(s.Name); u.syncPick(s, "push") }))
@@ -366,6 +369,9 @@ func (u *ui) siteOverview(s api.SiteView) fyne.CanvasObject {
 		logs := widget.NewButton("View Logs", func() { u.logWindow(s.Name) })
 		body = append(body, alert(problem{fmt.Sprintf("%d PHP error%s in the last 24 hours", s.RecentErrors, plural(s.RecentErrors)),
 			"Errors and warnings from this site's PHP log.", logs}))
+	}
+	if sh := u.shareRow(s); sh != nil {
+		body = append(body, sh)
 	}
 	body = append(body, container.NewGridWithColumns(2, group(siteRows...), group(dbRows...)))
 	if g := u.gitRow(s); g != nil {

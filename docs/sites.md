@@ -129,6 +129,31 @@ branch, git refuses and SiteMan says which files are in the way.
 changes your files or branches. Commit, pull and push stay in your editor or
 terminal: SiteMan never does them.
 
+### Share a site with people outside the team
+
+**Share** (in the site's header) puts the site on the internet so a client,
+designer or anyone else can open it from anywhere, with nothing to install on
+their side. It goes through a free Cloudflare tunnel (no account needed; the
+first time, SiteMan downloads Cloudflare's small `cloudflared` program by
+itself).
+
+- Pick whether visitors need a password (one is suggested; they type any user
+  name and that password) and when sharing stops by itself: 1 hour, 2 hours,
+  8 hours, 1 day, or until you stop it.
+- You get a random address like `https://quiet-river-ab12.trycloudflare.com`
+  with **Copy Link** (and **Copy Link and Password**). A new share gets a new
+  address.
+- The site's Overview shows it while it's shared, with **Stop Sharing**; Home
+  lists every shared site under Connections.
+- Nothing in the database or files changes: SiteMan swaps the `.test` address
+  for the public one on the way out (pages, CSS, JS, redirects, cookies) and
+  back on the way in. Logging in to WP Admin through the link works.
+- Only that site is reachable: not your other sites, Adminer or Mailpit.
+  Search engines are told not to index it.
+- Sharing needs the web server on, and stops when SiteMan's service stops
+  (for example when WSL shuts down). Multisite: the main site and
+  subdirectory subsites work; subdomain subsites stay local.
+
 ### Multisite networks
 
 WordPress multisite networks work, with **subdomains** or **subdirectories**

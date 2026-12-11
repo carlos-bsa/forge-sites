@@ -57,6 +57,8 @@ type Daemon struct {
 	dns   *dnsserver.Server // nil while .test DNS is off
 	webOn bool              // Caddy is loaded
 
+	share shares // sites shared on the internet
+
 	dbMu     sync.Mutex
 	dbs      map[string]*dbState // by MariaDB version
 	dbSource string              // "system", "siteman" or "" (none)
@@ -416,6 +418,7 @@ func (d *Daemon) Status() Status {
 		}
 	}
 	st.Lando = d.landoApps()
+	st.Shares = d.Shares()
 	st.Mail.SMTP = fmt.Sprintf("127.0.0.1:%d", cfg.Ports.SMTP)
 	st.Mail.UIPort = cfg.Ports.MailUI
 	if _, err := mailpit.Find(d.Root); err == nil {
@@ -479,6 +482,7 @@ func (d *Daemon) Run(ctx context.Context, interval time.Duration) error {
 		select {
 		case <-ctx.Done():
 			d.Log.Printf("stopping")
+			d.stopAllShares()
 			d.Sup.StopAll()
 			_ = d.Web.Stop()
 			d.mu.Lock()

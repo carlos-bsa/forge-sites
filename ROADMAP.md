@@ -11,6 +11,9 @@ redesign, which will be 1.0.
 
 ## Released
 
+- **0.14.0:** Share a site with people outside the team: a Cloudflare link
+  (random https address), optional password, stops by itself after a chosen
+  time; the database is never changed.
 - **0.13.0:** WordPress multisite networks that use subdirectories
   (`site.test/<sub>/`), alongside subdomain networks.
 - **0.12.0:** Import Database (site > Database): from the site's Lando app,
@@ -40,22 +43,10 @@ redesign, which will be 1.0.
   certificate, or a company self-signed certificate pushed to BSA machines with
   Intune. Needs GitHub secrets (`SIGN_PFX`/`SIGN_PASSWORD`, or Azure's).
 
-- **Share a site with external users** (asked 2026-12-09, like Expose).
-  Recommended: **Cloudflare Tunnel** (`cloudflared`, one binary, outbound
-  only, no router/firewall setup, free). Two modes: *Quick share* (no
-  account, random `*.trycloudflare.com` URL, one click, gone when stopped)
-  and *Team share* later (named tunnel on a BSA domain, stable
-  `<site>-<dev>.share.<domain>` URLs, optional Cloudflare Access email
-  login). A Share button per site with Copy URL, Stop, optional password
-  (Caddy basic auth) and auto-stop after N hours. The WordPress part is the
-  real work: when a request comes in on the share host, the env prepend file
-  defines `WP_HOME`/`WP_SITEURL` for it and an output buffer rewrites leftover
-  `.test` URLs, so the database is never changed. Multisite: main site only
-  at first. Alternatives considered: ngrok (polished, free tier shows a
-  warning page and has limits, paid per user), Expose (PHP-based, needs PHP
-  CLI, custom subdomains need its paid plan or a self-hosted server),
-  Tailscale Funnel (free, needs an account per dev, few ports), self-hosted
-  frp/sish on a VPS (full control, a server to maintain).
+- **Team share** (follow-up to 0.14.0's quick share): a named Cloudflare
+  tunnel on a BSA domain for stable `<site>-<dev>.share.<domain>` addresses
+  that survive restarts, optional Cloudflare Access email login. Needs a
+  domain added to a Cloudflare account and a token for SiteMan.
 
 - **Redis** (asked 2026-12-08): one shared Redis server, a new part with its
   own card and toggle on Home (off by default). Ubuntu's `redis-server`

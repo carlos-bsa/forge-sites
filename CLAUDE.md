@@ -142,6 +142,26 @@ import and stopped after. `Status.Lando` lists running apps (docker ps every
 Lando** (`POST /v1/lando/poweroff` stops every Lando container, like `lando
 poweroff`; falls back to Windows lando.exe when Docker in WSL sees none).
 
+**Sharing (0.14.0).** Site header > Share: a **Cloudflare quick tunnel**
+(chosen over ngrok, Expose, Tailscale Funnel and a self-hosted frp/sish;
+see ROADMAP). `internal/share`: `cloudflared` (one binary from its GitHub
+releases, downloaded into `<root>/cloudflared` on the first share, the user's
+click) runs `tunnel --no-autoupdate --url http://<proxy>` and prints a random
+`https://*.trycloudflare.com`; a Go reverse proxy on 127.0.0.1:<random>
+sends requests to the site's own URL on 127.0.0.1 with the `.test` Host, so
+**the database is never changed**: text responses (HTML, CSS, JS, JSON, XML,
+up to 32 MB), `Location`, `Link` get the `.test` address swapped for the
+public one (with either scheme, `//`, `\/\/` and URL-encoded forms),
+cookies lose their `Domain`, and form/JSON request bodies plus
+`Referer`/`Origin` are swapped back. Optional password (basic auth, any user
+name; checked in the proxy, the `Authorization` header is not passed on),
+`X-Robots-Tag: noindex`. Only that one site is reachable. Shares live in the
+daemon's memory (`POST`/`DELETE /v1/sites/{name}/share`, `Status.Shares`):
+they end at their time limit (1h..1 day or never), on Stop, when the site is
+removed, or when the daemon stops (cloudflared gets SIGTERM via Pdeathsig).
+The proxy port is held only while sharing. "Team share" (named tunnel on a
+BSA domain, stable addresses) is not built: it needs a domain on Cloudflare.
+
 **HTTPS.** Caddy internal CA, trusted per user on Windows (`certutil -user`).
 
 **Mail.** Mailpit at `mailpit.test`; PHP `mail()` via `siteman sendmail`;

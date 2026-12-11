@@ -80,7 +80,7 @@ type WPConfig struct {
 }
 
 // Version is SiteMan's version, shared by the daemon, CLI and app.
-const Version = "0.13.0"
+const Version = "0.14.0"
 
 // Settings is the part of config.json the app edits (POST /v1/settings sets
 // the fields that are not empty).
@@ -129,6 +129,24 @@ type Status struct {
 	// Lando names the Lando apps with running containers (Lando's own proxy
 	// shows as "landoproxyhyperion5000gandalfedition").
 	Lando []string `json:"lando,omitempty"`
+	// Shares are the sites shared on the internet right now.
+	Shares []Share `json:"shares,omitempty"`
+}
+
+// Share is a site shared with people outside the team through a Cloudflare
+// quick tunnel.
+type Share struct {
+	Site     string    `json:"site"`
+	URL      string    `json:"url"`                // https://<words>.trycloudflare.com
+	Password string    `json:"password,omitempty"` // "" = anyone with the link
+	Started  time.Time `json:"started"`
+	Until    time.Time `json:"until,omitempty"` // stops by itself then; zero = until stopped
+}
+
+// ShareRequest starts sharing a site.
+type ShareRequest struct {
+	Password string `json:"password,omitempty"`
+	Hours    int    `json:"hours,omitempty"` // stop after this many hours; 0 = until stopped
 }
 
 // LandoInfo is the Lando app in a site's folder, for importing its database.

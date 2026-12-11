@@ -58,6 +58,8 @@ func (d *Daemon) serveAPI(addr, token string) (func(), error) {
 	mux.HandleFunc("POST /v1/sites/{name}/import", d.handleImport)
 	mux.HandleFunc("GET /v1/mariadb/databases", d.handleDatabases)
 	mux.HandleFunc("POST /v1/lando/poweroff", d.handlePowerOff)
+	mux.HandleFunc("POST /v1/sites/{name}/share", d.handleShare)
+	mux.HandleFunc("DELETE /v1/sites/{name}/share", d.handleUnshare)
 	mux.HandleFunc("GET /v1/sites/{name}/logs", d.handleLogs)
 	mux.HandleFunc("POST /v1/sites/{name}/logs/clear", d.handleClearLog)
 	mux.HandleFunc("POST /v1/mariadb", d.handleMariaDB)
@@ -147,6 +149,7 @@ func (d *Daemon) handleRemove(w http.ResponseWriter, r *http.Request) {
 		return notFound(fmt.Errorf("no recorded site called %s (sites found in a scan folder go away when their folder does)", name))
 	})
 	if err == nil {
+		d.StopShare(name)
 		err = d.Sync()
 	}
 	reply(w, nil, err)

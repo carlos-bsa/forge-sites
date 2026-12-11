@@ -527,6 +527,15 @@ func (u *ui) connections() fyne.CanvasObject {
 	default:
 		rows = append(rows, connRow("Node (nvm)", true, "default "+strings.TrimPrefix(ns.Default, "v"), nil))
 	}
+	for _, sh := range u.st.Shares {
+		sh := sh
+		b := widget.NewButton("Stop", func() { u.call("DELETE", "/v1/sites/"+sh.Site+"/share", nil) })
+		b.Importance = widget.LowImportance
+		open := widget.NewButton("Link", func() { u.showShared(sh) })
+		open.Importance = widget.LowImportance
+		rows = append(rows, container.NewBorder(nil, nil, container.NewHBox(dot(true), widget.NewLabel("Sharing "+shorten(sh.Site, 16))),
+			container.NewHBox(open, b)))
+	}
 	return group(rows...)
 }
 
