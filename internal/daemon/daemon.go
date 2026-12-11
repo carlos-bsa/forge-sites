@@ -108,6 +108,7 @@ func (d *Daemon) Sync() error {
 	source := d.sharedMariaDB(&cfg)
 	installed := php.Installed()
 	views := Resolve(cfg, project.Scan(cfg.ScanFolders), installed)
+	fillRemote(d.Root, views)
 
 	var errs []string
 	want := map[string]bool{}

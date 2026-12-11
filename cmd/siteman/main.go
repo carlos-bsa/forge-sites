@@ -71,6 +71,8 @@ Usage:
   siteman node ...                      Node versions with nvm: status, install, uninstall, default
   siteman pantheon ...                  Terminus login, and pull/push a site's database and files
                                         (siteman pantheon help for the details)
+  siteman wpengine ...                  link WP Engine installs and pull from them (pull only)
+  siteman media <site> on [addr] | off  load uploads missing here from the live site
   siteman terminus <args...>            run Terminus (installed by SiteMan)
   siteman wp <args...>                  run wp-cli with the site's PHP
   siteman secure <site> / unsecure <site>
@@ -143,6 +145,10 @@ func run(args []string) error {
 		return nodeCmd(args[1:])
 	case "pantheon":
 		return pantheonCmd(root, args[1:])
+	case "wpengine":
+		return wpengineCmd(root, args[1:])
+	case "media":
+		return mediaCmd(root, args[1:])
 	case "terminus":
 		return terminusCmd(root, args[1:])
 	case "wp":

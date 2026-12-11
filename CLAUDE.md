@@ -220,6 +220,31 @@ database is dropped (unless a live site uses it) and snapshots removed;
 then `Status.Leftovers` puts a Home banner with Delete Now
 (`DELETE /v1/leftovers/{name}`).
 
+**WP Engine (0.19.0).** **Pull only** (Carlos): nothing is ever sent to
+WP Engine. `internal/pantheon/wpengine.go`. `config.Site.WPEngine` lists
+linked install names; `<root>/wpengine.json` keeps each install's key and
+WordPress address. Linking (`POST /v1/sites/{name}/wpengine`) tries **every**
+`~/.ssh` key that has a `.pub` (in parallel, `ssh -i key -o
+IdentitiesOnly=yes -o BatchMode=yes` to `<i>@<i>.ssh.wpengine.net`, `wp
+option get home`) and keeps the first that answers: WP Engine keys belong
+to a login, teammates with two logins have two keys (Carlos), one key per
+login is enough. Pull (`POST .../wpengine/pull`, job running `siteman
+wpengine pull <site> --from <i> [--db] [--uploads] [--code]`): the DB goes
+through the import pipeline (`Source.WPEngine`: snapshot, `wp db export -`
+over ssh, definers dropped, multisite/home -> .test, plus
+`<i>.wpengine.com`/`.wpenginepowered.com`); files with rsync from
+`/sites/<i>/wp-content/` (uploads; plugins/themes/mu-plugins with --code;
+`cache/` skipped).
+
+**Media from live (0.19.0).** Carlos: pull only the DB and still see
+images. Per site `media_proxy` + `media_from` (`POST /v1/sites/{name}/media`,
+`siteman media`): Caddy `reverse_proxy`s `/wp-content/uploads/*` that is
+**not a file** here and not `*.php` to the origin, Host = upstream, Cookie
+dropped up, Set-Cookie dropped down. Origin: typed address (checked by
+`web.MediaOrigin`), else first linked WP Engine install's home, else
+`https://live-<pantheon>.pantheonsite.io`. Nothing saved locally. Tested
+with real Caddy in `internal/web/media_test.go`.
+
 **HTTPS.** Caddy internal CA, trusted per user on Windows (`certutil -user`).
 
 **Mail.** Mailpit at `mailpit.test`; PHP `mail()` via `siteman sendmail`;
@@ -319,7 +344,6 @@ says so; then the next version is installed by hand once.
 
 The full list of future releases and ideas is in `ROADMAP.md`; keep both in step.
 
-- **WP Engine sync** (db + files via SSH gateway + wp-cli + rsync). Planned.
 - **Import** an existing nginx/MariaDB setup (Setup would offer Import or
   Start fresh; old services disabled, not removed). Planned.
 - wordpress-rust (wprs) was asked about only; not to add.

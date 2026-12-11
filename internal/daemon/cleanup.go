@@ -54,6 +54,7 @@ type cleaner struct {
 	last      time.Time
 	running   bool
 	leftovers []api.Leftover
+	pass      sync.Mutex // one pass at a time (background, Delete Now)
 }
 
 func knownFile(root string) string { return filepath.Join(root, "sites-known.json") }
@@ -167,6 +168,8 @@ func folderExists(p string) bool {
 
 // cleanPass is one cleanup run.
 func (d *Daemon) cleanPass(views []SiteView, now time.Time) error {
+	d.clean.pass.Lock()
+	defer d.clean.pass.Unlock()
 	cfg := d.Store.Get()
 	for _, f := range cfg.ScanFolders {
 		if _, err := os.ReadDir(f); err != nil {

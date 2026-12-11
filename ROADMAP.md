@@ -11,6 +11,11 @@ redesign, which will be 1.0.
 
 ## Released
 
+- **0.19.0:** WP Engine pull (pull only): link installs on a site's WP
+  Engine tab (SiteMan finds which SSH key gets in), pull the database,
+  uploads, plugins and themes. Media from live: uploads missing here load
+  from the live site (WP Engine or Pantheon), so pulling only the database
+  is enough.
 - **0.18.0:** SiteMan cleans up after a site whose folder was deleted: logs,
   env file, jobs, Redis cache and indexes after an hour, its database and
   snapshots after a day (Home shows when, with Delete Now).
@@ -70,8 +75,6 @@ redesign, which will be 1.0.
   that survive restarts, optional Cloudflare Access email login. Needs a
   domain added to a Cloudflare account and a token for SiteMan.
 
-- **WP Engine sync:** pull/push database and files through WP Engine's SSH
-  gateway with wp-cli and rsync, like Pantheon (never to production).
 - **Import an existing setup:** Setup offers "Import" or "Start fresh" for a
   machine that already has nginx/MariaDB sites; old services are disabled,
   not removed. (Importing a site's database is done, 0.12.0.)

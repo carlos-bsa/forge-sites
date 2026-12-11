@@ -226,6 +226,10 @@ func (u *ui) siteDetail(s api.SiteView) fyne.CanvasObject {
 		quick.Add(smallButton("Pull", theme.DownloadIcon(), func() { u.noteRecent(s.Name); u.syncPick(s, "pull") }))
 		quick.Add(smallButton("Push", theme.UploadIcon(), func() { u.noteRecent(s.Name); u.syncPick(s, "push") }))
 	}
+	if len(s.WPEngine) > 0 {
+		inst := s.WPEngine[0].Install
+		quick.Add(smallButton("Pull "+inst, theme.DownloadIcon(), func() { u.noteRecent(s.Name); u.wpePullDialog(s, inst) }))
+	}
 	bg := canvas.NewRectangle(tint(colGold, 0x16))
 	bg.StrokeColor = colBorder
 	bg.StrokeWidth = 1
@@ -239,6 +243,9 @@ func (u *ui) siteDetail(s api.SiteView) fyne.CanvasObject {
 	)
 	if s.Kind == "wordpress" || s.Kind == "php" || s.Host == "pantheon" || s.Pantheon != "" {
 		tabs.Append(container.NewTabItem("Pantheon", scrollPad(u.sitePantheon(s))))
+	}
+	if s.Kind == "wordpress" || len(s.WPEngine) > 0 {
+		tabs.Append(container.NewTabItem("WP Engine", scrollPad(u.siteWPEngine(s))))
 	}
 	if s.Kind != "node" {
 		logs := "Logs"
@@ -377,6 +384,9 @@ func (u *ui) siteOverview(s api.SiteView) fyne.CanvasObject {
 	body = append(body, container.NewGridWithColumns(2, group(siteRows...), group(dbRows...)))
 	if g := u.gitRow(s); g != nil {
 		body = append(body, g)
+	}
+	if s.Kind == "wordpress" {
+		body = append(body, u.mediaRow(s))
 	}
 	if p := s.LastPull; p != nil {
 		what := map[[2]bool]string{{true, true}: "database and files", {true, false}: "database", {false, true}: "files"}[[2]bool{p.DB, p.Files}]

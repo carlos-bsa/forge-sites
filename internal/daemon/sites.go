@@ -39,6 +39,10 @@ func Resolve(cfg config.Config, scanned []project.Info, installedPHP []string) [
 			MariaDB:      versions.MariaDB(cfg, site),
 			WantsMariaDB: info.MariaDB,
 			DB:           site.DB, Secure: site.Secure, Linked: linked, Pantheon: site.Pantheon, Debug: site.Debug, PantheonEnv: site.PantheonEnv,
+			MediaProxy: site.MediaProxy, MediaFrom: site.MediaFrom,
+		}
+		for _, i := range site.WPEngine {
+			v.WPEngine = append(v.WPEngine, api.WPEngineLink{Install: i})
 		}
 		if v.DB == "" {
 			v.DB = mariadb.DefaultDBName(site.Name)
@@ -100,6 +104,9 @@ func WebSites(root string, views []SiteView, installedPHP []string) []web.Site {
 			WordPress: v.Kind == project.WordPress,
 			ErrorLog:  paths.SiteErrorLog(root, v.Name),
 			EnvFile:   v.EnvFile,
+		}
+		if v.MediaProxy {
+			s.MediaFrom = v.MediaOrigin
 		}
 		if v.Multisite {
 			s.Subdir = !siteMultisite(v).Subdomain

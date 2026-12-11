@@ -32,6 +32,9 @@ type Source struct {
 	Pass    string
 	DB      string // database on Server
 	File    string // .sql or .sql.gz
+	// WPEngine is a WP Engine install, read with Key over its SSH gateway.
+	WPEngine string
+	Key      string
 }
 
 func (s Source) String() string {
@@ -42,6 +45,8 @@ func (s Source) String() string {
 		return "database " + s.LocalDB + " on this computer"
 	case s.Server != "":
 		return "database " + s.DB + " on " + s.Server
+	case s.WPEngine != "":
+		return "WP Engine install " + s.WPEngine
 	}
 	return filepath.Base(s.File)
 }
@@ -66,12 +71,17 @@ func Import(w io.Writer, root string, l Local, src Source) error {
 	if !l.WordPress {
 		return nil
 	}
-	return importURLs(w, root, l)
+	var extra []string
+	if src.WPEngine != "" {
+		extra = wpeHosts(src.WPEngine)
+	}
+	return importURLs(w, root, l, extra...)
 }
 
 // importURLs points an imported WordPress database at the site's .test
 // address: the network's domains first (multisite), then the old home URL.
-func importURLs(w io.Writer, root string, l Local) error {
+// extra are more hosts the site was reachable at (WP Engine's own names).
+func importURLs(w io.Writer, root string, l Local, extra ...string) error {
 	var pairs [][2]string
 	url := ""
 	net, err := pullNetwork(w, l)
@@ -90,6 +100,11 @@ func importURLs(w io.Writer, root string, l Local) error {
 		if old != "" && old != l.Domain {
 			fmt.Fprintf(w, "== The imported site was at %s; moving it to %s\n", old, l.Domain)
 			pairs = append(pairs, [2]string{"//" + old, "//" + l.Domain})
+		}
+		for _, h := range extra {
+			if h != old && h != l.Domain {
+				pairs = append(pairs, [2]string{"//" + h, "//" + l.Domain})
+			}
 		}
 	}
 	scheme := map[bool][2]string{true: {"http://", "https://"}, false: {"https://", "http://"}}[l.Secure]
@@ -171,6 +186,11 @@ func open(w io.Writer, l Local, src Source) (r io.ReadCloser, what string, wait 
 		cmd := exec.Command(dumpTool(l.DBClient), "--single-transaction", "--quick", "--routines", "--triggers", "--", src.LocalDB)
 		r, wait, err := startDump(cmd)
 		return r, filepath.Base(cmd.Path) + " " + src.LocalDB, wait, err
+	case src.WPEngine != "":
+		if !ValidInstall(src.WPEngine) || src.Key == "" {
+			return nil, "", nil, fmt.Errorf("invalid WP Engine install %q", src.WPEngine)
+		}
+		return wpeDump(src.WPEngine, src.Key)
 	case src.Server != "":
 		if !validDBName(src.DB) {
 			return nil, "", nil, fmt.Errorf("invalid database name %q", src.DB)

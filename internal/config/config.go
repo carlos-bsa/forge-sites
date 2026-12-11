@@ -29,6 +29,12 @@ type Site struct {
 	// PantheonEnv gives the site Pantheon's environment variables, the way
 	// Lando does, so a committed Pantheon wp-config.php works as it is.
 	PantheonEnv bool `json:"pantheon_env,omitempty"`
+	// WPEngine are the WP Engine installs it pulls from (pull only).
+	WPEngine []string `json:"wpengine,omitempty"`
+	// MediaProxy fetches uploads missing here from the live site; MediaFrom
+	// is its address, "" = the linked WP Engine install or Pantheon live.
+	MediaProxy bool   `json:"media_proxy,omitempty"`
+	MediaFrom  string `json:"media_from,omitempty"`
 }
 
 // Ports SiteMan listens on.
@@ -161,6 +167,7 @@ func clone(c Config) Config {
 	out.Sites = make([]Site, len(c.Sites))
 	for i, s := range c.Sites {
 		s.Domains = append([]string(nil), s.Domains...)
+		s.WPEngine = append([]string(nil), s.WPEngine...)
 		out.Sites[i] = s
 	}
 	if c.RedisDBs != nil {

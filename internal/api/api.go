@@ -26,16 +26,22 @@ type SiteView struct {
 	// Multisite is a WordPress multisite network (subsites on *.<domain>).
 	Multisite bool `json:"multisite,omitempty"`
 	// WantsMariaDB is pantheon.yml's database version, shown but not followed.
-	WantsMariaDB string        `json:"wants_mariadb,omitempty"`
-	WPConfig     *WPConfig     `json:"wp_config,omitempty"`
-	Pantheon     string        `json:"pantheon,omitempty"`     // linked Pantheon site
-	Debug        bool          `json:"debug,omitempty"`        // WordPress debug mode
-	PantheonEnv  bool          `json:"pantheon_env,omitempty"` // Pantheon-style environment variables (like Lando)
-	Services     *SiteServices `json:"services,omitempty"`     // Redis/Elasticsearch settings, while they run
-	EnvFile      string        `json:"env_file,omitempty"`     // the PHP file that sets the site's environment variables
-	Secure       bool          `json:"secure"`
-	Linked       bool          `json:"linked"` // added explicitly, not only found in a scan folder
-	Problems     []string      `json:"problems,omitempty"`
+	WantsMariaDB string         `json:"wants_mariadb,omitempty"`
+	WPConfig     *WPConfig      `json:"wp_config,omitempty"`
+	Pantheon     string         `json:"pantheon,omitempty"`     // linked Pantheon site
+	Debug        bool           `json:"debug,omitempty"`        // WordPress debug mode
+	PantheonEnv  bool           `json:"pantheon_env,omitempty"` // Pantheon-style environment variables (like Lando)
+	Services     *SiteServices  `json:"services,omitempty"`     // Redis/Elasticsearch settings, while they run
+	WPEngine     []WPEngineLink `json:"wpengine,omitempty"`     // linked WP Engine installs (pull only)
+	// Media: uploads missing here are fetched from MediaOrigin (when
+	// MediaProxy is on). MediaFrom is the address the user typed, "" = auto.
+	MediaProxy  bool     `json:"media_proxy,omitempty"`
+	MediaFrom   string   `json:"media_from,omitempty"`
+	MediaOrigin string   `json:"media_origin,omitempty"`
+	EnvFile     string   `json:"env_file,omitempty"` // the PHP file that sets the site's environment variables
+	Secure      bool     `json:"secure"`
+	Linked      bool     `json:"linked"` // added explicitly, not only found in a scan folder
+	Problems    []string `json:"problems,omitempty"`
 	// RecentErrors counts PHP errors and warnings in the site's log over the
 	// last 24 hours (notices and deprecations left out).
 	RecentErrors int `json:"recent_errors,omitempty"`
@@ -43,6 +49,13 @@ type SiteView struct {
 	LastPull *Pull `json:"last_pull,omitempty"`
 	// Git is the site folder's git state; nil when it isn't a repository.
 	Git *GitStatus `json:"git,omitempty"`
+}
+
+// WPEngineLink is a WP Engine install a site pulls from.
+type WPEngineLink struct {
+	Install string `json:"install"`
+	Home    string `json:"home,omitempty"` // its WordPress address
+	Key     string `json:"key,omitempty"`  // the SSH key that gets in
 }
 
 // GitBranches is a site's branches, most recently committed first.
@@ -81,7 +94,7 @@ type WPConfig struct {
 }
 
 // Version is SiteMan's version, shared by the daemon, CLI and app.
-const Version = "0.18.0"
+const Version = "0.19.0"
 
 // Settings is the part of config.json the app edits (POST /v1/settings sets
 // the fields that are not empty).

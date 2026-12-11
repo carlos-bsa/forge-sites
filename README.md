@@ -186,4 +186,4 @@ The Windows app uses cgo (Fyne): `sudo apt install gcc-mingw-w64-x86-64`.
 
 Data lives in `~/.local/share/siteman` (`$SITEMAN_HOME` to move it).
 
-Not built yet: WP Engine sync, importing an existing nginx/MariaDB setup.
+Not built yet: importing an existing nginx/MariaDB setup.

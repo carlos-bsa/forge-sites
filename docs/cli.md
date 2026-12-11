@@ -24,6 +24,8 @@ siteman search [install 8|7]          Elasticsearch's state; download it
 siteman parts redis=on search=off     switch Redis and Elasticsearch
 siteman node help                     nvm versions
 siteman pantheon help                 pull and push
+siteman wpengine link|unlink|pull     WP Engine installs (pull only; siteman wpengine for usage)
+siteman media <site> on [addr] | off  load uploads missing here from live
 siteman terminus ... | siteman wp ... Terminus and wp-cli
 siteman ai ...                        Claude Code and the MCP server
 siteman mcp                           the MCP server itself

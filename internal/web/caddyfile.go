@@ -7,7 +7,9 @@ package web
 
 import (
 	"fmt"
+	"net/url"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
 )
@@ -26,6 +28,9 @@ type Site struct {
 	// subdirectories (/es/): their wp-admin, wp-content, wp-includes and
 	// .php files are the main site's, as WordPress's own .htaccess rules do.
 	Subdir bool
+	// MediaFrom is an origin ("https://example.com") that uploads missing
+	// here are fetched from, so a site works with only its database pulled.
+	MediaFrom string
 }
 
 // Options for the whole server.
@@ -118,6 +123,11 @@ func writeSite(b *strings.Builder, opts Options, s Site) {
 		b.WriteString("\t@msadmin {\n\t\tnot file\n\t\tpath_regexp ^/[_0-9a-zA-Z-]+/wp-admin$\n\t}\n\tredir @msadmin {path}/ 301\n")
 		b.WriteString("\t@msdir {\n\t\tnot file\n\t\tpath_regexp msdir ^/[_0-9a-zA-Z-]+(/wp-(?:admin|content|includes)(?:/.*)?|/[^/]+\\.php)$\n\t}\n\trewrite @msdir {re.msdir.1}\n")
 	}
+	if s.MediaFrom != "" {
+		// Uploads that aren't on disk come from the live site (never PHP).
+		fmt.Fprintf(b, "\t@remotemedia {\n\t\tpath /wp-content/uploads/*\n\t\tnot path *.php\n\t\tnot file\n\t}\n")
+		fmt.Fprintf(b, "\treverse_proxy @remotemedia %s {\n\t\theader_up Host {upstream_hostport}\n\t\theader_up -Cookie\n\t\theader_down -Set-Cookie\n\t}\n", s.MediaFrom)
+	}
 	if s.Socket != "" {
 		// PHP_VALUE gives each site its own error log and environment
 		// variables; the pool is shared.
@@ -155,4 +165,23 @@ func quote(s string) string {
 		return `"` + strings.ReplaceAll(s, `"`, `\"`) + `"`
 	}
 	return s
+}
+
+var originHost = regexp.MustCompile(`^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?(:[0-9]{1,5})?$`)
+
+// MediaOrigin checks an address to fetch missing uploads from and returns
+// its origin (scheme and host). A bare host gets https.
+func MediaOrigin(raw string) (string, error) {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return "", fmt.Errorf("type the live site's address")
+	}
+	if !strings.Contains(raw, "://") {
+		raw = "https://" + raw
+	}
+	u, err := url.Parse(raw)
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.User != nil || !originHost.MatchString(u.Host) {
+		return "", fmt.Errorf("%q isn't a web address like https://www.example.com", raw)
+	}
+	return u.Scheme + "://" + strings.ToLower(u.Host), nil
 }
