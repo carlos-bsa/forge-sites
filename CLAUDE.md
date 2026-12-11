@@ -185,6 +185,12 @@ running as root).
 login, add SSH key, run commands. Per site: pull/push database and files,
 fresh backup by default, wp-cli search-replace, automatic snapshot before
 every pull (last 5 kept). Code is never pulled/pushed (that's git).
+**Run a command (0.15.1):** type-ahead suggestions (`completeEntry`,
+`terminusSuggest` in `cmd/siteman-app/complete.go`) are an inline list under
+the box, **not a PopUp** (a PopUp steals keyboard focus); `SITE`/`ENV`
+placeholders fill with the user's Pantheon sites and dev/test/live, and Run
+refuses a command that still has them. Each account's SSH key lives on its
+account row (no separate SSH key section).
 **Accounts (0.15.0):** every machine token Terminus keeps
 (`~/.terminus/cache/tokens/<email>`) is an account; switching is
 `auth:login --email=`; Log Out of one deletes its token file (and the

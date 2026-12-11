@@ -7,9 +7,18 @@ On the **Pantheon** page:
 1. **Install Terminus** (wp-cli comes with it).
 2. **Log In** with a Pantheon machine token
    (Pantheon dashboard > Personal Settings > Machine Tokens).
-3. **Add to Pantheon** adds your SSH key, needed to copy files.
+3. Your SSH key (needed to copy files) is shown on your account's row;
+   **SSH Key...** picks or creates it and adds it to Pantheon. SiteMan also
+   adds it by itself before the first file pull or push.
 
-The page can also run any Terminus command for you.
+## Run a command
+
+**Run a command** runs any Terminus command. Suggestions show as you type:
+start with part of a command (`env`, `backup`, `wp`...) and pick one with
+Up/Down and Enter or Tab. A command that needs a site comes with `SITE.ENV`;
+picking it offers your Pantheon sites in place of `SITE`, then `dev`, `test`
+and `live` in place of `ENV`. Enter with no suggestion selected runs the
+command. Commands that ask for confirmation need `--yes`.
 
 ## More than one Pantheon account
 

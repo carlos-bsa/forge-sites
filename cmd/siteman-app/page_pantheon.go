@@ -59,6 +59,7 @@ type pantheonState struct {
 	loadingS bool
 	envs     map[string][]string
 	envSel   map[string]string // local site -> chosen environment
+	cmd      string            // the command box's text (kept across redraws)
 }
 
 const machineTokenURL = "https://dashboard.pantheon.io/personal-settings/machine-tokens"
@@ -317,47 +318,39 @@ func (u *ui) pantheonPage() fyne.CanvasObject {
 			muted("Pulls and pushes switch by themselves to the account a site was linked with.")))
 	}
 
-	// SSH key, for files over SFTP.
-	keyText, keyDetail := "No SSH key yet", "SiteMan creates one and adds it to the Pantheon account in use"
-	if st.SSHKey != "" {
-		keyText = shorten(st.SSHKey, 48)
-		keyDetail = "Not added to Pantheon by SiteMan yet"
-		if st.KeyAdded {
-			keyDetail = "Added to " + st.Email
-		}
-	}
-	addKey := widget.NewButton("Add to Pantheon", func() {
-		u.runLive("Adding your SSH key to Pantheon", false, "siteman pantheon key", u.afterPantheon)
-	})
-	if st.KeyAdded {
-		addKey.SetText("Add Again")
-		addKey.Importance = widget.LowImportance
-	}
-	if !st.LoggedIn {
-		addKey.Disable()
-	}
-	keyRows := []fyne.CanvasObject{row(keyText, keyDetail, addKey),
-		muted("Files go over Pantheon's SFTP, which needs the key. SiteMan also adds it by itself before the first file pull or push.")}
+	loginRows = append(loginRows, muted("Each account's SSH key is what file pulls and pushes (Pantheon's SFTP) and remote commands use. SSH Key... picks or creates it and adds it to that account; SiteMan also adds it by itself before the first file pull or push."))
 
 	// Commands.
-	cmd := widget.NewSelectEntry([]string{"site:list", "org:list", "auth:whoami", "env:list SITE", "env:info SITE.ENV",
-		"backup:list SITE.ENV", "env:clear-cache SITE.ENV", "remote:wp SITE.ENV -- plugin list", "upstream:updates:list SITE", "workflow:list SITE"})
-	cmd.SetPlaceHolder("site:list")
+	if st.LoggedIn && u.pan.sites == nil && u.pan.sitesErr == "" && !u.pan.loadingS {
+		u.loadPantheonSites() // for the command box's suggestions
+	}
+	var siteNames []string
+	for _, ps := range u.pan.sites {
+		siteNames = append(siteNames, ps.Name)
+	}
+	cmd := newCompleteEntry(func(text string) []string { return terminusSuggest(text, siteNames) })
+	cmd.SetPlaceHolder("Start typing: site, env, backup, remote:wp...")
+	cmd.SetText(u.pan.cmd)
+	cmd.OnChanged = func(t string) { u.pan.cmd = t; cmd.refreshList() }
 	run := widget.NewButtonWithIcon("Run", theme.MediaPlayIcon(), nil)
 	run.OnTapped = func() {
 		text := strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(cmd.Text), "terminus "))
 		if text == "" {
 			text = "site:list"
 		}
+		if strings.Contains(text, "SITE") || strings.Contains(text, ".ENV") {
+			dialog.ShowInformation("Fill in the site", "Replace SITE (and ENV) first; the list under the box offers your sites.", u.win)
+			return
+		}
 		u.runLive("terminus "+shorten(text, 50), false, "siteman terminus "+text+" --no-interaction </dev/null")
 	}
-	cmd.OnSubmitted = func(string) { run.OnTapped() }
+	cmd.onRun = func(string) { run.OnTapped() }
 	if !st.LoggedIn {
 		run.Disable()
 	}
 	cmdRows := []fyne.CanvasObject{
-		container.NewBorder(nil, nil, widget.NewLabel("terminus"), run, cmd),
-		muted("Replace SITE and ENV with a site name and dev, test, live or a multidev. Commands that ask for confirmation need --yes. In a WSL terminal, terminus works too."),
+		container.NewBorder(nil, nil, container.NewVBox(widget.NewLabel("terminus")), container.NewVBox(run), container.NewVBox(cmd, cmd.Box())),
+		muted("Suggestions show as you type: Up/Down and Enter or Tab take one, and SITE and ENV then offer your sites and dev, test, live. Commands that ask for confirmation need --yes. In a WSL terminal, terminus works too."),
 	}
 
 	refresh := widget.NewButtonWithIcon("", theme.ViewRefreshIcon(), func() { u.pan.status = nil; u.pan.sites = nil; u.loadPantheon() })
@@ -365,7 +358,6 @@ func (u *ui) pantheonPage() fyne.CanvasObject {
 	return pageLayout("Pantheon", intro, refresh,
 		section("Terminus", termRows...),
 		section("Accounts", loginRows...),
-		section("SSH key", keyRows...),
 		section("Run a command", cmdRows...),
 	)
 }
