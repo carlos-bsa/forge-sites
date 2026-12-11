@@ -19,6 +19,7 @@ import (
 	"fyne.io/fyne/v2/widget"
 
 	"siteman/internal/api"
+	"siteman/internal/gitclone"
 	"siteman/internal/siteenv"
 )
 
@@ -508,22 +509,111 @@ func iconButton(icon fyne.Resource, _ string, fn func()) *widget.Button {
 	return b
 }
 
+// addSite adds a site: a folder already in WSL, or a Git repository cloned
+// into the sites folder.
 func (u *ui) addSite() {
+	// A folder already in WSL.
 	path := widget.NewEntry()
 	path.SetPlaceHolder("/var/www/websites/my-site")
+	browse := widget.NewButtonWithIcon("", theme.FolderOpenIcon(), func() { u.pickFolder(path.SetText) })
+	folderPane := widget.NewForm(widget.NewFormItem("Folder in WSL", container.NewBorder(nil, nil, nil, browse, path)))
+
+	// A repository to clone.
+	sitesDir := "/var/www/websites"
+	if f := u.st.Settings.ScanFolders; len(f) > 0 {
+		sitesDir = f[0]
+	}
+	repo := widget.NewEntry()
+	repo.SetPlaceHolder("git@bitbucket.org:team/site.git or https://bitbucket.org/team/site.git")
+	folder := widget.NewEntry()
+	folder.SetPlaceHolder("default: the repository's name")
+	where := note("")
+	var proto *widget.RadioGroup
+	showWhere := func() {
+		r, err := gitclone.Parse(repo.Text)
+		if err != nil {
+			where.SetText("Goes into " + sitesDir + "/<folder>")
+			return
+		}
+		dir := strings.TrimSpace(folder.Text)
+		if dir == "" {
+			dir = r.Name()
+		}
+		addr := r.SSH()
+		if proto.Selected == "HTTPS" {
+			addr = r.HTTPS()
+		}
+		where.SetText("Clones " + addr + " into " + sitesDir + "/" + dir)
+	}
+	proto = widget.NewRadioGroup([]string{"SSH", "HTTPS"}, func(string) { showWhere() })
+	proto.Horizontal = true
+	proto.Required = true
+	proto.SetSelected("SSH")
+	repo.OnChanged = func(v string) {
+		if strings.HasPrefix(strings.TrimSpace(v), "http") {
+			proto.SetSelected("HTTPS")
+		} else if strings.Contains(v, "@") && strings.Contains(v, ":") {
+			proto.SetSelected("SSH")
+		}
+		showWhere()
+	}
+	folder.OnChanged = func(string) { showWhere() }
+	var keyBtn *widget.Button
+	keyBtn = widget.NewButtonWithIcon("Copy My SSH Key", theme.ContentCopyIcon(), func() {
+		go func() {
+			out, err := wslRun(false, "siteman ssh-key --create")
+			fyne.Do(func() {
+				if err != nil {
+					dialog.ShowError(fmt.Errorf("%s", strings.TrimSpace(out)), u.win)
+					return
+				}
+				u.copyText(keyBtn, strings.TrimSpace(out))
+			})
+		}()
+	})
+	keyBtn.Importance = widget.LowImportance
+	showWhere()
+	clonePane := container.NewVBox(
+		widget.NewForm(
+			widget.NewFormItem("Repository", repo),
+			widget.NewFormItem("Clone over", container.NewHBox(proto, layout.NewSpacer(), keyBtn)),
+			widget.NewFormItem("Folder name", folder),
+		),
+		where,
+		muted("SSH uses your WSL SSH key: add it once to your Bitbucket account (Personal settings > SSH keys). HTTPS uses a saved login (Git Credential Manager)."),
+	)
+
+	// The same for both.
 	name := widget.NewEntry()
 	name.SetPlaceHolder("default: the folder name")
 	phpSel := widget.NewSelect(append([]string{"From the project"}, u.st.PHP...), nil)
 	phpSel.SetSelected("From the project")
 	secure := widget.NewCheck("Serve over HTTPS", nil)
-	browse := widget.NewButtonWithIcon("", theme.FolderOpenIcon(), func() { u.pickFolder(path.SetText) })
-	form := []*widget.FormItem{
-		widget.NewFormItem("Folder in WSL", container.NewBorder(nil, nil, nil, browse, path)),
-		widget.NewFormItem("Name", name),
-		widget.NewFormItem("PHP", phpSel),
-		widget.NewFormItem("", secure),
-	}
-	dlg := dialog.NewForm("Add a site", "Add", "Cancel", form, func(ok bool) {
+	common := widget.NewForm(widget.NewFormItem("Name", name), widget.NewFormItem("PHP", phpSel), widget.NewFormItem("", secure))
+
+	const fromFolder, fromRepo = "A folder in WSL", "Clone a Git repository"
+	pane := container.NewStack(folderPane)
+	var dlg *dialog.ConfirmDialog
+	var body *fyne.Container
+	mode := widget.NewRadioGroup([]string{fromFolder, fromRepo}, func(v string) {
+		if v == fromRepo {
+			pane.Objects = []fyne.CanvasObject{clonePane}
+		} else {
+			pane.Objects = []fyne.CanvasObject{folderPane}
+		}
+		pane.Refresh()
+		if dlg != nil {
+			// The dialog sizes itself once: grow it for the taller pane.
+			h := body.MinSize().Height + 130
+			dlg.Resize(fyne.NewSize(680, float32(max(420, h))))
+		}
+	})
+	mode.Horizontal = true
+	mode.Required = true
+	mode.SetSelected(fromFolder)
+
+	body = container.NewVBox(mode, widget.NewSeparator(), pane, widget.NewSeparator(), common)
+	dlg = dialog.NewCustomConfirm("Add a site", "Add", "Cancel", body, func(ok bool) {
 		if !ok {
 			return
 		}
@@ -531,12 +621,60 @@ func (u *ui) addSite() {
 		if strings.HasPrefix(v, "From") {
 			v = ""
 		}
-		u.selectedSite = strings.TrimSpace(name.Text)
-		u.call("POST", "/v1/sites", api.AddRequest{Path: strings.TrimSpace(path.Text),
-			Name: strings.TrimSpace(name.Text), PHP: v, Secure: secure.Checked})
+		siteName := strings.TrimSpace(name.Text)
+		if mode.Selected == fromFolder {
+			u.selectedSite = siteName
+			u.call("POST", "/v1/sites", api.AddRequest{Path: strings.TrimSpace(path.Text),
+				Name: siteName, PHP: v, Secure: secure.Checked})
+			return
+		}
+		r, err := gitclone.Parse(repo.Text)
+		if err != nil {
+			dialog.ShowError(err, u.win)
+			return
+		}
+		args := []string{"siteman", "clone", shq(r.SSH())}
+		if proto.Selected == "HTTPS" {
+			args = []string{"siteman", "clone", shq(r.HTTPS()), "--https"}
+		}
+		dir := strings.TrimSpace(folder.Text)
+		if dir != "" {
+			args = append(args, "--folder", shq(dir))
+		} else {
+			dir = r.Name()
+		}
+		if siteName != "" {
+			args = append(args, "--name", shq(siteName))
+		}
+		if v != "" {
+			args = append(args, "--php", shq(v))
+		}
+		if secure.Checked {
+			args = append(args, "--secure")
+		}
+		if siteName == "" {
+			siteName = dir
+		}
+		u.selectedSite = siteName
+		u.cloneSite(sitesDir, strings.Join(args, " "))
 	}, u.win)
-	dlg.Resize(fyne.NewSize(560, 300))
+	dlg.Resize(fyne.NewSize(680, 420))
 	dlg.Show()
+}
+
+// cloneSite runs the clone as the WSL user, first making sure (as root)
+// that the sites folder exists and the user can write to it.
+func (u *ui) cloneSite(sitesDir, cmd string) {
+	go func() {
+		user, err := wslUser()
+		if err != nil || user == "" || user == "root" {
+			fyne.Do(func() { u.runLive("Cloning", false, "mkdir -p "+shq(sitesDir)+" && "+cmd) })
+			return
+		}
+		script := "mkdir -p " + shq(sitesDir) + " && { runuser -u " + shq(user) + " -- test -w " + shq(sitesDir) +
+			" || chown " + shq(user) + ": " + shq(sitesDir) + "; } && runuser -l " + shq(user) + " -c " + shq(cmd)
+		fyne.Do(func() { u.runLive("Cloning", true, script) })
+	}()
 }
 
 // pickFolder opens a folder picker and passes the WSL path of the choice.

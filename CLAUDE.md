@@ -192,6 +192,20 @@ removed, or when the daemon stops (cloudflared gets SIGTERM via Pdeathsig).
 The proxy port is held only while sharing. "Team share" (named tunnel on a
 BSA domain, stable addresses) is not built: it needs a domain on Cloudflare.
 
+**Clone a site (0.17.0).** Add Site has two modes: a folder in WSL, or
+**Clone a Git repository** (Carlos). `internal/gitclone` parses SSH/HTTPS/
+`ssh://` addresses (strict: no option injection, `--` before the URL) and
+rewrites them to the protocol picked; `siteman clone <addr> [--https]
+[--folder] [--name] [--php] [--secure]` clones into the **first scan
+folder** as the user with `GIT_TERMINAL_PROMPT=0` and `ssh -o BatchMode=yes
+-o StrictHostKeyChecking=accept-new` (never prompts; failures become hints:
+add your SSH key / no saved HTTPS login), removes a half-made folder, then
+adds the site (or just syncs). The app runs it through `runuser -l <user>`
+as root after making sure the sites folder exists and is writable by the
+user (chown only when it isn't). `siteman ssh-key --create` gives the
+user's public key (makes `~/.ssh/id_ed25519` if none) for Copy My SSH Key.
+SiteMan still never commits, pulls or pushes.
+
 **HTTPS.** Caddy internal CA, trusted per user on Windows (`certutil -user`).
 
 **Mail.** Mailpit at `mailpit.test`; PHP `mail()` via `siteman sendmail`;

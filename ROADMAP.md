@@ -11,6 +11,8 @@ redesign, which will be 1.0.
 
 ## Released
 
+- **0.17.0:** Add Site can clone a Git repository (SSH or HTTPS) into the
+  sites folder and add it, with Copy My SSH Key for Bitbucket.
 - **0.16.0:** Redis and Elasticsearch: off until turned on, installed on the
   first Turn On, one server each with every site in its own space (Redis
   database and prefix, index prefix) written into its config; connection

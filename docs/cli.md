@@ -17,6 +17,8 @@ siteman parts                         show the parts
 siteman parts web=off mail=on         switch parts
 siteman snapshot ...                  database snapshots
 siteman mail install                  download Mailpit
+siteman clone <repo> [--https]        clone a repository into the sites folder and add it
+siteman ssh-key [--create]            your SSH public key
 siteman redis [install]               Redis's state; install it (as root)
 siteman search [install 8|7]          Elasticsearch's state; download it
 siteman parts redis=on search=off     switch Redis and Elasticsearch

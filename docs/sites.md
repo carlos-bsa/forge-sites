@@ -11,6 +11,29 @@ To add a folder from somewhere else, press **Add Site** on the Sites page and
 pick the folder, a name, its PHP version ("From the project" reads
 `pantheon.yml`) and whether to serve it over HTTPS.
 
+### Clone a site from its repository
+
+**Add Site > Clone a Git repository** clones a repository straight into the
+sites folder (the first one on General, `/var/www/websites` by default) and
+adds it:
+
+- **Repository:** paste the address from Bitbucket (or GitHub...), SSH
+  (`git@bitbucket.org:team/site.git`) or HTTPS
+  (`https://you@bitbucket.org/team/site.git`).
+- **Clone over:** SSH or HTTPS. SiteMan turns the address into the form you
+  pick, so either one pasted works.
+- **Folder name:** the repository's name unless you type another; the site
+  is named after it (`acme-site.test`).
+- **SSH** uses your SSH key in WSL. Add it once to your account (Bitbucket:
+  Personal settings > SSH keys); **Copy My SSH Key** copies it, and creates
+  one first if you have none.
+- **HTTPS** uses a saved login (Git Credential Manager from Git for Windows).
+  Git never stops to ask for a password; if there's no saved login the clone
+  says so, and SSH is the easy way.
+
+The clone shows its progress in a window; a failed clone leaves no folder
+behind.
+
 **Remove from SiteMan** (on a site's Overview) only stops serving it. Nothing
 is deleted.
 

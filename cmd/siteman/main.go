@@ -38,6 +38,9 @@ Usage:
   siteman sites                         list every site
   siteman add [path] [--name n] [--php 8.3] [--secure]
                                         serve a folder as <name>.test
+  siteman clone <repo> [--ssh|--https] [--folder f] [--name n] [--php 8.3] [--secure]
+                                        clone a repository into the sites folder and add it
+  siteman ssh-key [--create]            your SSH public key (to add to Bitbucket)
   siteman remove <name>                 stop serving a site you added
   siteman php list                      PHP versions installed from the ondrej PPA
   siteman php use <version> [site]      pin a site to a PHP version ("project" to follow its files)
@@ -124,6 +127,10 @@ func run(args []string) error {
 		return partsCmd(root, args[1:])
 	case "redis":
 		return redisCmd(root, args[1:])
+	case "clone":
+		return cloneCmd(root, args[1:])
+	case "ssh-key":
+		return sshKeyCmd(args[1:])
 	case "search":
 		return searchCmd(root, args[1:])
 	case "mcp":
