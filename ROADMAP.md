@@ -11,6 +11,8 @@ redesign, which will be 1.0.
 
 ## Released
 
+- **0.14.4:** Fixed a crash opening a site whose last pull came from a Pantheon
+  site other than the linked one.
 - **0.14.3:** Fixed a crash in Import Database when clicking the chosen source
   again (other option lists can't be cleared by a second click either).
 - **0.14.2:** Shared sites show a QR code: scan it with a phone to open the

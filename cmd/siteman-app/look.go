@@ -3,6 +3,7 @@ package main
 import (
 	_ "embed"
 	"image/color"
+	"reflect"
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/canvas"
@@ -139,7 +140,20 @@ func row(title, detail string, right ...fyne.CanvasObject) fyne.CanvasObject {
 	if detail != "" {
 		left.Add(note(detail))
 	}
-	return container.NewBorder(nil, nil, left, container.NewHBox(right...))
+	// A nil button (an optional action left out) would crash the layout.
+	var objs []fyne.CanvasObject
+	for _, r := range right {
+		if r != nil && !isNilObject(r) {
+			objs = append(objs, r)
+		}
+	}
+	return container.NewBorder(nil, nil, left, container.NewHBox(objs...))
+}
+
+// isNilObject catches a typed nil (a nil *widget.Button in an interface).
+func isNilObject(o fyne.CanvasObject) bool {
+	v := reflect.ValueOf(o)
+	return v.Kind() == reflect.Pointer && v.IsNil()
 }
 
 // kv is a plain "label    value" row.
