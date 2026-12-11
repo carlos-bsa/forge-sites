@@ -7,18 +7,12 @@ redesign, which will be 1.0.
 
 ## Next release
 
-- **App auto-update** (asked 2026-12-11; built, waiting on setup). The app
-  checks the private `carlos-bsa/siteman-releases` repo's latest release
-  (on open and every 6 hours, plus About > Check for Updates) with a
-  read-only token baked into the build; Home shows "SiteMan X is available"
-  with Update. Installed copies download the installer, check it against
-  `SHA256SUMS.txt` and run it silently (`/S /RELAUNCH`: upgrades in place and
-  reopens); portable copies swap their files and restart. Needs: the
-  releases repo (with a first commit) and the `UPDATE_TOKEN` (read-only) and
-  `RELEASES_TOKEN` (write) secrets on the siteman repo.
+(Nothing picked yet.)
 
 ## Released
 
+- **0.11.0:** The app updates itself: Home shows when a new version is out,
+  Update installs it and reopens SiteMan (About > Check for Updates too).
 - **0.10.1:** Git: Switch Branch (local and remote), New Branch from a chosen
   branch, Fetch.
 - **0.10.0:** Git per site (branch, changed files, ahead/behind, New Branch);
