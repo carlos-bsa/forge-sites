@@ -18,18 +18,29 @@ import (
 
 // panStatus is `siteman pantheon status --json`.
 type panStatus struct {
-	Installed bool     `json:"installed"`
-	Path      string   `json:"path"`
-	Own       bool     `json:"own"`
-	Saved     []string `json:"saved"`
-	Version   string   `json:"version"`
-	PHP       string   `json:"php"`
-	LoggedIn  bool     `json:"logged_in"`
-	Email     string   `json:"email"`
-	SSHKey    string   `json:"ssh_key"`
-	KeyAdded  bool     `json:"key_added"`
-	Missing   []string `json:"missing"`
-	Error     string   `json:"error"`
+	Installed bool         `json:"installed"`
+	Path      string       `json:"path"`
+	Own       bool         `json:"own"`
+	Saved     []string     `json:"saved"`
+	Accounts  []panAccount `json:"accounts"`
+	Version   string       `json:"version"`
+	PHP       string       `json:"php"`
+	LoggedIn  bool         `json:"logged_in"`
+	Email     string       `json:"email"`
+	SSHKey    string       `json:"ssh_key"`
+	KeyAdded  bool         `json:"key_added"`
+	Missing   []string     `json:"missing"`
+	Error     string       `json:"error"`
+}
+
+// panAccount is one Pantheon login (Terminus's saved machine token) and its
+// SSH key.
+type panAccount struct {
+	Email    string `json:"email"`
+	Active   bool   `json:"active"`
+	SSHKey   string `json:"ssh_key"`
+	KeyAdded bool   `json:"key_added"`
+	OwnKey   bool   `json:"own_key"`
 }
 
 type panSite struct {
@@ -182,54 +193,79 @@ func (u *ui) pantheonPage() fyne.CanvasObject {
 		termRows = append(termRows, danger(st.Error))
 	}
 
-	// Login.
+	// Accounts: every login Terminus keeps a token for, one in use.
 	var loginRows []fyne.CanvasObject
-	if st.LoggedIn {
-		logout := widget.NewButton("Log Out", func() {
-			dialog.ShowConfirm("Log out of Pantheon?", "Terminus forgets your machine token. Pull and push stop working until you log in again.", func(ok bool) {
+	if !st.LoggedIn {
+		loginRows = append(loginRows, container.NewBorder(nil, nil, container.NewHBox(dot(false), widget.NewLabel("Not logged in")), nil))
+	}
+	for _, a := range st.Accounts {
+		a := a
+		detail := "No SSH key yet"
+		if a.SSHKey != "" {
+			detail = "Key " + a.SSHKey[strings.LastIndex(a.SSHKey, "/")+1:]
+			if a.KeyAdded {
+				detail += ", added to this account"
+			} else {
+				detail += ", not added by SiteMan yet"
+			}
+		}
+		if a.Active {
+			detail = "In use · " + detail
+		}
+		var btns []fyne.CanvasObject
+		if !a.Active {
+			use := widget.NewButton("Use", func() {
+				u.runLong("Switching to "+a.Email, func() (string, error) {
+					out, err := wslRun(false, "siteman pantheon login "+shq("--email="+a.Email))
+					fyne.Do(u.afterPantheon)
+					return out, err
+				})
+			})
+			use.Importance = widget.HighImportance
+			btns = append(btns, use)
+		}
+		key := widget.NewButton("SSH Key...", func() { u.keyDialog(a) })
+		key.Importance = widget.LowImportance
+		out := widget.NewButton("Log Out", func() {
+			dialog.ShowConfirm("Log out "+a.Email+"?", "Terminus forgets this account's machine token; your other accounts stay. To use it again, paste a machine token.", func(ok bool) {
 				if ok {
 					u.runLong("Logging out", func() (string, error) {
-						out, err := wslRun(false, "siteman pantheon logout")
+						out, err := wslRun(false, "siteman pantheon forget "+shq(a.Email))
 						fyne.Do(u.afterPantheon)
 						return out, err
 					})
 				}
 			}, u.win)
 		})
-		logout.Importance = widget.LowImportance
+		out.Importance = widget.LowImportance
+		btns = append(btns, key, out)
+		title := widget.NewLabelWithStyle(a.Email, fyne.TextAlignLeading, fyne.TextStyle{Bold: a.Active})
 		loginRows = append(loginRows, container.NewBorder(nil, nil,
-			container.NewHBox(dot(true), widget.NewLabelWithStyle("Logged in as "+st.Email, fyne.TextAlignLeading, fyne.TextStyle{Bold: true})), logout))
-	} else {
-		token := widget.NewPasswordEntry()
-		token.SetPlaceHolder("Paste your machine token")
-		login := widget.NewButton("Log In", nil)
-		login.Importance = widget.HighImportance
-		login.OnTapped = func() {
-			t := strings.TrimSpace(token.Text)
-			if t == "" {
-				return
-			}
-			u.runLong("Logging in to Pantheon", func() (string, error) {
-				out, err := wslInput("siteman pantheon login", t+"\n")
-				fyne.Do(u.afterPantheon)
-				return out, err
-			})
+			container.NewHBox(dot(a.Active), container.NewVBox(title, note(detail))), container.NewCenter(container.NewHBox(btns...))))
+	}
+
+	token := widget.NewPasswordEntry()
+	token.SetPlaceHolder("Paste a machine token")
+	login := widget.NewButton("Log In", nil)
+	login.Importance = widget.HighImportance
+	if len(st.Accounts) > 0 {
+		login.SetText("Add Account")
+		login.Importance = widget.MediumImportance
+	}
+	login.OnTapped = func() {
+		t := strings.TrimSpace(token.Text)
+		if t == "" {
+			return
 		}
-		token.OnSubmitted = func(string) { login.OnTapped() }
-		link, _ := url.Parse(machineTokenURL)
-		loginRows = append(loginRows,
-			container.NewBorder(nil, nil, container.NewHBox(dot(false), widget.NewLabel("Not logged in")), nil))
-		for _, e := range st.Saved {
-			e := e
-			again := widget.NewButton("Log In", func() {
-				u.runLong("Logging in to Pantheon", func() (string, error) {
-					out, err := wslRun(false, "siteman pantheon login "+shq("--email="+e))
-					fyne.Do(u.afterPantheon)
-					return out, err
-				})
-			})
-			loginRows = append(loginRows, row(e, "Machine token saved by Terminus", again))
-		}
+		u.runLong("Logging in to Pantheon", func() (string, error) {
+			out, err := wslInput("siteman pantheon login", t+"\n")
+			fyne.Do(u.afterPantheon)
+			return out, err
+		})
+	}
+	token.OnSubmitted = func(string) { login.OnTapped() }
+	link, _ := url.Parse(machineTokenURL)
+	if len(st.Accounts) == 0 {
 		email := widget.NewEntry()
 		email.SetPlaceHolder("you@blacksmith.agency")
 		emailLogin := widget.NewButton("Log In", func() {
@@ -251,24 +287,43 @@ func (u *ui) pantheonPage() fyne.CanvasObject {
 				})
 			}()
 		})
-		if len(st.Saved) == 0 {
-			loginRows = append(loginRows,
-				container.NewBorder(nil, nil, widget.NewLabel("Email"), emailLogin, email),
-				muted("If you added a machine token in Terminus before, your email is enough. Otherwise paste the token below."))
-		}
 		loginRows = append(loginRows,
-			container.NewBorder(nil, nil, widget.NewLabel("Token"), login, token),
-			container.NewHBox(muted("Create one in Pantheon under Personal Settings, Machine Tokens:"), widget.NewHyperlink("open", link)),
-		)
+			container.NewBorder(nil, nil, widget.NewLabel("Email"), emailLogin, email),
+			muted("If you added a machine token in Terminus before, your email is enough. Otherwise paste the token below."))
+	}
+	tokenLabel := "Token"
+	if len(st.Accounts) > 0 {
+		tokenLabel = "Another account"
+	}
+	loginRows = append(loginRows,
+		container.NewBorder(nil, nil, widget.NewLabel(tokenLabel), login, token),
+		container.NewBorder(nil, nil, nil, widget.NewHyperlink("Open Machine Tokens", link),
+			muted("Create a token in Pantheon's dashboard, Personal Settings, Machine Tokens (logged in to that account).")),
+	)
+	if len(st.Accounts) > 1 {
+		all := widget.NewButton("Log Out of All", func() {
+			dialog.ShowConfirm("Log out of every Pantheon account?", "Terminus forgets all the machine tokens. Pull and push stop working until you log in again.", func(ok bool) {
+				if ok {
+					u.runLong("Logging out", func() (string, error) {
+						out, err := wslRun(false, "siteman pantheon logout")
+						fyne.Do(u.afterPantheon)
+						return out, err
+					})
+				}
+			}, u.win)
+		})
+		all.Importance = widget.LowImportance
+		loginRows = append(loginRows, container.NewBorder(nil, nil, nil, all,
+			muted("Pulls and pushes switch by themselves to the account a site was linked with.")))
 	}
 
 	// SSH key, for files over SFTP.
-	keyText, keyDetail := "No SSH key yet", "SiteMan creates one and adds it to your Pantheon account"
+	keyText, keyDetail := "No SSH key yet", "SiteMan creates one and adds it to the Pantheon account in use"
 	if st.SSHKey != "" {
 		keyText = shorten(st.SSHKey, 48)
 		keyDetail = "Not added to Pantheon by SiteMan yet"
 		if st.KeyAdded {
-			keyDetail = "Added to your Pantheon account"
+			keyDetail = "Added to " + st.Email
 		}
 	}
 	addKey := widget.NewButton("Add to Pantheon", func() {
@@ -309,10 +364,61 @@ func (u *ui) pantheonPage() fyne.CanvasObject {
 	refresh.Importance = widget.LowImportance
 	return pageLayout("Pantheon", intro, refresh,
 		section("Terminus", termRows...),
-		section("Login", loginRows...),
+		section("Accounts", loginRows...),
 		section("SSH key", keyRows...),
 		section("Run a command", cmdRows...),
 	)
+}
+
+// keyDialog picks an account's SSH key: one in ~/.ssh or a new one, then
+// adds it to that account (switching to it first).
+func (u *ui) keyDialog(a panAccount) {
+	go func() {
+		out, err := wsl("siteman pantheon keys --json")
+		var keys []string
+		if err == nil {
+			_ = json.Unmarshal([]byte(out), &keys)
+		}
+		fyne.Do(func() { u.showKeyDialog(a, keys) })
+	}()
+}
+
+const newKey = "Create a new key for this account"
+
+func (u *ui) showKeyDialog(a panAccount, keys []string) {
+	opts := append([]string{}, keys...)
+	if a.SSHKey != "" && !slices.Contains(opts, a.SSHKey) {
+		opts = append([]string{a.SSHKey}, opts...)
+	}
+	opts = append(opts, newKey)
+	pick := widget.NewRadioGroup(opts, nil)
+	pick.Required = true
+	if a.SSHKey != "" {
+		pick.SetSelected(a.SSHKey)
+	} else {
+		pick.SetSelected(newKey)
+	}
+	text := "Each Pantheon account has its own SSH key, used for its file pulls and pushes and its remote commands. Pick the key that belongs to " + a.Email + "."
+	if !a.Active {
+		text += " SiteMan switches to this account to add the key to it."
+	}
+	d := dialog.NewCustomConfirm("SSH key for "+a.Email, "Use and Add", "Cancel",
+		container.NewVBox(muted(text), pick), func(ok bool) {
+			if !ok {
+				return
+			}
+			choice := pick.Selected
+			if choice == newKey {
+				choice = "new"
+			}
+			script := "siteman pantheon use-key " + shq(a.Email) + " " + shq(choice) + " && siteman pantheon key"
+			if !a.Active {
+				script = "siteman pantheon login " + shq("--email="+a.Email) + " && " + script
+			}
+			u.runLive("SSH key for "+a.Email, false, script, u.afterPantheon)
+		}, u.win)
+	d.Resize(fyne.NewSize(600, 0))
+	d.Show()
 }
 
 func danger(text string) *widget.Label {

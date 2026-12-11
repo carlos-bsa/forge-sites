@@ -174,6 +174,7 @@ func (d *Daemon) handleSitePantheon(w http.ResponseWriter, r *http.Request) {
 		reply(w, nil, badRequest(fmt.Errorf("invalid Pantheon site %q", req.Site)))
 		return
 	}
+	pantheon.LinkedWithActive(d.Root, req.Site)
 	reply(w, nil, d.updateSite(r.PathValue("name"), func(s *config.Site) { s.Pantheon = req.Site }))
 }
 

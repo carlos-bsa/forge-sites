@@ -185,6 +185,17 @@ running as root).
 login, add SSH key, run commands. Per site: pull/push database and files,
 fresh backup by default, wp-cli search-replace, automatic snapshot before
 every pull (last 5 kept). Code is never pulled/pushed (that's git).
+**Accounts (0.15.0):** every machine token Terminus keeps
+(`~/.terminus/cache/tokens/<email>`) is an account; switching is
+`auth:login --email=`; Log Out of one deletes its token file (and the
+`session` file when it was active, then another saved account takes over),
+never `auth:logout` (that forgets all; it's "Log Out of All"). Each account
+has its own SSH key (`<root>/terminus/accounts.json`: keys, which key was
+added to which account, Pantheon site -> account from linking and site
+lists). The active account's key is used through an `ssh` wrapper in
+`<root>/terminus/sshbin` put first on Terminus's PATH (`-i key -o
+IdentitiesOnly=yes`) and rsync's `-e ssh -i`; the default key needs neither.
+Pull/push switch to the site's account first (`useAccountFor`).
 Push's environment list never contains live (0.8.8; the daemon and CLI also
 refuse it). Pull/push from the app run as **jobs in the daemon** (0.8.8,
 `internal/jobs`, `POST /v1/sites/{name}/pantheon/sync`, `GET /v1/jobs/{id}?from=`):

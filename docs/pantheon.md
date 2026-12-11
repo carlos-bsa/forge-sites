@@ -11,6 +11,25 @@ On the **Pantheon** page:
 
 The page can also run any Terminus command for you.
 
+## More than one Pantheon account
+
+If you work with several Pantheon accounts (say your BSA login and a
+client's), log in to each one: paste the other account's machine token under
+**Accounts > Another account** and press **Add Account**.
+
+- Every account is listed; the one in use has a green dot. **Use** switches
+  to another one.
+- **SSH Key...** picks the key that belongs to that account: one of the keys
+  in `~/.ssh`, or **Create a new key for this account**
+  (`~/.ssh/id_ed25519_pantheon_<email>`). SiteMan adds it to that account
+  (switching to it first). From then on, file pulls and pushes and Terminus's
+  remote commands use that key while the account is in use.
+- **Log Out** forgets only that account's token; **Log Out of All** forgets
+  every one.
+- A site remembers which account it was linked (or listed) with, and its
+  pulls and pushes switch to that account by themselves. The job's output
+  says when it switched.
+
 ## Link a site
 
 On a site's **Pantheon** tab, pick its Pantheon site and press **Link**.

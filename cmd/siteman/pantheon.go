@@ -28,8 +28,11 @@ const pantheonUsage = `usage:
   siteman pantheon install              download Terminus and wp-cli
   siteman pantheon login                log in with a machine token read from stdin
   siteman pantheon login --email=<e>    log in with a token Terminus already saved
-  siteman pantheon logout
-  siteman pantheon key                  create an SSH key if needed and add it to Pantheon
+  siteman pantheon logout               log out of every account (Terminus forgets all tokens)
+  siteman pantheon forget <email>       log one account out (forget its token)
+  siteman pantheon key                  add the logged-in account's SSH key to Pantheon (creates one if needed)
+  siteman pantheon keys [--json]        public keys in ~/.ssh
+  siteman pantheon use-key <email> <file.pub|new>   pick an account's SSH key (new = create one)
   siteman pantheon sites [--json]       Pantheon sites your account can reach
   siteman pantheon envs <site> [--json] a Pantheon site's environments
   siteman pantheon link <site> <pantheon-site>   ("" unlinks)
@@ -103,6 +106,35 @@ func pantheonCmd(root string, args []string) error {
 		return nil
 	case "key":
 		return pantheon.EnsureKey(os.Stdout, root, true)
+	case "keys":
+		keys := pantheon.PublicKeys()
+		if asJSON {
+			if keys == nil {
+				keys = []string{}
+			}
+			return printJSON(keys)
+		}
+		fmt.Println(strings.Join(keys, "\n"))
+		return nil
+	case "use-key":
+		if len(args) != 3 {
+			return errors.New("usage: siteman pantheon use-key <email> <file.pub|new>")
+		}
+		pub, err := pantheon.UseKey(os.Stdout, root, args[1], args[2])
+		if err != nil {
+			return err
+		}
+		fmt.Println(args[1], "uses", pub)
+		return nil
+	case "forget":
+		if len(args) != 2 {
+			return errors.New("usage: siteman pantheon forget <email>")
+		}
+		if err := pantheon.Forget(root, args[1]); err != nil {
+			return err
+		}
+		fmt.Println("Logged", args[1], "out of Pantheon")
+		return nil
 	case "sites":
 		sites, err := pantheon.Sites(root)
 		if err != nil {

@@ -174,7 +174,7 @@ func Command(ctx context.Context, root string, args ...string) (*exec.Cmd, error
 	}
 	if !own {
 		cmd := exec.CommandContext(ctx, path, args...)
-		cmd.Env = append(os.Environ(), "TERMINUS_HIDE_UPDATE_MESSAGE=1", "TERMINUS_HIDE_GIT_MODE_WARNING=1")
+		cmd.Env = append(append(os.Environ(), "TERMINUS_HIDE_UPDATE_MESSAGE=1", "TERMINUS_HIDE_GIT_MODE_WARNING=1"), sshEnv(root)...)
 		return cmd, nil
 	}
 	bin, _, err := PHP()
@@ -183,7 +183,7 @@ func Command(ctx context.Context, root string, args ...string) (*exec.Cmd, error
 	}
 	full := append([]string{"-d", "error_reporting=E_ALL&~E_DEPRECATED", Phar(root)}, args...)
 	cmd := exec.CommandContext(ctx, bin, full...)
-	cmd.Env = append(os.Environ(), "TERMINUS_HIDE_UPDATE_MESSAGE=1", "TERMINUS_HIDE_GIT_MODE_WARNING=1")
+	cmd.Env = append(append(os.Environ(), "TERMINUS_HIDE_UPDATE_MESSAGE=1", "TERMINUS_HIDE_GIT_MODE_WARNING=1"), sshEnv(root)...)
 	return cmd, nil
 }
 
@@ -315,18 +315,19 @@ func Version(root string) (string, error) {
 
 // Status is Terminus's state for the app.
 type Status struct {
-	Installed bool     `json:"installed"`
-	Path      string   `json:"path,omitempty"`
-	Own       bool     `json:"own"`             // SiteMan's copy, not one installed before
-	Saved     []string `json:"saved,omitempty"` // emails with a machine token Terminus kept
-	Version   string   `json:"version,omitempty"`
-	PHP       string   `json:"php,omitempty"`
-	LoggedIn  bool     `json:"logged_in"`
-	Email     string   `json:"email,omitempty"`
-	SSHKey    string   `json:"ssh_key,omitempty"` // the local public key's file
-	KeyAdded  bool     `json:"key_added"`         // SiteMan added it to Pantheon
-	Missing   []string `json:"missing,omitempty"` // tools or PHP extensions to install
-	Error     string   `json:"error,omitempty"`
+	Installed bool      `json:"installed"`
+	Path      string    `json:"path,omitempty"`
+	Own       bool      `json:"own"`                // SiteMan's copy, not one installed before
+	Saved     []string  `json:"saved,omitempty"`    // emails with a machine token Terminus kept
+	Accounts  []Account `json:"accounts,omitempty"` // those, with the active one and each one's SSH key
+	Version   string    `json:"version,omitempty"`
+	PHP       string    `json:"php,omitempty"`
+	LoggedIn  bool      `json:"logged_in"`
+	Email     string    `json:"email,omitempty"`
+	SSHKey    string    `json:"ssh_key,omitempty"` // the local public key's file
+	KeyAdded  bool      `json:"key_added"`         // SiteMan added it to Pantheon
+	Missing   []string  `json:"missing,omitempty"` // tools or PHP extensions to install
+	Error     string    `json:"error,omitempty"`
 }
 
 // GetStatus checks Terminus, its login and the SSH key.
@@ -377,6 +378,11 @@ func GetStatus(root string) Status {
 	}
 	st.Email, st.LoggedIn = email, email != ""
 	st.Saved = SavedLogins()
+	st.Accounts = Accounts(root, email)
+	if email != "" {
+		st.SSHKey = KeyFor(root, email)
+		st.KeyAdded = st.SSHKey != "" && keyAddedTo(root, email, st.SSHKey)
+	}
 	return st
 }
 
@@ -391,8 +397,10 @@ func WhoAmI(root string) (string, error) {
 	}
 	out = strings.TrimSpace(out)
 	if strings.Contains(strings.ToLower(out), "not logged in") || !strings.Contains(out, "@") {
+		noteActive(root, "")
 		return "", nil
 	}
+	noteActive(root, out)
 	return out, nil
 }
 
@@ -485,6 +493,17 @@ func Sites(root string) ([]Site, error) {
 		sites = append(sites, Site{Name: r["name"], ID: r["id"], Framework: r["framework"]})
 	}
 	sort.Slice(sites, func(i, j int) bool { return sites[i].Name < sites[j].Name })
+	if email := readAccounts(root).Active; email != "" {
+		// Each site remembers the account that lists it, so its pulls and
+		// pushes switch to that account by themselves.
+		updateAccounts(root, func(a *accountsFile) {
+			for _, st := range sites {
+				if _, known := a.Sites[st.Name]; !known {
+					a.Sites[st.Name] = email
+				}
+			}
+		})
+	}
 	return sites, nil
 }
 

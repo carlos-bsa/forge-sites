@@ -11,6 +11,8 @@ redesign, which will be 1.0.
 
 ## Released
 
+- **0.15.0:** Several Pantheon accounts: log in to each, switch, log one out,
+  and give each its own SSH key; a site's pulls and pushes use its account.
 - **0.14.4:** Fixed a crash opening a site whose last pull came from a Pantheon
   site other than the linked one.
 - **0.14.3:** Fixed a crash in Import Database when clicking the chosen source

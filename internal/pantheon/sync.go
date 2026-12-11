@@ -48,11 +48,19 @@ func keyMarked(root, pub string) bool {
 	return err == nil && strings.TrimSpace(string(data)) == keySum(pub) && keySum(pub) != ""
 }
 
-// EnsureKey makes an SSH key when there is none and adds it to the Pantheon
-// account, once. Files move over SFTP, which needs it.
+// EnsureKey makes sure the logged-in account has an SSH key and adds it to
+// that Pantheon account, once (force: again). Files move over SFTP, which
+// needs it. With no key at all, it creates ~/.ssh/id_ed25519.
 func EnsureKey(w io.Writer, root string, force bool) error {
-	pub, err := PublicKey()
+	email, err := WhoAmI(root)
 	if err != nil {
+		return err
+	}
+	if email == "" {
+		return errors.New("log in to Pantheon first")
+	}
+	pub := KeyFor(root, email)
+	if pub == "" {
 		home, _ := os.UserHomeDir()
 		key := filepath.Join(home, ".ssh", "id_ed25519")
 		if err := os.MkdirAll(filepath.Dir(key), 0o700); err != nil {
@@ -66,21 +74,23 @@ func EnsureKey(w io.Writer, root string, force bool) error {
 		}
 		pub = key + ".pub"
 	}
-	if !force && keyMarked(root, pub) {
+	if !force && keyAddedTo(root, email, pub) {
 		return nil
 	}
-	fmt.Fprintln(w, "Adding", pub, "to your Pantheon account")
+	fmt.Fprintln(w, "Adding", pub, "to Pantheon account", email)
 	if _, err := Output(root, "ssh-key:add", pub); err != nil && !strings.Contains(strings.ToLower(err.Error()), "already") {
 		return err
 	}
-	_ = os.MkdirAll(filepath.Dir(keyMarker(root)), 0o700)
-	return os.WriteFile(keyMarker(root), []byte(keySum(pub)+"\n"), 0o600)
+	sum := keySum(pub)
+	updateAccounts(root, func(a *accountsFile) { a.Added[email] = sum })
+	return nil
 }
 
 // Conn is an environment's SFTP and database addresses.
 type Conn struct {
 	SFTPUser, SFTPHost, SFTPPort       string
 	DBUser, DBPass, DBHost, DBPort, DB string
+	root                               string // for the account's SSH key
 }
 
 // Connection asks Terminus for an environment's connection details.
@@ -100,7 +110,7 @@ func Connection(root, siteEnv string) (Conn, error) {
 		}
 		return ""
 	}
-	c := Conn{SFTPUser: s("sftp_username"), SFTPHost: s("sftp_host"), SFTPPort: s("sftp_port"),
+	c := Conn{root: root, SFTPUser: s("sftp_username"), SFTPHost: s("sftp_host"), SFTPPort: s("sftp_port"),
 		DBUser: s("mysql_username"), DBPass: s("mysql_password"), DBHost: s("mysql_host"), DBPort: s("mysql_port"), DB: s("mysql_database")}
 	if c.SFTPPort == "" {
 		c.SFTPPort = "2222"
@@ -201,6 +211,7 @@ func Pull(w io.Writer, root string, l Local, o Options) error {
 	if err := EnsureLogin(root); err != nil {
 		return err
 	}
+	useAccountFor(w, root, o.Site)
 	if o.Files {
 		if err := EnsureKey(w, root, false); err != nil {
 			return err
@@ -350,6 +361,7 @@ func Push(w io.Writer, root string, l Local, o Options) error {
 	if err := EnsureLogin(root); err != nil {
 		return err
 	}
+	useAccountFor(w, root, o.Site)
 	if o.Files {
 		if err := EnsureKey(w, root, false); err != nil {
 			return err
@@ -482,7 +494,7 @@ func rsync(w io.Writer, c Conn, src, dest string) error {
 	if c.SFTPUser == "" || c.SFTPHost == "" {
 		return errors.New("Terminus didn't give the environment's SFTP address")
 	}
-	ssh := "ssh -p " + c.SFTPPort + " -o StrictHostKeyChecking=accept-new -o BatchMode=yes -o ConnectTimeout=30"
+	ssh := "ssh -p " + c.SFTPPort + " -o StrictHostKeyChecking=accept-new -o BatchMode=yes -o ConnectTimeout=30" + sshOpts(c.root)
 	cmd := exec.Command("rsync", "-rlz", "--size-only", "--ipv4", "--human-readable", "--info=stats1,progress2",
 		"--exclude=.DS_Store", "-e", ssh, src, dest)
 	ShowCmd(w, "rsync", cmd.Args[1:]...)
