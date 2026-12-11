@@ -157,6 +157,9 @@ func (u *ui) aboutPage() fyne.CanvasObject {
 		container.NewCenter(container.NewHBox(data, logs)),
 		container.NewCenter(slow),
 	)
+	if b := u.checkUpdatesButton(); b != nil {
+		top.Add(container.NewCenter(b))
+	}
 	return container.NewPadded(container.NewCenter(top))
 }
 

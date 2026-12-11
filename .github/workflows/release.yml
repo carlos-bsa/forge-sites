@@ -45,22 +45,40 @@ jobs:
         run: |
           sudo apt-get update -q
           sudo apt-get install -yq gcc-mingw-w64-x86-64 zip nsis
+          # The app checks the releases repo for updates, with a read-only
+          # token limited to that repo. No token yet: builds without updates.
+          if [ -n "$UPDATE_TOKEN" ]; then
+            export SITEMAN_UPDATE_REPO="$UPDATE_REPO" SITEMAN_UPDATE_TOKEN="$UPDATE_TOKEN"
+          fi
           ./build.sh
-          cp dist/SiteMan-windows.zip "SiteMan-windows-${{ steps.v.outputs.version }}.zip"
-          cp dist/SiteMan-Setup.exe "SiteMan-Setup-${{ steps.v.outputs.version }}.exe"
-          cp dist/SiteMan-Setup.zip "SiteMan-Setup-${{ steps.v.outputs.version }}.zip"
+          v=${{ steps.v.outputs.version }}
+          cp dist/SiteMan-windows-$v.zip dist/SiteMan-Setup-$v.exe dist/SiteMan-Setup-$v.zip dist/SHA256SUMS.txt .
+          # Release notes: the version's line under "Released" in ROADMAP.md.
+          awk -v v="**$v:**" 'index($0, "- " v) == 1 {on=1; sub(/^- \*\*[^*]*\*\* */, ""); print; next}
+            on && /^  / {sub(/^  /, ""); print; next} on {exit}' ROADMAP.md > notes.md
+          printf '\n\nInstaller: SiteMan-Setup (also zipped); it upgrades an older install in place. Portable: SiteMan-windows zip. SiteMan installs the matching siteman into WSL by itself.\n' >> notes.md
+          cat notes.md
+        env:
+          UPDATE_REPO: ${{ vars.UPDATE_REPO || 'carlos-bsa/siteman-releases' }}
+          UPDATE_TOKEN: ${{ secrets.UPDATE_TOKEN }}
 
       - name: Publish
         if: steps.v.outputs.exists != 'true'
         run: |
           v=${{ steps.v.outputs.version }}
+          files="SiteMan-Setup-$v.exe SiteMan-Setup-$v.zip SiteMan-windows-$v.zip SHA256SUMS.txt"
           if gh release view "v$v" >/dev/null 2>&1; then
             echo "v$v was published meanwhile; nothing to do."
             exit 0
           fi
-          gh release create "v$v" "SiteMan-Setup-$v.exe" "SiteMan-Setup-$v.zip" "SiteMan-windows-$v.zip" \
-            --target "$(git rev-parse HEAD)" \
-            --title "SiteMan $v" \
-            --notes "Windows. Installer: SiteMan-Setup (also zipped); it upgrades an older install in place. Portable: SiteMan-windows zip, unzip and open SiteMan.exe. Either way SiteMan installs the matching siteman into WSL by itself."
+          gh release create "v$v" $files --target "$(git rev-parse HEAD)" --title "SiteMan $v" --notes-file notes.md
+          # The copy the app updates from (it can't read this private repo).
+          if [ -n "$RELEASES_TOKEN" ]; then
+            GH_TOKEN="$RELEASES_TOKEN" gh release create "v$v" $files --repo "$UPDATE_REPO" --title "SiteMan $v" --notes-file notes.md
+          else
+            echo "No RELEASES_TOKEN secret: not published to $UPDATE_REPO."
+          fi
         env:
           GH_TOKEN: ${{ github.token }}
+          UPDATE_REPO: ${{ vars.UPDATE_REPO || 'carlos-bsa/siteman-releases' }}
+          RELEASES_TOKEN: ${{ secrets.RELEASES_TOKEN }}

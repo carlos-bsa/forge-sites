@@ -180,6 +180,19 @@ the roadmap. Its uninstaller asks whether to also remove SiteMan from WSL and
 then runs `SiteMan.exe --uninstall` (the app's own Uninstall dialog, then it
 quits). The app knows it was installed by `uninstall.exe` next to it.
 
+**App updates (2026-12-11).** Carlos chose a **private releases-only repo**
+(`carlos-bsa/siteman-releases`, override with the `UPDATE_REPO` Actions
+variable): no source in it, so the read-only token baked into the app
+(`-X main.updateToken`, from the `UPDATE_TOKEN` secret, limited to that repo)
+can only download builds. The Release workflow also publishes each release
+there with `RELEASES_TOKEN`, plus `SHA256SUMS.txt` (release notes come from
+the version's line in ROADMAP.md). `cmd/siteman-app/update.go`: GitHub
+`releases/latest`, newer than `api.Version` -> Home banner + About "Check for
+Updates"; installed copies run `SiteMan-Setup-<v>.exe /S /RELAUNCH` (silent,
+keeps the desktop shortcut only if it exists, reopens SiteMan); portable
+copies swap files (`.old`, removed next start). A refused token (expired)
+says so; then the next version is installed by hand once.
+
 ## Not done yet / parked
 
 The full list of future releases and ideas is in `ROADMAP.md`; keep both in step.
@@ -187,6 +200,4 @@ The full list of future releases and ideas is in `ROADMAP.md`; keep both in step
 - **WP Engine sync** (db + files via SSH gateway + wp-cli + rsync). Planned.
 - **Import** an existing nginx/MariaDB setup (Setup would offer Import or
   Start fresh; old services disabled, not removed). Planned.
-- **App self-update** (latest.json + zip, read-only token): designed, parked
-  on branch `updater-later` by Carlos's choice. Release host undecided.
 - wordpress-rust (wprs) was asked about only; not to add.

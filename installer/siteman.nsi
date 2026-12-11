@@ -7,6 +7,8 @@
 Unicode true
 !include "MUI2.nsh"
 !include "FileFunc.nsh"
+!include "Sections.nsh"
+!include "LogicLib.nsh"
 
 !ifndef VERSION
   !define VERSION "0.0.0"
@@ -89,6 +91,25 @@ SectionEnd
 Section "Desktop shortcut" SecDesktop
   CreateShortcut "$DESKTOP\SiteMan.lnk" "$INSTDIR\SiteMan.exe"
 SectionEnd
+
+; Silent install (the app's own updater runs "Setup.exe /S /RELAUNCH"): keep
+; the desktop shortcut only if there already is one, and open SiteMan again
+; when done.
+Function .onInit
+  ${If} ${Silent}
+  ${AndIfNot} ${FileExists} "$DESKTOP\SiteMan.lnk"
+    !insertmacro UnselectSection ${SecDesktop}
+  ${EndIf}
+FunctionEnd
+
+Function .onInstSuccess
+  ${GetParameters} $0
+  ClearErrors
+  ${GetOptions} $0 "/RELAUNCH" $1
+  ${IfNot} ${Errors}
+    Exec '"$INSTDIR\SiteMan.exe"'
+  ${EndIf}
+FunctionEnd
 
 !insertmacro MUI_FUNCTION_DESCRIPTION_BEGIN
   !insertmacro MUI_DESCRIPTION_TEXT ${SecApp} "The SiteMan app. It installs SiteMan into WSL by itself when it opens."

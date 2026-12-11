@@ -7,7 +7,15 @@ redesign, which will be 1.0.
 
 ## Next release
 
-(Nothing picked yet.)
+- **App auto-update** (asked 2026-12-11; built, waiting on setup). The app
+  checks the private `carlos-bsa/siteman-releases` repo's latest release
+  (on open and every 6 hours, plus About > Check for Updates) with a
+  read-only token baked into the build; Home shows "SiteMan X is available"
+  with Update. Installed copies download the installer, check it against
+  `SHA256SUMS.txt` and run it silently (`/S /RELAUNCH`: upgrades in place and
+  reopens); portable copies swap their files and restart. Needs: the
+  releases repo (with a first commit) and the `UPDATE_TOKEN` (read-only) and
+  `RELEASES_TOKEN` (write) secrets on the siteman repo.
 
 ## Released
 
@@ -83,9 +91,6 @@ redesign, which will be 1.0.
   WSL), not planned.
 
 ## Parked
-
-- **App self-update** (latest.json + zip, read-only token). Designed; code on
-  branch `updater-later`. Waiting on: where releases are hosted for teammates.
 
 ## Not doing
 

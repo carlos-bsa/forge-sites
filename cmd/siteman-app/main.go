@@ -33,7 +33,8 @@ type page struct {
 }
 
 type ui struct {
-	uninstallMode bool // started by the uninstaller with --uninstall
+	update        *release // a newer SiteMan, when there is one
+	uninstallMode bool     // started by the uninstaller with --uninstall
 	app           fyne.App
 	win           fyne.Window
 
@@ -159,6 +160,9 @@ func main() {
 			return
 		}
 		go u.ensureMailpit(s)
+		if !u.uninstallMode {
+			go u.watchUpdates()
+		}
 		for range time.Tick(10 * time.Second) {
 			u.refresh()
 		}

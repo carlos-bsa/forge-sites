@@ -21,6 +21,12 @@ Get the newest release from the repository's
   example `C:\Tools\SiteMan`) and open **SiteMan.exe**. Keep the three files
   together.
 
+**Updates:** SiteMan checks for a newer version when it opens and every few
+hours. Home then shows "SiteMan X is available" with **Update**, and
+**About > Check for Updates** checks right away. Updating downloads the new
+version, checks it, installs it and opens SiteMan again; your sites keep
+running.
+
 Uninstalling from Windows Settings > Apps asks whether to also remove
 SiteMan from WSL (its service, the `.test` names and its certificate). Site
 folders and databases are never touched.
