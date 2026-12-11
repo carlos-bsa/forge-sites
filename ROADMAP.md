@@ -11,6 +11,8 @@ redesign, which will be 1.0.
 
 ## Released
 
+- **0.14.1:** About no longer shows the "This start" timings (they made the
+  window wider).
 - **0.14.0:** Share a site with people outside the team: a Cloudflare link
   (random https address), optional password, stops by itself after a chosen
   time; the database is never changed.

@@ -206,7 +206,8 @@ wordmark. Checkbox borders use a visible gray (`#9a9aa2`).
 - Taskbar icon: the resource must be named `GLFW_ICON`.
 - No Fyne Select dropdown for the web picker (it crashed); a dialog is used.
 - Crashes go to `%LOCALAPPDATA%\SiteMan\crash.log` and are shown next start;
-  About shows start-step timings and a slow-start stack report.
+  About offers a slow-start stack report when a start was slow (the
+  "This start" timings line was removed in 0.14.1: it made the page too wide).
 - Startup: one WSL probe, cached last state shown at once, then the agent.
 
 **Releases.** Bump `Version` in `internal/api/api.go`, push to main; the
