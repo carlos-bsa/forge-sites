@@ -185,6 +185,8 @@ func (d *Daemon) Sync() error {
 		}
 	}
 
+	errs = append(errs, d.syncServices(&cfg, views)...)
+
 	// Environment variables first: the web server config points PHP at
 	// these files, and PHP fails on a missing one.
 	if err := d.writeEnv(views, cfg, login); err != nil {
@@ -404,7 +406,8 @@ func (d *Daemon) Status() Status {
 	st := Status{Version: api.Version, Settings: set, MariaDBInstalled: inst, Root: d.Root, LastSync: d.lastSync, LastErr: d.lastErr,
 		PHP: php.Installed(), Procs: d.Sup.States(), Sites: len(d.views), MariaDB: dbs,
 		MariaDBSource: source, MariaDBSystem: sysVersion, MariaDBOff: cfg.MariaDBOff,
-		Parts: api.Parts{Web: !cfg.WebOff, DNS: !cfg.DNSOff, PHP: !cfg.PHPOff, Mail: !cfg.MailOff}}
+		Parts: api.Parts{Web: !cfg.WebOff, DNS: !cfg.DNSOff, PHP: !cfg.PHPOff, Mail: !cfg.MailOff,
+			Redis: cfg.RedisOn, Search: cfg.SearchOn}}
 	if d.Jobs != nil {
 		st.Jobs = d.Jobs.List()
 	}
@@ -439,6 +442,7 @@ func (d *Daemon) Status() Status {
 			}
 		}
 	}
+	st.Redis, st.Search = d.serviceStatus(cfg, st.Procs)
 	st.OtherWeb = OtherWeb()
 	return st
 }
@@ -570,6 +574,14 @@ func (d *Daemon) writeEnv(views []SiteView, cfg config.Config, login mariadb.Log
 		}
 		vals := siteenv.Values{Site: v.Name, URL: v.URL, SMTPPort: cfg.Ports.SMTP,
 			Pantheon: v.PantheonEnv, PantheonID: v.Pantheon, Secret: secret}
+		if sv := v.Services; sv != nil {
+			if sv.RedisPrefix != "" {
+				vals.RedisPort, vals.RedisDB, vals.RedisPrefix = cfg.Ports.Redis, sv.RedisDB, sv.RedisPrefix
+			}
+			if sv.IndexPrefix != "" {
+				vals.SearchURL, vals.IndexPrefix = fmt.Sprintf("http://127.0.0.1:%d", cfg.Ports.Search), sv.IndexPrefix
+			}
+		}
 		if v.DB != "" && login.User != "" {
 			vals.DBName, vals.DBUser, vals.DBPassword, vals.DBHost = v.DB, login.User, login.Password, v.DBHost
 		}
@@ -587,6 +599,15 @@ func (d *Daemon) writeEnv(views []SiteView, cfg config.Config, login mariadb.Log
 					views[i].Problems = append(views[i].Problems, "WordPress multisite needs the web server on ports 80 and 443 (Services page)")
 				}
 			}
+		}
+		if vals.SearchURL != "" && v.Kind == project.WordPress {
+			// ElasticPress, the way Pantheon sets it: before wp-config.php,
+			// so a committed config that leaves them to the host works.
+			if consts == nil {
+				consts = map[string]string{}
+			}
+			consts["EP_HOST"] = vals.SearchURL + "/"
+			consts["EP_INDEX_PREFIX"] = vals.IndexPrefix
 		}
 		file := paths.SiteEnv(d.Root, v.Name)
 		if err := siteenv.Write(file, v.Name, siteenv.Vars(vals), consts); err != nil {

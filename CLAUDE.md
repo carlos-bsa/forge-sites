@@ -63,6 +63,32 @@ card plus Start All / Stop All. General has per-part "Start when the app
 opens" ticks, **all off by default**. "Start SiteMan with WSL" is opt-in.
 HTTP/HTTPS ports are configurable (URLs then carry the port).
 
+**Redis and Elasticsearch (0.16.0).** Two more parts, **off by default**
+(`redis_on`, `search_on` in config.json; `siteman parts redis=on search=on`),
+left out of Start All (Stop All stops them), General ticks default off. One
+server each for every site, on 127.0.0.1 (6379, 9200; `Ports.Redis`,
+`Ports.Search`), no login. Nothing is assigned by hand: while a part is on,
+every PHP site gets its own space. **Redis:** Ubuntu's `redis-server` (apt,
+the user's Turn On runs `siteman redis install` as root, which also installs
+`phpX.Y-redis` for every PHP version and disables Ubuntu's `redis-server`
+service), run by the daemon with `--databases 256`, data in `<root>/redis`.
+Each site gets a database number kept in `config.RedisDBs` (lowest free from
+1, never reshuffled) and prefix `<site>:`, written as `WP_REDIS_*` and
+`WP_CACHE_KEY_SALT` in SiteMan's local config, `SITEMAN_REDIS_*` env vars,
+and `CACHE_HOST/PORT/PASSWORD/DB` for Pantheon-env sites (WP Redis).
+Per-site Flush (`POST /v1/sites/{name}/redis/flush`, FLUSHDB on its number).
+**Elasticsearch:** Elastic's own tarball (bundled Java), downloaded on the
+user's click (line 8 or 7.17; newest from artifacts-api, pinned fallback;
+SHA-512 checked) into `<root>/elasticsearch/<version>`, run by the daemon as
+the user (refuses root) with its own `ES_PATH_CONF`, single node, security,
+ML and GeoIP off, disk watermarks off, 512 MB heap; data per major version.
+`config.Search` picks the version (`POST /v1/search/version`). Its constants
+`EP_HOST`/`EP_INDEX_PREFIX` (`<site>-`) go in the **env prepend file**, not
+wp-config-local.php: Pantheon defines them before wp-config.php, so sites
+must not define them again. Settings appear only while the part is on.
+Services page and Home cards show Connect a tool (host, port, URL, copy
+buttons) for Navicat, RedisInsight, Elasticvue and the like.
+
 **PHP.** ondrej/php PPA via apt; Ubuntu's `phpX.Y-fpm` services are disabled;
 the daemon runs the `php-fpmX.Y` binaries with its own pools and ini. No own
 PHP builds. A site's version comes from `pantheon.yml` or is pinned. The

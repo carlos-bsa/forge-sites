@@ -24,7 +24,7 @@ func partsCmd(root string, args []string) error {
 		}
 		name, val, ok := strings.Cut(a, "=")
 		if !ok || (val != "on" && val != "off") {
-			return errors.New("usage: siteman parts [web=on|off] [dns=on|off] [php=on|off] [mail=on|off] [--config]")
+			return errors.New("usage: siteman parts [web=on|off] [dns=on|off] [php=on|off] [mail=on|off] [redis=on|off] [search=on|off] [--config]")
 		}
 		want[name] = val == "on"
 	}
@@ -56,6 +56,7 @@ func partsCmd(root string, args []string) error {
 		return err
 	}
 	onOff := map[bool]string{true: "on", false: "off"}
-	fmt.Printf("web   %s\ndns   %s\nphp   %s\nmail  %s\n", onOff[st.Parts.Web], onOff[st.Parts.DNS], onOff[st.Parts.PHP], onOff[st.Parts.Mail])
+	fmt.Printf("web     %s\ndns     %s\nphp     %s\nmail    %s\nredis   %s\nsearch  %s\n", onOff[st.Parts.Web], onOff[st.Parts.DNS],
+		onOff[st.Parts.PHP], onOff[st.Parts.Mail], onOff[st.Parts.Redis], onOff[st.Parts.Search])
 	return nil
 }

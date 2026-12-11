@@ -40,6 +40,8 @@ type Ports struct {
 	MariaDB int `json:"mariadb"`
 	SMTP    int `json:"smtp"`
 	MailUI  int `json:"mail_ui"`
+	Redis   int `json:"redis"`
+	Search  int `json:"search"` // Elasticsearch's HTTP port
 }
 
 // Config is the whole of config.json.
@@ -56,12 +58,22 @@ type Config struct {
 	MariaDBOff bool `json:"mariadb_off,omitempty"`
 	// The parts switched off on Home. SiteMan itself (the agent: API, sites,
 	// logs, snapshots, Pantheon) always runs; these hold ports and memory.
-	WebOff  bool   `json:"web_off,omitempty"`  // Caddy, ports 80/443
-	DNSOff  bool   `json:"dns_off,omitempty"`  // .test names inside WSL
-	PHPOff  bool   `json:"php_off,omitempty"`  // PHP-FPM pools
-	MailOff bool   `json:"mail_off,omitempty"` // Mailpit
-	Ports   Ports  `json:"ports"`
-	Sites   []Site `json:"sites"`
+	WebOff  bool `json:"web_off,omitempty"`  // Caddy, ports 80/443
+	DNSOff  bool `json:"dns_off,omitempty"`  // .test names inside WSL
+	PHPOff  bool `json:"php_off,omitempty"`  // PHP-FPM pools
+	MailOff bool `json:"mail_off,omitempty"` // Mailpit
+	// Redis and Elasticsearch are off until switched on (they're only
+	// needed by some sites, and Elasticsearch takes a lot of memory).
+	RedisOn  bool `json:"redis_on,omitempty"`
+	SearchOn bool `json:"search_on,omitempty"`
+	// Search is the Elasticsearch version SiteMan runs ("" = the newest
+	// one installed).
+	Search string `json:"search,omitempty"`
+	// RedisDBs gives each site its own Redis database number, kept so a
+	// site keeps its number when others come and go.
+	RedisDBs map[string]int `json:"redis_dbs,omitempty"`
+	Ports    Ports          `json:"ports"`
+	Sites    []Site         `json:"sites"`
 }
 
 // Default is the config a fresh install starts with.
@@ -73,6 +85,7 @@ func Default() Config {
 		Ports: Ports{
 			HTTP: 80, HTTPS: 443, DNS: 53535, API: 53581,
 			MariaDB: 3306, SMTP: 1025, MailUI: 8025,
+			Redis: 6379, Search: 9200,
 		},
 	}
 }
@@ -150,6 +163,12 @@ func clone(c Config) Config {
 		s.Domains = append([]string(nil), s.Domains...)
 		out.Sites[i] = s
 	}
+	if c.RedisDBs != nil {
+		out.RedisDBs = make(map[string]int, len(c.RedisDBs))
+		for k, v := range c.RedisDBs {
+			out.RedisDBs[k] = v
+		}
+	}
 	return out
 }
 
@@ -216,8 +235,8 @@ func Slug(folder string) string {
 	return out
 }
 
-// SetPart switches one of SiteMan's parts ("web", "dns", "php", "mail") on
-// or off.
+// SetPart switches one of SiteMan's parts ("web", "dns", "php", "mail",
+// "redis", "search") on or off.
 func (c *Config) SetPart(name string, on bool) error {
 	switch name {
 	case "web":
@@ -228,8 +247,35 @@ func (c *Config) SetPart(name string, on bool) error {
 		c.PHPOff = !on
 	case "mail":
 		c.MailOff = !on
+	case "redis":
+		c.RedisOn = on
+	case "search":
+		c.SearchOn = on
 	default:
-		return fmt.Errorf("unknown part %q (want web, dns, php or mail)", name)
+		return fmt.Errorf("unknown part %q (want web, dns, php, mail, redis or search)", name)
 	}
 	return nil
+}
+
+// RedisDB returns site's Redis database number, giving it the lowest free
+// one (from 1; 0 is left for your own use) when it has none. Numbers stay
+// below max. It reports whether the config changed.
+func (c *Config) RedisDB(site string, max int) (int, bool) {
+	if n, ok := c.RedisDBs[site]; ok {
+		return n, false
+	}
+	used := map[int]bool{}
+	for _, n := range c.RedisDBs {
+		used[n] = true
+	}
+	for n := 1; n < max; n++ {
+		if !used[n] {
+			if c.RedisDBs == nil {
+				c.RedisDBs = map[string]int{}
+			}
+			c.RedisDBs[site] = n
+			return n, true
+		}
+	}
+	return 0, false
 }

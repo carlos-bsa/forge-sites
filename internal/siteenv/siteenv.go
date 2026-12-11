@@ -36,6 +36,12 @@ type Values struct {
 	Pantheon   bool   // also set Pantheon's variables
 	PantheonID string // Pantheon site name, for PANTHEON_SITE_NAME
 	Secret     []byte // per-install secret the WordPress keys derive from
+	// Redis and Elasticsearch, while they run (0 / "" otherwise).
+	RedisPort   int
+	RedisDB     int
+	RedisPrefix string
+	SearchURL   string
+	IndexPrefix string
 }
 
 // Vars returns the variables for a site.
@@ -52,6 +58,16 @@ func Vars(v Values) map[string]string {
 	if v.SMTPPort > 0 {
 		m["SITEMAN_SMTP_HOST"] = "127.0.0.1"
 		m["SITEMAN_SMTP_PORT"] = fmt.Sprint(v.SMTPPort)
+	}
+	if v.RedisPort > 0 {
+		m["SITEMAN_REDIS_HOST"] = "127.0.0.1"
+		m["SITEMAN_REDIS_PORT"] = fmt.Sprint(v.RedisPort)
+		m["SITEMAN_REDIS_DB"] = fmt.Sprint(v.RedisDB)
+		m["SITEMAN_REDIS_PREFIX"] = v.RedisPrefix
+	}
+	if v.SearchURL != "" {
+		m["SITEMAN_ELASTICSEARCH_URL"] = v.SearchURL
+		m["SITEMAN_ELASTICSEARCH_PREFIX"] = v.IndexPrefix
 	}
 	if v.DBName != "" {
 		m["SITEMAN_DB_NAME"] = v.DBName
@@ -72,6 +88,13 @@ func Vars(v Values) map[string]string {
 		m["DB_NAME"] = v.DBName
 		m["DB_USER"] = v.DBUser
 		m["DB_PASSWORD"] = v.DBPassword
+		if v.RedisPort > 0 {
+			// Pantheon's object cache (wp-redis) reads these.
+			m["CACHE_HOST"] = "127.0.0.1"
+			m["CACHE_PORT"] = fmt.Sprint(v.RedisPort)
+			m["CACHE_PASSWORD"] = ""
+			m["CACHE_DB"] = fmt.Sprint(v.RedisDB)
+		}
 		for _, k := range []string{"AUTH_KEY", "SECURE_AUTH_KEY", "LOGGED_IN_KEY", "NONCE_KEY",
 			"AUTH_SALT", "SECURE_AUTH_SALT", "LOGGED_IN_SALT", "NONCE_SALT"} {
 			h := hmac.New(sha256.New, v.Secret)

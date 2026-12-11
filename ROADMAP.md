@@ -11,6 +11,10 @@ redesign, which will be 1.0.
 
 ## Released
 
+- **0.16.0:** Redis and Elasticsearch: off until turned on, installed on the
+  first Turn On, one server each with every site in its own space (Redis
+  database and prefix, index prefix) written into its config; connection
+  details with copy buttons for Navicat and other tools; per-site Flush.
 - **0.15.1:** Pantheon page: SSH keys live in the Accounts section (one
   section instead of two); the command box suggests commands, sites and
   environments as you type.
@@ -61,24 +65,6 @@ redesign, which will be 1.0.
   that survive restarts, optional Cloudflare Access email login. Needs a
   domain added to a Cloudflare account and a token for SiteMan.
 
-- **Redis** (asked 2026-12-08): one shared Redis server, a new part with its
-  own card and toggle on Home (off by default). Ubuntu's `redis-server`
-  package, run by SiteMan like PHP-FPM (Ubuntu's own service disabled). Each
-  site gets its own database number and key prefix, and the local config gets
-  `WP_REDIS_HOST/PORT/DATABASE/PREFIX` (plus `CACHE_HOST`/`CACHE_PORT` for
-  Pantheon-style env vars), so the Redis Object Cache plugin and Pantheon's
-  wp-redis work. The phpredis extension is installed for each PHP version in
-  use. Flush button per site.
-- **Elasticsearch** (asked 2026-12-08): for ElasticPress, which Pantheon now
-  supports (Add Ons page, Performance/Elite plans; docs.pantheon.io/guides/
-  pantheon-search/elasticsearch) and WP Engine Smart Search. Official tarball
-  (or OpenSearch) run by SiteMan, a part with its own toggle, off by default
-  because it needs about 1 GB of RAM. Pantheon defines the constants
-  `EP_HOST`, `EP_INDEX_PREFIX` and `EP_CREDENTIALS` before wp-config.php
-  loads (sites must not define them again), so SiteMan does the same in its
-  prepend file: local `EP_HOST`, a per-site `EP_INDEX_PREFIX`, empty
-  credentials. Then the site's committed config works unchanged. Solr is not
-  planned (Pantheon ends Solr 3 support in January 2027).
 - **WP Engine sync:** pull/push database and files through WP Engine's SSH
   gateway with wp-cli and rsync, like Pantheon (never to production).
 - **Import an existing setup:** Setup offers "Import" or "Start fresh" for a

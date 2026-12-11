@@ -193,6 +193,7 @@ func (u *ui) problems() []problem {
 		b := widget.NewButton("Open Mail", func() { u.nav.Select(u.pageIndex("Mail")) })
 		out = append(out, problem{"Mailpit isn't running", "Email from your sites fails until it runs.", b})
 	}
+	out = append(out, u.serviceProblems()...)
 	if st.LastErr != "" {
 		out = append(out, problem{"SiteMan couldn't update your sites", shorten(st.LastErr, 160), nil})
 	}
@@ -355,7 +356,7 @@ func (u *ui) serviceCards() fyne.CanvasObject {
 	if !parts.DNS {
 		dns = stateCard("."+set.TLD+" DNS", "Off", cardOff, u.partButton("dns", false))
 	}
-	return container.NewGridWithColumns(5, web, php, db, mail, dns)
+	return container.NewGridWithColumns(4, web, php, db, mail, dns, u.serviceCard(u.redisSvc()), u.serviceCard(u.searchSvc()))
 }
 
 // homeSite is one row of Recent sites.

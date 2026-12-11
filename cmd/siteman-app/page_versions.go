@@ -158,6 +158,11 @@ func (u *ui) servicesPage() fyne.CanvasObject {
 		{"dns", "DNS (*." + set.TLD + ")", fmt.Sprintf("Port %d", set.DNSPort), true},
 	}
 	dbs := []svc{{"mariadb", "MariaDB", dbDetail, dbOK}}
+	var extras []svc
+	for _, x := range []extraService{u.redisSvc(), u.searchSvc()} {
+		d, state := x.state()
+		extras = append(extras, svc{x.key, x.name, d, state == cardOK && x.st.Ready})
+	}
 	if u.selectedService == "" {
 		u.selectedService = "mariadb"
 	}
@@ -185,6 +190,7 @@ func (u *ui) servicesPage() fyne.CanvasObject {
 	}
 	add("Core", core)
 	add("Database", dbs)
+	add("Cache and search (off until you turn them on)", extras)
 	detail.Objects = []fyne.CanvasObject{u.serviceDetail(u.selectedService)}
 
 	split := container.NewHSplit(container.NewVScroll(container.NewVBox(listRows...)), detail)
@@ -197,6 +203,10 @@ func (u *ui) serviceDetail(key string) fyne.CanvasObject {
 	set := u.st.Settings
 	var body []fyne.CanvasObject
 	switch key {
+	case "redis":
+		body = u.extraServiceDetail(u.redisSvc())
+	case "search":
+		body = u.extraServiceDetail(u.searchSvc())
 	case "web":
 		body = []fyne.CanvasObject{
 			widget.NewLabelWithStyle("Web server (Caddy)", fyne.TextAlignLeading, fyne.TextStyle{Bold: true}),

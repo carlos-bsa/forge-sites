@@ -25,8 +25,13 @@ SiteMan in WSL has two layers:
 | .test DNS | Makes `.test` names reach WSL. |
 | PHP | Runs PHP-FPM for every site, each with its own version. |
 | Mailpit | Catches every email the sites send. |
+| Redis | Object cache, for sites that use one. **Off until you turn it on.** |
+| Elasticsearch | Search for ElasticPress. **Off until you turn it on** (about 1 GB of memory). |
 
 Press **Turn On** / **Turn Off** on a card, or **Start All** / **Stop All**.
+Start All leaves Redis and Elasticsearch alone; Stop All stops them too.
+The first Turn On of Redis or Elasticsearch installs it (see
+[Redis and Elasticsearch](services.md)).
 SiteMan remembers each switch, also after a restart.
 
 **Closing the app stops nothing.** Turn parts off on Home when you're done.

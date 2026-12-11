@@ -79,12 +79,18 @@ func (d *Daemon) localConfig(v *SiteView, cfg config.Config, login mariadb.Login
 	if err != nil {
 		return err
 	}
-	res, err := wpconfig.Ensure(dir, wpconfig.Values{
+	vals := wpconfig.Values{
 		DBName: v.DB, DBUser: login.User, DBPassword: login.Password, DBHost: v.DBHost,
 		URL: v.URL, SMTPPort: cfg.Ports.SMTP, Secret: secret,
 		Debug: v.Debug, DebugLog: paths.SiteErrorLog(d.Root, v.Name),
 		Multisite: v.Multisite,
-	}, replace)
+	}
+	if sv := v.Services; sv != nil {
+		if sv.RedisPrefix != "" {
+			vals.RedisPort, vals.RedisDB, vals.RedisPrefix = cfg.Ports.Redis, sv.RedisDB, sv.RedisPrefix
+		}
+	}
+	res, err := wpconfig.Ensure(dir, vals, replace)
 	if err != nil {
 		v.Problems = append(v.Problems, "local config: "+err.Error())
 		return err

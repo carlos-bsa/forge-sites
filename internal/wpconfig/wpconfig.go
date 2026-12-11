@@ -31,6 +31,11 @@ type Values struct {
 	// Multisite: no WP_HOME/WP_SITEURL (they would send every subsite to the
 	// main one); DOMAIN_CURRENT_SITE is set instead.
 	Multisite bool
+	// Redis, while it runs (0 / "" otherwise). Elasticsearch's constants
+	// are in the site's env file: Pantheon defines them before wp-config.php.
+	RedisPort   int
+	RedisDB     int
+	RedisPrefix string
 }
 
 // State says what SiteMan did with a site's local file.
@@ -199,6 +204,14 @@ func managed(v Values) string {
 		def("WPMS_SMTP_AUTOTLS", false)
 		def("WPMS_LOGS_ENABLED", true) // Pro's email log, handy while testing
 		def("WPMS_LOGS_LOG_EMAIL_CONTENT", true)
+	}
+	if v.RedisPort > 0 {
+		b.WriteString("\n// Redis (switched on in SiteMan): this site's own database number and key\n// prefix, for Redis Object Cache and Pantheon's WP Redis.\n")
+		def("WP_REDIS_HOST", "127.0.0.1")
+		def("WP_REDIS_PORT", v.RedisPort)
+		def("WP_REDIS_DATABASE", v.RedisDB)
+		def("WP_REDIS_PREFIX", v.RedisPrefix)
+		def("WP_CACHE_KEY_SALT", v.RedisPrefix)
 	}
 	if v.Debug {
 		b.WriteString("\n// Debug mode (switched on in SiteMan): notices and warnings go to the site's log,\n// which SiteMan shows; nothing is printed on the page.\n")

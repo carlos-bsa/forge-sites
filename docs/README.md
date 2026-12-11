@@ -13,8 +13,9 @@ itself, so you never have to open a WSL terminal.
 3. [Sites](sites.md): add a site, PHP version, HTTPS, the database and Adminer, wp-config-local.php, environment variables, logs and snapshots
 4. [Pantheon](pantheon.md): log in, link a site, pull and push the database and files
 5. [Mail, Node and AI](tools.md): Mailpit, nvm, Claude Code
-6. [Settings](settings.md): the General, PHP, Services, Setup and About pages
-7. [Troubleshooting](troubleshooting.md): what to do when something looks wrong
+6. [Redis and Elasticsearch](services.md): object cache and search, connecting Navicat or another tool
+7. [Settings](settings.md): the General, PHP, Services, Setup and About pages
+8. [Troubleshooting](troubleshooting.md): what to do when something looks wrong
 
 ## For people working on SiteMan
 

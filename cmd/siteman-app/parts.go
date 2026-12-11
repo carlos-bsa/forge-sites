@@ -18,13 +18,20 @@ import (
 // and the parts below, each switched on and off on Home. WSL remembers
 // their state; closing the app changes nothing.
 
-type partInfo struct{ key, label, hint string }
+// optional parts (Redis, Elasticsearch) stay out of Start All and default
+// to off on General.
+type partInfo struct {
+	key, label, hint string
+	optional         bool
+}
 
 var partList = []partInfo{
-	{"web", "Web server (Caddy)", "Serves your .test sites on SiteMan's ports"},
-	{"dns", ".test DNS", "Resolves .test names inside WSL"},
-	{"php", "PHP", "One PHP-FPM per version your sites use"},
-	{"mail", "Mailpit", "Catches the email your sites send"},
+	{"web", "Web server (Caddy)", "Serves your .test sites on SiteMan's ports", false},
+	{"dns", ".test DNS", "Resolves .test names inside WSL", false},
+	{"php", "PHP", "One PHP-FPM per version your sites use", false},
+	{"mail", "Mailpit", "Catches the email your sites send", false},
+	{"redis", "Redis", "Object cache for the sites that use it", true},
+	{"search", "Elasticsearch", "Search for ElasticPress; about 1 GB of memory", true},
 }
 
 const partKeyPrefix = "startPart."
@@ -33,7 +40,13 @@ const partKeyPrefix = "startPart."
 // "Start SiteMan when the app opens" meant all of them.
 func (u *ui) startPart(key string) bool {
 	p := u.app.Preferences()
-	return p.BoolWithFallback(partKeyPrefix+key, p.Bool(autoStartKey))
+	fallback := p.Bool(autoStartKey)
+	for _, x := range partList {
+		if x.key == key && x.optional {
+			fallback = false
+		}
+	}
+	return p.BoolWithFallback(partKeyPrefix+key, fallback)
 }
 
 func onOff(on bool) string { return map[bool]string{true: "on", false: "off"}[on] }
@@ -205,7 +218,7 @@ func (u *ui) allButton() fyne.CanvasObject {
 			all[p.key] = false
 		}
 		return widget.NewButton("Stop All", func() {
-			dialog.ShowConfirm("Stop everything?", "Caddy, .test DNS, PHP and Mailpit stop, freeing their ports (Lando can run). The app keeps showing your sites. Nothing is deleted.", func(ok bool) {
+			dialog.ShowConfirm("Stop everything?", "Caddy, .test DNS, PHP and Mailpit stop (and Redis and Elasticsearch when on), freeing their ports (Lando can run). The app keeps showing your sites. Nothing is deleted.", func(ok bool) {
 				if ok {
 					u.setParts(all, nil)
 				}
@@ -213,7 +226,9 @@ func (u *ui) allButton() fyne.CanvasObject {
 		})
 	}
 	for _, p := range partList {
-		all[p.key] = true
+		if !p.optional {
+			all[p.key] = true
+		}
 	}
 	b := widget.NewButton("Start All", func() {
 		if u.webChoice() != webCaddy && u.webChoice() != webOff {

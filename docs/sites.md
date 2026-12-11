@@ -91,6 +91,8 @@ folder:
 | `SITEMAN_DB_NAME`, `SITEMAN_DB_USER`, `SITEMAN_DB_PASSWORD`, `SITEMAN_DB_HOST` | the site's database |
 | `SITEMAN_URL` | the site's address |
 | `SITEMAN_SMTP_HOST`, `SITEMAN_SMTP_PORT` | Mailpit |
+| `SITEMAN_REDIS_HOST`, `_PORT`, `_DB`, `_PREFIX` | the site's Redis database and key prefix, while Redis is on |
+| `SITEMAN_ELASTICSEARCH_URL`, `_PREFIX` | Elasticsearch and the site's index prefix, while it is on |
 
 So a team's own `wp-config-local.php` can work on SiteMan and elsewhere:
 

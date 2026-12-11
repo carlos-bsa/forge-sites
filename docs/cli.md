@@ -17,6 +17,9 @@ siteman parts                         show the parts
 siteman parts web=off mail=on         switch parts
 siteman snapshot ...                  database snapshots
 siteman mail install                  download Mailpit
+siteman redis [install]               Redis's state; install it (as root)
+siteman search [install 8|7]          Elasticsearch's state; download it
+siteman parts redis=on search=off     switch Redis and Elasticsearch
 siteman node help                     nvm versions
 siteman pantheon help                 pull and push
 siteman terminus ... | siteman wp ... Terminus and wp-cli

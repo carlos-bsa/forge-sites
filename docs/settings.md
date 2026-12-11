@@ -3,7 +3,8 @@
 ## General
 
 - **Open SiteMan at sign-in.**
-- **Start when the app opens:** which parts (web, DNS, PHP, Mailpit) start
+- **Start when the app opens:** which parts (web, DNS, PHP, Mailpit, Redis,
+  Elasticsearch) start
   with the app. SiteMan itself always starts.
 - **Start SiteMan with WSL:** brings SiteMan back by itself after WSL or
   Windows restarts.

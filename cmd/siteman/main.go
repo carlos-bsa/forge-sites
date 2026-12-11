@@ -52,11 +52,14 @@ Usage:
   siteman db use <version> <site>       move one site to another version ("default" to undo)
   siteman db stop | start               stop MariaDB (it stays off) or start it again
   siteman wpconfig <site> [--replace]   write the site's wp-config-local.php now
-  siteman parts [web=on|off dns=... php=... mail=...] [--config]
+  siteman parts [web=on|off dns=... php=... mail=... redis=... search=...] [--config]
                                         show or switch SiteMan's parts (--config: only
                                         write the choice, for the next start)
   siteman mail                          Mailpit's state and inbox address
   siteman mail install                  download Mailpit, which catches the sites' email
+  siteman redis [install]               Redis's state; install installs it with apt (as root)
+  siteman search [install 8|7] [use <version>]
+                                        Elasticsearch's state; install downloads Elastic's build
   siteman ai status|install|update|connect|disconnect
                                         Claude Code, and SiteMan's tools in it
   siteman mcp                           SiteMan's MCP server for AI tools (stdio)
@@ -119,6 +122,10 @@ func run(args []string) error {
 		return mailCmd(root, args[1:])
 	case "parts":
 		return partsCmd(root, args[1:])
+	case "redis":
+		return redisCmd(root, args[1:])
+	case "search":
+		return searchCmd(root, args[1:])
 	case "mcp":
 		return mcpCmd(root)
 	case "ai":

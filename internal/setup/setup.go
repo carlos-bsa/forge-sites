@@ -441,3 +441,35 @@ func Uninstall(username string, deleteData bool) error {
 	fmt.Println("SiteMan is uninstalled from WSL. Your site folders were not touched.")
 	return nil
 }
+
+// InstallRedis installs Ubuntu's Redis (when missing), the phpredis
+// extension for every PHP version installed (Pantheon's WP Redis needs it;
+// Redis Object Cache uses it when there), and switches off Ubuntu's own
+// redis-server service, so SiteMan's daemon can run Redis on the port while
+// it is switched on.
+func InstallRedis() error {
+	var pkgs []string
+	if _, err := exec.LookPath("redis-server"); err != nil {
+		if _, err := os.Stat("/usr/bin/redis-server"); err != nil {
+			pkgs = append(pkgs, "redis-server", "redis-tools")
+		}
+	}
+	for _, v := range php.Installed() {
+		pkg := "php" + v + "-redis"
+		out, _ := exec.Command("dpkg-query", "-W", "-f", "${db:Status-Status}", pkg).Output()
+		if strings.TrimSpace(string(out)) != "installed" {
+			pkgs = append(pkgs, pkg)
+		}
+	}
+	if len(pkgs) > 0 {
+		if err := AptInstall(pkgs); err != nil {
+			return err
+		}
+		for _, v := range php.Installed() {
+			_ = sudo("systemctl", "disable", "--now", "php"+v+"-fpm") // a new package may re-enable it
+		}
+	}
+	_ = sudo("systemctl", "disable", "--now", "redis-server")
+	fmt.Println("Redis is ready. SiteMan runs it while it is switched on.")
+	return nil
+}

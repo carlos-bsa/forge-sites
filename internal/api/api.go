@@ -26,15 +26,16 @@ type SiteView struct {
 	// Multisite is a WordPress multisite network (subsites on *.<domain>).
 	Multisite bool `json:"multisite,omitempty"`
 	// WantsMariaDB is pantheon.yml's database version, shown but not followed.
-	WantsMariaDB string    `json:"wants_mariadb,omitempty"`
-	WPConfig     *WPConfig `json:"wp_config,omitempty"`
-	Pantheon     string    `json:"pantheon,omitempty"`     // linked Pantheon site
-	Debug        bool      `json:"debug,omitempty"`        // WordPress debug mode
-	PantheonEnv  bool      `json:"pantheon_env,omitempty"` // Pantheon-style environment variables (like Lando)
-	EnvFile      string    `json:"env_file,omitempty"`     // the PHP file that sets the site's environment variables
-	Secure       bool      `json:"secure"`
-	Linked       bool      `json:"linked"` // added explicitly, not only found in a scan folder
-	Problems     []string  `json:"problems,omitempty"`
+	WantsMariaDB string        `json:"wants_mariadb,omitempty"`
+	WPConfig     *WPConfig     `json:"wp_config,omitempty"`
+	Pantheon     string        `json:"pantheon,omitempty"`     // linked Pantheon site
+	Debug        bool          `json:"debug,omitempty"`        // WordPress debug mode
+	PantheonEnv  bool          `json:"pantheon_env,omitempty"` // Pantheon-style environment variables (like Lando)
+	Services     *SiteServices `json:"services,omitempty"`     // Redis/Elasticsearch settings, while they run
+	EnvFile      string        `json:"env_file,omitempty"`     // the PHP file that sets the site's environment variables
+	Secure       bool          `json:"secure"`
+	Linked       bool          `json:"linked"` // added explicitly, not only found in a scan folder
+	Problems     []string      `json:"problems,omitempty"`
 	// RecentErrors counts PHP errors and warnings in the site's log over the
 	// last 24 hours (notices and deprecations left out).
 	RecentErrors int `json:"recent_errors,omitempty"`
@@ -80,7 +81,7 @@ type WPConfig struct {
 }
 
 // Version is SiteMan's version, shared by the daemon, CLI and app.
-const Version = "0.15.1"
+const Version = "0.16.0"
 
 // Settings is the part of config.json the app edits (POST /v1/settings sets
 // the fields that are not empty).
@@ -109,12 +110,14 @@ type Status struct {
 	MariaDBInstalled []string `json:"mariadb_installed"`
 	// MariaDBSource is "system" (Ubuntu's server), "siteman" (one SiteMan
 	// runs) or "" (none yet: Setup asks which version to install).
-	MariaDBSource string `json:"mariadb_source"`
-	MariaDBSystem string `json:"mariadb_system,omitempty"` // Ubuntu's version, if installed
-	MariaDBOff    bool   `json:"mariadb_off,omitempty"`    // stopped with Stop MariaDB
-	DBUser        string `json:"db_user,omitempty"`
-	DBPassword    string `json:"db_password,omitempty"`
-	Mail          Mail   `json:"mail"`
+	MariaDBSource string  `json:"mariadb_source"`
+	MariaDBSystem string  `json:"mariadb_system,omitempty"` // Ubuntu's version, if installed
+	MariaDBOff    bool    `json:"mariadb_off,omitempty"`    // stopped with Stop MariaDB
+	DBUser        string  `json:"db_user,omitempty"`
+	DBPassword    string  `json:"db_password,omitempty"`
+	Mail          Mail    `json:"mail"`
+	Redis         Service `json:"redis"`
+	Search        Service `json:"search"` // Elasticsearch
 	// OtherWeb lists Apache, nginx and friends installed in WSL, which
 	// can hold the ports SiteMan wants.
 	OtherWeb []WebService `json:"other_web,omitempty"`
@@ -180,10 +183,13 @@ type Parts struct {
 	DNS  bool `json:"dns"`
 	PHP  bool `json:"php"`
 	Mail bool `json:"mail"`
+	// Redis and Search (Elasticsearch) are off until switched on.
+	Redis  bool `json:"redis"`
+	Search bool `json:"search"`
 }
 
 // PartNames are the keys POST /v1/parts takes.
-var PartNames = []string{"web", "dns", "php", "mail"}
+var PartNames = []string{"web", "dns", "php", "mail", "redis", "search"}
 
 // WebService is another web server installed in WSL.
 type WebService struct {
@@ -191,6 +197,30 @@ type WebService struct {
 	Label   string `json:"label"` // Apache
 	Running bool   `json:"running"`
 	Enabled bool   `json:"enabled"` // starts with WSL
+}
+
+// Service is the state of Redis or Elasticsearch: one server each, shared by
+// every site, off until switched on. Host and Port are what an outside tool
+// (Navicat, RedisInsight, Elasticvue...) connects to from Windows too: WSL
+// passes localhost through.
+type Service struct {
+	Installed bool     `json:"installed"`
+	Version   string   `json:"version,omitempty"`
+	Versions  []string `json:"versions,omitempty"` // Elasticsearch: every version installed
+	Running   bool     `json:"running"`
+	Ready     bool     `json:"ready"` // answers on its port
+	Host      string   `json:"host"`
+	Port      int      `json:"port"`
+	URL       string   `json:"url,omitempty"`   // Elasticsearch: http://127.0.0.1:9200
+	Error     string   `json:"error,omitempty"` // why it isn't running
+}
+
+// SiteServices is what a site gets from Redis and Elasticsearch while they
+// run: its own Redis database and key prefix, its own index prefix.
+type SiteServices struct {
+	RedisDB     int    `json:"redis_db,omitempty"`
+	RedisPrefix string `json:"redis_prefix,omitempty"`
+	IndexPrefix string `json:"index_prefix,omitempty"`
 }
 
 // Mail is Mailpit's state.

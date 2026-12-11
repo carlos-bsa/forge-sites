@@ -456,6 +456,9 @@ func (u *ui) siteDatabase(s api.SiteView) fyne.CanvasObject {
 		u.copyKV("Password", u.st.DBPassword),
 		actions,
 	}
+	if extra := u.siteServiceRows(s); extra != nil {
+		dbRows = append(dbRows, extra...)
+	}
 	if s.WantsMariaDB != "" && s.WantsMariaDB != s.MariaDB.Version {
 		dbRows = append(dbRows, muted("pantheon.yml asks for MariaDB "+s.WantsMariaDB+". The shared server works for most sites; switch this one above if it doesn't."))
 	}
