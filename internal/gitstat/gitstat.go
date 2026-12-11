@@ -72,10 +72,63 @@ func Parse(out []byte) *Status {
 	return s
 }
 
-// NewBranch creates branch name from the current commit and switches to it.
-// Uncommitted changes come along (git switch -c keeps them).
-func NewBranch(dir, name string) error {
-	name = strings.TrimSpace(name)
+// Branches lists dir's local branches and remote-tracking branches
+// (origin/x), most recently committed first.
+func Branches(dir string) (*api.GitBranches, error) {
+	if _, err := os.Stat(filepath.Join(dir, ".git")); err != nil {
+		return nil, errors.New("this site isn't a git repository")
+	}
+	out, err := run(dir, 15*time.Second, "for-each-ref", "--sort=-committerdate",
+		"--format=%(refname)", "refs/heads", "refs/remotes")
+	if err != nil {
+		return nil, err
+	}
+	b := &api.GitBranches{Local: []string{}, Remote: []string{}}
+	for _, ref := range strings.Split(strings.TrimSpace(string(out)), "\n") {
+		switch {
+		case strings.HasPrefix(ref, "refs/heads/"):
+			b.Local = append(b.Local, strings.TrimPrefix(ref, "refs/heads/"))
+		case strings.HasPrefix(ref, "refs/remotes/") && !strings.HasSuffix(ref, "/HEAD"):
+			b.Remote = append(b.Remote, strings.TrimPrefix(ref, "refs/remotes/"))
+		}
+	}
+	if st, err := Read(dir); err == nil && st != nil {
+		b.Current = st.Branch
+	}
+	return b, nil
+}
+
+// Switch checks out branch. A remote branch (origin/x) switches to the local
+// branch x, creating it to track origin/x when there isn't one yet.
+// Uncommitted changes come along unless they clash with the other branch;
+// then git refuses and nothing changes.
+func Switch(dir, branch string) error {
+	branch = strings.TrimSpace(branch)
+	if branch == "" {
+		return errors.New("pick a branch")
+	}
+	if exists(dir, "refs/heads/"+branch) {
+		_, err := run(dir, 60*time.Second, "switch", "--", branch)
+		return friendly(err)
+	}
+	if exists(dir, "refs/remotes/"+branch) {
+		local := branch[strings.Index(branch, "/")+1:]
+		if exists(dir, "refs/heads/"+local) {
+			_, err := run(dir, 60*time.Second, "switch", "--", local)
+			return friendly(err)
+		}
+		_, err := run(dir, 60*time.Second, "switch", "-c", local, "--track", branch)
+		return friendly(err)
+	}
+	return fmt.Errorf("there's no branch %q", branch)
+}
+
+// NewBranch creates branch name from base (a local or remote branch; "" is
+// the current commit) and switches to it. Uncommitted changes come along.
+// A new branch doesn't track its base: pushing it later creates it on the
+// remote under its own name.
+func NewBranch(dir, name, base string) error {
+	name, base = strings.TrimSpace(name), strings.TrimSpace(base)
 	if name == "" {
 		return errors.New("type a branch name")
 	}
@@ -85,10 +138,61 @@ func NewBranch(dir, name string) error {
 	if _, err := run(dir, 10*time.Second, "check-ref-format", "--branch", name); err != nil {
 		return fmt.Errorf("%q isn't a valid branch name (no spaces, ~ ^ : ? * [ or ..)", name)
 	}
-	if _, err := run(dir, 10*time.Second, "rev-parse", "--verify", "--quiet", "refs/heads/"+name); err == nil {
+	if exists(dir, "refs/heads/"+name) {
 		return fmt.Errorf("a branch named %q already exists", name)
 	}
-	_, err := run(dir, 30*time.Second, "switch", "-c", name)
+	args := []string{"switch", "--no-track", "-c", name}
+	if base != "" {
+		if !exists(dir, "refs/heads/"+base) && !exists(dir, "refs/remotes/"+base) {
+			return fmt.Errorf("there's no branch %q", base)
+		}
+		args = append(args, base)
+	}
+	_, err := run(dir, 60*time.Second, args...)
+	return friendly(err)
+}
+
+// Fetch updates the remote branches (git fetch --all --prune). It never
+// changes local branches or files. SSH keys with a passphrase can't be
+// asked for here, so it fails instead of waiting.
+func Fetch(dir string) error {
+	if _, err := os.Stat(filepath.Join(dir, ".git")); err != nil {
+		return errors.New("this site isn't a git repository")
+	}
+	_, err := run(dir, 2*time.Minute, "fetch", "--all", "--prune")
+	if err != nil {
+		return fmt.Errorf("couldn't reach the remote (%v). Fetch from your terminal or editor once to check your SSH key", err)
+	}
+	return nil
+}
+
+func exists(dir, ref string) bool {
+	_, err := run(dir, 10*time.Second, "show-ref", "--verify", "--quiet", ref)
+	return err == nil
+}
+
+// friendly turns git's "would be overwritten" refusal into something to do.
+func friendly(err error) error {
+	if err == nil {
+		return nil
+	}
+	msg := err.Error()
+	if strings.Contains(msg, "would be overwritten") {
+		var files []string
+		for _, l := range strings.Split(msg, "\n") {
+			if strings.HasPrefix(l, "\t") {
+				files = append(files, strings.TrimSpace(l))
+			}
+		}
+		out := "Your uncommitted changes clash with that branch, so git didn't switch. Commit or stash them first"
+		if len(files) > 0 {
+			if len(files) > 5 {
+				files = append(files[:5], "...")
+			}
+			out += ": " + strings.Join(files, ", ")
+		}
+		return errors.New(out + ".")
+	}
 	return err
 }
 
@@ -96,7 +200,8 @@ func run(dir string, timeout time.Duration, args ...string) ([]byte, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, "git", append([]string{"-C", dir}, args...)...)
-	cmd.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0", "LC_ALL=C")
+	cmd.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0", "LC_ALL=C",
+		"GIT_SSH_COMMAND=ssh -o BatchMode=yes -o ConnectTimeout=15")
 	asOwner(cmd, dir)
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr

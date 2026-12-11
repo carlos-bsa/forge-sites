@@ -111,8 +111,12 @@ upstream (as of the last fetch; SiteMan never fetches). `internal/gitstat`
 runs `git --no-optional-locks status --porcelain=v2 --branch` **as the
 folder's owner** (the daemon is root: avoids "dubious ownership" and keeps
 `.git` files theirs), cached 8s, filled in `GET /v1/sites`. Only write:
-`POST /v1/sites/{name}/git/branch` (`git switch -c`, keeps changes). SiteMan
-never commits, pulls or pushes.
+`GET .../git/branches` (local + remote, newest first),
+`POST .../git/switch` (a remote branch gets a local tracking branch),
+`POST .../git/branch` (`git switch --no-track -c <name> <base>`, base picked
+by the user, local or remote) and `POST .../git/fetch` (`fetch --all --prune`,
+ssh BatchMode so it fails instead of prompting). Changes come along; a clash
+is reported with the files. SiteMan never commits, pulls or pushes.
 
 **HTTPS.** Caddy internal CA, trusted per user on Windows (`certutil -user`).
 

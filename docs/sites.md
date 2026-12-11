@@ -101,8 +101,15 @@ waiting to be pushed or pulled (as of your last fetch). The Sites list and
 Home's recent sites show the branch too, and the Sites filter finds sites by
 branch.
 
-**New Branch** creates a branch from the current commit and switches to it;
-uncommitted changes come along. Commit, pull and push stay in your editor or
+**Switch Branch** lists your branches and the remote ones (`origin/...`),
+with a filter. Picking a remote branch creates the local branch that tracks
+it. **New Branch** asks for a name and which branch to start from (local or
+remote, so you can start from the latest `origin/develop`), then switches to
+it. Either way uncommitted changes come along; if they clash with the other
+branch, git refuses and SiteMan says which files are in the way.
+
+**Fetch** (in both windows) updates the list of remote branches. It never
+changes your files or branches. Commit, pull and push stay in your editor or
 terminal: SiteMan never does them.
 
 ### Multisite networks

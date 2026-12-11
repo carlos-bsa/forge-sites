@@ -3,6 +3,7 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"siteman/internal/api"
 	"strings"
 	"testing"
 )
@@ -39,5 +40,19 @@ func TestDesktopConfig(t *testing.T) {
 	os.WriteFile(f, []byte(`{broken`), 0o644)
 	if err := setDesktop(true); err == nil {
 		t.Fatal("overwrote a broken file")
+	}
+}
+
+func TestBranchItems(t *testing.T) {
+	b := &api.GitBranches{Current: "develop", Local: []string{"develop", "main"}, Remote: []string{"origin/develop", "origin/release"}}
+	sw := branchItems(b, "", false)
+	if len(sw) != 3 || sw[0].note != "current" || sw[2].name != "origin/release" {
+		t.Fatalf("%+v", sw)
+	}
+	if all := branchItems(b, "", true); len(all) != 4 {
+		t.Fatalf("%+v", all)
+	}
+	if f := branchItems(b, "REL", false); len(f) != 1 || f[0].name != "origin/release" {
+		t.Fatalf("%+v", f)
 	}
 }

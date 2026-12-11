@@ -11,6 +11,8 @@ redesign, which will be 1.0.
 
 ## Released
 
+- **0.10.1:** Git: Switch Branch (local and remote), New Branch from a chosen
+  branch, Fetch.
 - **0.10.0:** Git per site (branch, changed files, ahead/behind, New Branch);
   Windows installer (`SiteMan-Setup-<version>.exe`, per user, unsigned).
 - **0.9.0:** WordPress multisite, subdomain networks (Sandridge): detected

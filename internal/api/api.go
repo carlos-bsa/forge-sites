@@ -44,6 +44,13 @@ type SiteView struct {
 	Git *GitStatus `json:"git,omitempty"`
 }
 
+// GitBranches is a site's branches, most recently committed first.
+type GitBranches struct {
+	Current string   `json:"current"`
+	Local   []string `json:"local"`
+	Remote  []string `json:"remote"` // e.g. origin/develop
+}
+
 // GitStatus is a site folder's git state.
 type GitStatus struct {
 	Branch   string `json:"branch,omitempty"`
@@ -73,7 +80,7 @@ type WPConfig struct {
 }
 
 // Version is SiteMan's version, shared by the daemon, CLI and app.
-const Version = "0.10.0"
+const Version = "0.10.1"
 
 // Settings is the part of config.json the app edits (POST /v1/settings sets
 // the fields that are not empty).
