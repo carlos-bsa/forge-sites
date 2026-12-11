@@ -11,6 +11,9 @@ redesign, which will be 1.0.
 
 ## Released
 
+- **0.18.0:** SiteMan cleans up after a site whose folder was deleted: logs,
+  env file, jobs, Redis cache and indexes after an hour, its database and
+  snapshots after a day (Home shows when, with Delete Now).
 - **0.17.0:** Add Site can clone a Git repository (SSH or HTTPS) into the
   sites folder and add it, with Copy My SSH Key for Bitbucket.
 - **0.16.0:** Redis and Elasticsearch: off until turned on, installed on the

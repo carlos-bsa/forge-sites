@@ -81,7 +81,7 @@ type WPConfig struct {
 }
 
 // Version is SiteMan's version, shared by the daemon, CLI and app.
-const Version = "0.17.0"
+const Version = "0.18.0"
 
 // Settings is the part of config.json the app edits (POST /v1/settings sets
 // the fields that are not empty).
@@ -118,6 +118,8 @@ type Status struct {
 	Mail          Mail    `json:"mail"`
 	Redis         Service `json:"redis"`
 	Search        Service `json:"search"` // Elasticsearch
+	// Leftovers are removed sites' databases and snapshots.
+	Leftovers []Leftover `json:"leftovers,omitempty"`
 	// OtherWeb lists Apache, nginx and friends installed in WSL, which
 	// can hold the ports SiteMan wants.
 	OtherWeb []WebService `json:"other_web,omitempty"`
@@ -221,6 +223,19 @@ type SiteServices struct {
 	RedisDB     int    `json:"redis_db,omitempty"`
 	RedisPrefix string `json:"redis_prefix,omitempty"`
 	IndexPrefix string `json:"index_prefix,omitempty"`
+}
+
+// Leftover is what SiteMan keeps of a site whose folder is gone: its
+// database and snapshots, deleted a day after the folder went (or sooner,
+// with Delete Now). Its logs, env file, jobs, Redis keys and search
+// indexes go after an hour.
+type Leftover struct {
+	Site      string    `json:"site"`
+	DB        string    `json:"db,omitempty"`      // "" when there's no database left
+	MariaDB   string    `json:"mariadb,omitempty"` // the version it is on
+	Snapshots int       `json:"snapshots"`
+	Since     time.Time `json:"since"`     // when the folder was last seen
+	DeleteAt  time.Time `json:"delete_at"` // when SiteMan deletes them by itself
 }
 
 // Mail is Mailpit's state.

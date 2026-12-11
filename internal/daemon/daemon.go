@@ -59,6 +59,8 @@ type Daemon struct {
 
 	share shares // sites shared on the internet
 
+	clean cleaner // removes what gone sites leave behind
+
 	dbMu     sync.Mutex
 	dbs      map[string]*dbState // by MariaDB version
 	dbSource string              // "system", "siteman" or "" (none)
@@ -253,6 +255,7 @@ func (d *Daemon) Sync() error {
 	}
 
 	d.views, d.lastSync = views, time.Now()
+	d.maybeClean(views)
 	d.lastErr = strings.Join(errs, "; ")
 	if d.lastErr != "" {
 		return errors.New(d.lastErr)
@@ -443,6 +446,7 @@ func (d *Daemon) Status() Status {
 		}
 	}
 	st.Redis, st.Search = d.serviceStatus(cfg, st.Procs)
+	st.Leftovers = d.Leftovers()
 	st.OtherWeb = OtherWeb()
 	return st
 }

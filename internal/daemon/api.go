@@ -67,6 +67,7 @@ func (d *Daemon) serveAPI(addr, token string) (func(), error) {
 	mux.HandleFunc("POST /v1/mariadb/password", d.handleDBPassword)
 	mux.HandleFunc("POST /v1/parts", d.handleParts)
 	mux.HandleFunc("POST /v1/search/version", d.handleSearchVersion)
+	mux.HandleFunc("DELETE /v1/leftovers/{name}", d.handleDeleteLeftover)
 	mux.HandleFunc("POST /v1/sites/{name}/redis/flush", d.handleRedisFlush)
 	mux.HandleFunc("POST /v1/php/{version}/reload", d.handlePHPReload)
 	mux.HandleFunc("POST /v1/settings", d.handleSettings)

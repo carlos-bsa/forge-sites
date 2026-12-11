@@ -194,6 +194,7 @@ func (u *ui) problems() []problem {
 		out = append(out, problem{"Mailpit isn't running", "Email from your sites fails until it runs.", b})
 	}
 	out = append(out, u.serviceProblems()...)
+	out = append(out, u.leftoverProblems()...)
 	if st.LastErr != "" {
 		out = append(out, problem{"SiteMan couldn't update your sites", shorten(st.LastErr, 160), nil})
 	}

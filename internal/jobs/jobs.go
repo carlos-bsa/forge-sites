@@ -196,3 +196,19 @@ func lastLine(path string, fallback error) string {
 	}
 	return fallback.Error()
 }
+
+// Forget removes a site's finished jobs and their logs (the site is gone).
+func (m *Manager) Forget(site string) int {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	n := 0
+	for id, j := range m.jobs {
+		if j.Site == site && j.State != Running {
+			delete(m.jobs, id)
+			os.Remove(m.jsonPath(id))
+			os.Remove(m.logPath(id))
+			n++
+		}
+	}
+	return n
+}

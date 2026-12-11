@@ -273,3 +273,30 @@ func (u *ui) reloadPHP() {
 		}
 	}
 }
+
+// leftoverProblems are Home's notes about removed sites whose database and
+// snapshots are about to be deleted.
+func (u *ui) leftoverProblems() []problem {
+	var out []problem
+	for _, l := range u.st.Leftovers {
+		l := l
+		var what []string
+		if l.DB != "" {
+			what = append(what, "its database "+l.DB)
+		}
+		if l.Snapshots > 0 {
+			what = append(what, fmt.Sprintf("%d snapshot%s", l.Snapshots, plural(l.Snapshots)))
+		}
+		when := l.DeleteAt.Local().Format("Mon 3:04 PM")
+		b := widget.NewButtonWithIcon("Delete Now", theme.DeleteIcon(), func() {
+			dialog.ShowConfirm("Delete "+l.Site+"'s data now?", "Deletes "+strings.Join(what, " and ")+". There is no undo.", func(ok bool) {
+				if ok {
+					u.call("DELETE", "/v1/leftovers/"+l.Site, nil)
+				}
+			}, u.win)
+		})
+		out = append(out, problem{l.Site + "'s folder is gone",
+			"SiteMan deletes " + strings.Join(what, " and ") + " on " + when + ". Put the folder back before then to keep them.", b})
+	}
+	return out
+}

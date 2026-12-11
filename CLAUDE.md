@@ -206,6 +206,20 @@ user (chown only when it isn't). `siteman ssh-key --create` gives the
 user's public key (makes `~/.ssh/id_ed25519` if none) for Copy My SSH Key.
 SiteMan still never commits, pulls or pushes.
 
+**Cleanup of gone sites (0.18.0).** `internal/daemon/cleanup.go`, a pass
+at most every 5 minutes after a sync. A site is alive while its folder
+exists; `<root>/sites-known.json` keeps each name's last-seen time, database
+and version (names found only on disk, from before 0.18, start waiting when
+first found). **No pass runs while a scan folder can't be read.** Gone for
+`GoneAfter` (1h): its logs (php-, site- and rolled site-<ts>, share-), env
+file, finished jobs, its `config.Sites` entry; its Redis database (flushed,
+number freed) and `<site>-` indexes (not a longer live site's, e.g.
+acme-shop-) once those servers are up. Gone for `DeleteAfter` (24h): its
+database is dropped (unless a live site uses it) and snapshots removed;
+**Carlos chose automatic deletion** over keeping them (2026-12-11). Until
+then `Status.Leftovers` puts a Home banner with Delete Now
+(`DELETE /v1/leftovers/{name}`).
+
 **HTTPS.** Caddy internal CA, trusted per user on Windows (`certutil -user`).
 
 **Mail.** Mailpit at `mailpit.test`; PHP `mail()` via `siteman sendmail`;

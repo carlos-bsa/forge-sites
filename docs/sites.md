@@ -37,6 +37,19 @@ behind.
 **Remove from SiteMan** (on a site's Overview) only stops serving it. Nothing
 is deleted.
 
+### When a site's folder is deleted
+
+SiteMan cleans up after a site whose folder is gone:
+
+- **After an hour:** its logs, environment file, Pantheon job logs, its Redis
+  cache and Elasticsearch indexes, and its settings in SiteMan.
+- **After a day:** its **database and snapshots**, with no undo. Until then
+  Home says when they'll go, with **Delete Now**. Put the folder back (or
+  re-clone it) before then and nothing is lost.
+
+Nothing is cleaned while a sites folder can't be read (say, a drive that
+isn't mounted yet), so a missing drive doesn't count as deleted sites.
+
 ## A site's page
 
 Pick a site on the **Sites** page to see its tabs. The buttons at the top open

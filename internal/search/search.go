@@ -448,3 +448,47 @@ func Ping(port int, timeout time.Duration) (Info, error) {
 
 // Prefix is a site's index prefix (ElasticPress's EP_INDEX_PREFIX).
 func Prefix(site string) string { return site + "-" }
+
+// Indexes lists the index names (system ones, starting with ".", left out).
+func Indexes(port int, timeout time.Duration) ([]string, error) {
+	c := &http.Client{Timeout: timeout}
+	resp, err := c.Get(fmt.Sprintf("http://127.0.0.1:%d/_cat/indices?format=json&h=index", port))
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("list indexes: %s", resp.Status)
+	}
+	var rows []struct {
+		Index string `json:"index"`
+	}
+	if err := json.NewDecoder(io.LimitReader(resp.Body, 8<<20)).Decode(&rows); err != nil {
+		return nil, err
+	}
+	var out []string
+	for _, r := range rows {
+		if r.Index != "" && !strings.HasPrefix(r.Index, ".") {
+			out = append(out, r.Index)
+		}
+	}
+	sort.Strings(out)
+	return out, nil
+}
+
+// DeleteIndex deletes one index by its exact name.
+func DeleteIndex(port int, name string, timeout time.Duration) error {
+	if name == "" || strings.ContainsAny(name, "*,/?#") {
+		return fmt.Errorf("refusing to delete index %q", name)
+	}
+	req, _ := http.NewRequest(http.MethodDelete, fmt.Sprintf("http://127.0.0.1:%d/%s", port, name), nil)
+	resp, err := (&http.Client{Timeout: timeout}).Do(req)
+	if err != nil {
+		return err
+	}
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusOK && resp.StatusCode != http.StatusNotFound {
+		return fmt.Errorf("delete index %s: %s", name, resp.Status)
+	}
+	return nil
+}
