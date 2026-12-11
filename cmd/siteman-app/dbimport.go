@@ -96,9 +96,12 @@ func (u *ui) showImport(s api.SiteView, info api.LandoInfo, dbs []string) {
 	}
 	detail := container.NewStack()
 	pick := widget.NewRadioGroup(opts, func(v string) {
-		detail.Objects = []fyne.CanvasObject{panes[v]}
-		detail.Refresh()
+		if p := panes[v]; p != nil {
+			detail.Objects = []fyne.CanvasObject{p}
+			detail.Refresh()
+		}
 	})
+	pick.Required = true // tapping the chosen one again must not clear it (that crashed 0.12-0.14)
 	if info.Found {
 		pick.SetSelected(fromLando)
 	} else if len(others) > 0 {

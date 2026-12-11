@@ -90,6 +90,7 @@ func (u *ui) logWindow(site string) {
 		go load()
 	})
 	tabs.Horizontal = true
+	tabs.Required = true
 	tabs.SetSelected("PHP errors")
 	follow := widget.NewCheck("Follow", nil)
 	follow.SetChecked(true)

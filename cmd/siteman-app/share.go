@@ -63,6 +63,7 @@ func (u *ui) shareDialog(s api.SiteView) {
 	}
 	length := widget.NewRadioGroup(labels, nil)
 	length.Horizontal = true
+	length.Required = true
 	length.SetSelected("8 hours")
 
 	intro := muted("Anyone with the link can open " + s.Name + " from anywhere, through Cloudflare (free, no account). " +

@@ -209,6 +209,8 @@ wordmark. Checkbox borders use a visible gray (`#9a9aa2`).
   LandoMan (also Fyne) may need the same.
 - Taskbar icon: the resource must be named `GLFW_ICON`.
 - No Fyne Select dropdown for the web picker (it crashed); a dialog is used.
+- RadioGroups must set `Required = true`: a second tap clears the choice
+  and calls OnChanged with "" (crashed Import Database until 0.14.3).
 - Crashes go to `%LOCALAPPDATA%\SiteMan\crash.log` and are shown next start;
   About offers a slow-start stack report when a start was slow (the
   "This start" timings line was removed in 0.14.1: it made the page too wide).

@@ -122,6 +122,7 @@ func (u *ui) webPicker() fyne.CanvasObject {
 	current := u.webChoice()
 	return widget.NewButtonWithIcon("Change", theme.MenuDropDownIcon(), func() {
 		radio := widget.NewRadioGroup(opts, nil)
+		radio.Required = true
 		radio.SetSelected(current)
 		text := widget.NewLabel("Only one can serve ports 80 and 443. Picking Apache or nginx stops Caddy and starts yours; SiteMan never changes their settings.")
 		text.Wrapping = fyne.TextWrapWord
