@@ -63,6 +63,11 @@ redesign, which will be 1.0.
 
 ## Planned
 
+- **Fix: a window that scrolls sideways** (Carlos, 2026-12-11: "this screen
+  keeps dragging to the right and I can't see the main text; make the text
+  wrap inside"). Probably the pull/push job window (its output is set to no
+  wrapping); wrap long lines there and check the other dialogs too.
+
 - **Fix: multidevs missing from Push/Pull** (Carlos, 2026-12-11: pushing
   kem-flow to `bsa-stage` only offered dev and test, then it showed up a
   moment later: the list loads in the background, so show "Loading
