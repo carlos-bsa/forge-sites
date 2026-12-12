@@ -64,7 +64,9 @@ redesign, which will be 1.0.
 ## Planned
 
 - **Fix: multidevs missing from Push/Pull** (Carlos, 2026-12-11: pushing
-  kem-flow to `bsa-stage` only offered dev and test). Likely causes: the app
+  kem-flow to `bsa-stage` only offered dev and test, then it showed up a
+  moment later: the list loads in the background, so show "Loading
+  environments..." until it's in). Other causes to rule out: the app
   falls back to dev/test/live silently when `siteman pantheon envs` fails
   (e.g. another Pantheon account is active), and the list is cached per site
   until the app restarts, so a multidev made later never shows. Fix: list
