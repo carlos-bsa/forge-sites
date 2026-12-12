@@ -63,6 +63,14 @@ redesign, which will be 1.0.
 
 ## Planned
 
+- **Fix: multidevs missing from Push/Pull** (Carlos, 2026-12-11: pushing
+  kem-flow to `bsa-stage` only offered dev and test). Likely causes: the app
+  falls back to dev/test/live silently when `siteman pantheon envs` fails
+  (e.g. another Pantheon account is active), and the list is cached per site
+  until the app restarts, so a multidev made later never shows. Fix: list
+  with the site's account, show the error, refresh on open, and let the user
+  type an environment name.
+
 - **Code-signing certificate** (asked 2026-12-10). Sign SiteMan.exe,
   siteman-helper.exe and the installer in the Release workflow so Windows
   stops showing "unknown publisher". Options: Azure Trusted Signing (cheapest
