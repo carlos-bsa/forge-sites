@@ -6,10 +6,10 @@ off frees its memory and port. Closing the app leaves them as they are.
 
 ## Turning them on
 
-- **Redis:** the first **Turn On** installs Ubuntu's Redis in WSL, with the
+- **Redis:** turning it on the first time installs Ubuntu's Redis in WSL, with the
   phpredis extension for your PHP versions, then starts it. Ubuntu's own
   Redis service is switched off so SiteMan can run it.
-- **Elasticsearch:** the first **Turn On** asks which version to download:
+- **Elasticsearch:** turning it on the first time asks which version to download:
   **8** (ElasticPress 4 and 5) or **7.17** (older ElasticPress, older
   hosts). It's Elastic's own build, about 600 MB. It takes about a minute to
   start and uses about 1 GB of memory. Services > Elasticsearch can install

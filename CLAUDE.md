@@ -58,8 +58,8 @@ not separate units. The light agent (API, sites, settings, logs, snapshots,
 Pantheon; holds **no ports**) starts when the app opens. The heavy parts wait
 for their toggle: web (Caddy / user's Apache or nginx / off), `.test` DNS,
 PHP-FPM, Mailpit. State in `config.json` (`web_off`, `dns_off`, `php_off`,
-`mail_off`), `POST /v1/parts`, `siteman parts`. Home has Turn On/Off per
-card plus Start All / Stop All. General has per-part "Start when the app
+`mail_off`), `POST /v1/parts`, `siteman parts`. Home has an on/off switch per
+card (0.20.0; was Turn On/Off) plus Start All / Stop All. General has per-part "Start when the app
 opens" ticks, **all off by default**. "Start SiteMan with WSL" is opt-in.
 HTTP/HTTPS ports are configurable (URLs then carry the port).
 
@@ -290,14 +290,49 @@ Pantheon tab reopens the output; one job per site; last 5 kept per site; a
 job running when the daemon stops shows as "interrupted". The app runs
 `siteman pantheon prepare` as root first (rsync/ssh).
 
-**App UI.** Opens on Home (problem banners each with a fix, service cards,
-recent sites, connections, latest mail). Sites = list + tabbed detail
-(Overview, Database, Pantheon, Snapshots); Code button opens the editor picked
-on General (VS Code / PhpStorm / Cursor). Logs and DB snapshots are per site.
-No separate Dumps/Debugger pages. Copy feedback is a tick on the button,
-not a notification. AI page = install Claude Code + connect
-`siteman mcp` (and Claude Desktop). BSA brand: near-black, gold accent, white
-wordmark. Checkbox borders use a visible gray (`#9a9aa2`).
+**App UI (redesign 0.20.0).** Carlos found the old UI crowded; the new
+layout was drawn first in Figma ("SiteMan redesign",
+https://www.figma.com/design/pnMlWzE9Wu8e2anBQDqVH1), inspired by lerd's
+dashboard (layout only, no branding). `cmd/siteman-app/shell.go`:
+- A slim **icon rail** (`drawRail`) with five places: Home, Sites, Services,
+  Hosting, Settings; at its foot Inbox (Mailpit), Adminer and Search, and the
+  version. The old pages still exist in `u.pages`; `places` groups them and
+  `u.goTo("PHP")` etc. opens the place a page lives in (use goTo, there is no
+  `u.nav` any more).
+- Sites, Services, Hosting and Settings are **list on the left (250px,
+  `sidePanel`/`listAndDetail`), detail on the right**. Services: Web, PHP,
+  MariaDB, Mail, .test DNS / Redis, Elasticsearch / Node. Hosting: Pantheon,
+  WP Engine (all linked installs, `wpenginePage`). Settings: General, Setup
+  and repair, AI assistants, About and updates.
+- **Switches** (`toggle`) instead of Turn On/Off buttons, in each Home card's
+  header. Home shows the five core cards; Redis/Elasticsearch get a card
+  only while on, otherwise one "Also available" line.
+- Site page: name and tags, address and folder, Open Site / WP Admin, one
+  row of quiet actions (Folder, Terminal, Code, Adminer, Share, Pull; Pull
+  asks Pantheon or WP Engine when both are linked; Push lives on the Hosting
+  tab). Tabs: **Overview, Database (with snapshots), Hosting (Pantheon + WP
+  Engine), Logs**; old tab names in `u.siteTab` map to the new ones.
+- **Ctrl+K** (and the rail's Search) opens a command palette
+  (`palette`, `commands`): open/show/pull/code a site, add a site, start/stop
+  all, open inbox/Adminer, go to any page. Enter runs the first match, Esc
+  closes.
+- `row()` details wrap, so a long line never widens the window; keep new
+  detail text wrapping (a non-wrapping label in a row sets the window's
+  minimum width).
+- Screenshots without Windows: `SITEMAN_SHOTS=<dir> go test -run Shots` (Fyne
+  test driver, made-up data; it can show a stale place after Sites) or, for
+  the real GLFW driver, `xvfb-run -a -s "-screen 0 1100x720x24" go test
+  -tags demo -run XXX ./cmd/siteman-app -args <dir>` (needs ImageMagick's
+  `import`).
+Still true from before: Home opens first (problem banners each with a fix,
+service cards, recent sites, connections, latest mail); Code opens the
+editor picked on General (VS Code / PhpStorm / Cursor); logs and DB
+snapshots are per site; copy feedback is a tick on the button, not a
+notification; AI page = install Claude Code + connect `siteman mcp`. BSA
+brand: near-black (rail #0D0E0F, page #121314, panels #1A1C1D), gold
+accent, selected rows a warm gold tint. Checkbox borders use a visible gray
+(`#9a9aa2`). The Figma file also has a Light mode; the app is dark only for
+now.
 
 **Windows quirks to keep.**
 - `third_party/glfw`: go-gl/glfw with the DirectInput joystick scan removed
@@ -316,7 +351,8 @@ wordmark. Checkbox borders use a visible gray (`#9a9aa2`).
 Release workflow publishes `v<version>` with `SiteMan-Setup-<version>.exe`,
 the same in a zip (Carlos can't download bare .exe files) and the portable
 `SiteMan-windows-<version>.zip`. **Versions stay 0.x** (0.9 -> 0.10 -> 0.11...):
-1.0 is kept for the planned redesign (Carlos, 2026-12-10). Builds are also
+1.0 was kept for the redesign (Carlos, 2026-12-10); the redesign shipped as
+0.20.0, and 1.0 waits until Carlos says so. Builds are also
 kept in the project files under `siteman/`, with versioned names.
 
 **Installer (0.10.0).** NSIS (`installer/siteman.nsi`, built on Linux CI).

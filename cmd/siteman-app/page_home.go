@@ -16,6 +16,7 @@ import (
 	"fyne.io/fyne/v2/canvas"
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/dialog"
+	"fyne.io/fyne/v2/layout"
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 
@@ -161,7 +162,7 @@ func (u *ui) problems() []problem {
 	}
 	switch {
 	case st.MariaDBSource == "":
-		b := widget.NewButton("Open Services", func() { u.nav.Select(u.pageIndex("Services")) })
+		b := widget.NewButton("Open Services", func() { u.goTo("Services") })
 		b.Importance = widget.HighImportance
 		out = append(out, problem{"No MariaDB yet", "Your sites have no database server. Install one from Services or Setup.", b})
 	case st.MariaDBOff:
@@ -169,14 +170,14 @@ func (u *ui) problems() []problem {
 	default:
 		for _, d := range st.MariaDB {
 			if d.Default && d.Error != "" {
-				b := widget.NewButton("Open Services", func() { u.nav.Select(u.pageIndex("Services")) })
+				b := widget.NewButton("Open Services", func() { u.goTo("Services") })
 				out = append(out, problem{"MariaDB " + d.Version + " isn't running", shorten(d.Error, 160), b})
 			}
 		}
 	}
 	for _, p := range st.Procs {
 		if !p.Running && strings.HasPrefix(p.Name, "php") && p.LastErr != "" {
-			b := widget.NewButton("Open PHP", func() { u.nav.Select(u.pageIndex("PHP")) })
+			b := widget.NewButton("Open PHP", func() { u.goTo("PHP") })
 			out = append(out, problem{"PHP " + strings.TrimPrefix(p.Name, "php") + " isn't running", shorten(p.LastErr, 160), b})
 		}
 	}
@@ -190,7 +191,7 @@ func (u *ui) problems() []problem {
 		b.Importance = widget.HighImportance
 		out = append(out, problem{"Mailpit isn't installed", "Email from your sites fails instead of being caught.", b})
 	case !m.Running:
-		b := widget.NewButton("Open Mail", func() { u.nav.Select(u.pageIndex("Mail")) })
+		b := widget.NewButton("Open Mail", func() { u.goTo("Mail") })
 		out = append(out, problem{"Mailpit isn't running", "Email from your sites fails until it runs.", b})
 	}
 	out = append(out, u.serviceProblems()...)
@@ -205,7 +206,7 @@ func (u *ui) problems() []problem {
 		}
 	}
 	if bad > 0 {
-		b := widget.NewButton("Open Sites", func() { u.nav.Select(u.pageIndex("Sites")) })
+		b := widget.NewButton("Open Sites", func() { u.goTo("Sites") })
 		out = append(out, problem{fmt.Sprintf("%d site%s need%s a look", bad, plural(bad), map[bool]string{true: "s", false: ""}[bad == 1]),
 			"Open a site with a warning sign on the Sites page to see what's wrong.", b})
 	}
@@ -236,8 +237,8 @@ func alert(p problem) fyne.CanvasObject {
 }
 
 // card is one service on the Home page.
-func card(title, detail string, ok bool, extra fyne.CanvasObject) fyne.CanvasObject {
-	return stateCard(title, detail, map[bool]cardState{true: cardOK, false: cardBad}[ok], extra)
+func card(title, detail string, ok bool, extras ...fyne.CanvasObject) fyne.CanvasObject {
+	return stateCard(title, detail, map[bool]cardState{true: cardOK, false: cardBad}[ok], extras...)
 }
 
 type cardState int
@@ -248,44 +249,57 @@ const (
 	cardOff // switched off on purpose: grey, not red
 )
 
-func stateCard(title, detail string, state cardState, extra fyne.CanvasObject) fyne.CanvasObject {
+// stateCard is a service card: its light, name and switch on top, a short
+// detail under it, and any other control (the web server picker) below.
+func stateCard(title, detail string, state cardState, extras ...fyne.CanvasObject) fyne.CanvasObject {
 	bg := canvas.NewRectangle(colPanel)
 	bg.StrokeColor = colBorder
 	if state == cardBad {
 		bg.StrokeColor = tint(colBad, 0xb0)
 	}
 	bg.StrokeWidth = 1
-	bg.CornerRadius = 8
-	light := canvas.NewCircle(colGood)
-	switch state {
-	case cardBad:
-		light.FillColor = colBad
-	case cardOff:
-		light.FillColor = colMuted
+	bg.CornerRadius = 10
+	name := widget.NewLabelWithStyle(title, fyne.TextAlignLeading, fyne.TextStyle{Bold: true})
+	name.Truncation = fyne.TextTruncateEllipsis
+	var sw fyne.CanvasObject
+	foot := container.NewHBox()
+	for _, e := range extras {
+		if e == nil || isNilObject(e) {
+			continue
+		}
+		if t, ok := e.(*toggle); ok {
+			sw = t
+		} else {
+			foot.Add(e)
+		}
 	}
-	head := container.NewHBox(container.NewCenter(container.NewGridWrap(fyne.NewSize(10, 10), light)),
-		widget.NewLabelWithStyle(title, fyne.TextAlignLeading, fyne.TextStyle{Bold: true}))
+	head := container.NewBorder(nil, nil, container.NewCenter(stateDot(state)), sw, name)
 	d := widget.NewLabel(detail)
 	d.Importance = widget.LowImportance
 	d.Wrapping = fyne.TextWrapWord
-	body := container.NewVBox(head, d)
-	if extra != nil {
-		body.Add(container.NewHBox(extra))
+	body := container.NewVBox(head, container.New(layout.NewCustomPaddedLayout(-14, 0, 14, 0), d))
+	if len(foot.Objects) > 0 {
+		body.Add(foot)
 	}
-	return container.NewStack(bg, container.NewPadded(body))
+	return container.NewStack(bg, container.New(layout.NewCustomPaddedLayout(4, 4, 10, 8), body))
 }
 
 func (u *ui) serviceCards() fyne.CanvasObject {
 	st, set := u.st, u.st.Settings
 	parts := st.Parts
 	var web fyne.CanvasObject
+	webSwitch := newToggle(parts.Web, func(on bool) { u.pickWeb(map[bool]string{true: webCaddy, false: webOff}[on]) })
+	var picker fyne.CanvasObject
+	if len(st.OtherWeb) > 0 {
+		picker = u.webPicker() // Apache or nginx in WSL: pick which one serves
+	}
 	switch choice := u.webChoice(); choice {
 	case webCaddy:
-		web = card("Web", fmt.Sprintf("Caddy · ports %d/%d", set.HTTPPort, set.HTTPSPort), u.webProblem == "", u.webPicker())
+		web = card("Web", fmt.Sprintf("Caddy · ports %d/%d", set.HTTPPort, set.HTTPSPort), u.webProblem == "", webSwitch, picker)
 	case webOff:
-		web = stateCard("Web", "Off · sites aren't served", cardOff, u.webPicker())
+		web = stateCard("Web", "Off · sites aren't served", cardOff, webSwitch, picker)
 	default:
-		web = stateCard("Web", choice+" (yours) · SiteMan's sites aren't served", cardOff, u.webPicker())
+		web = stateCard("Web", choice+" (yours) · SiteMan's sites aren't served", cardOff, webSwitch, picker)
 	}
 
 	var running, failed []string
@@ -320,12 +334,6 @@ func (u *ui) serviceCards() fyne.CanvasObject {
 		switch {
 		case st.MariaDBOff:
 			dbDetail = d.Version + " · stopped"
-			b := widget.NewButton("Start", nil)
-			if pb, ok := u.mariadbPowerButton().(*widget.Button); ok {
-				b.OnTapped = pb.OnTapped
-			}
-			b.Importance = widget.HighImportance
-			dbExtra = b
 		case d.Ready:
 			dbOK, dbDetail = true, fmt.Sprintf("%s · port %d", d.Version, d.Port)
 		case d.Error != "":
@@ -334,7 +342,13 @@ func (u *ui) serviceCards() fyne.CanvasObject {
 			dbDetail = d.Version + " · starting"
 		}
 	}
+	if pb, ok := u.mariadbPowerButton().(*widget.Button); ok {
+		dbExtra = newToggle(!st.MariaDBOff, func(bool) { pb.OnTapped() })
+	}
 	db := card("MariaDB", dbDetail, dbOK, dbExtra)
+	if st.MariaDBOff {
+		db = stateCard("MariaDB", dbDetail, cardOff, dbExtra)
+	}
 
 	m := st.Mail
 	mailDetail, mailOK := "Mailpit · not running", m.Running
@@ -357,7 +371,23 @@ func (u *ui) serviceCards() fyne.CanvasObject {
 	if !parts.DNS {
 		dns = stateCard("."+set.TLD+" DNS", "Off", cardOff, u.partButton("dns", false))
 	}
-	return container.NewGridWithColumns(4, web, php, db, mail, dns, u.serviceCard(u.redisSvc()), u.serviceCard(u.searchSvc()))
+	cards := []fyne.CanvasObject{web, php, db, mail, dns}
+	var off []string
+	for _, x := range []extraService{u.redisSvc(), u.searchSvc()} {
+		if x.on {
+			cards = append(cards, u.serviceCard(x))
+		} else {
+			off = append(off, x.name)
+		}
+	}
+	grid := container.NewGridWithColumns(5, cards...)
+	if len(off) == 0 {
+		return grid
+	}
+	more := widget.NewButton("Services", func() { u.selectedService = "redis"; u.goTo("Services") })
+	more.Importance = widget.LowImportance
+	also := container.NewHBox(note("Also available: "+strings.Join(off, " and ")+", off until you need them."), more)
+	return container.NewVBox(grid, container.New(layout.NewCustomPaddedLayout(-6, -6, 0, 0), also))
 }
 
 // homeSite is one row of Recent sites.
@@ -398,7 +428,7 @@ func (u *ui) homeSite(s api.SiteView) fyne.CanvasObject {
 		if u.siteFilterEntry != nil {
 			u.siteFilterEntry.SetText("")
 		}
-		u.nav.Select(u.pageIndex("Sites"))
+		u.goTo("Sites")
 	})
 	more.Importance = widget.LowImportance
 	buttons = append(buttons, more)
@@ -466,7 +496,7 @@ func connRow(name string, ok bool, state string, action fyne.CanvasObject) fyne.
 
 func (u *ui) connections() fyne.CanvasObject {
 	goTo := func(label, page string) fyne.CanvasObject {
-		b := widget.NewButton(label, func() { u.nav.Select(u.pageIndex(page)) })
+		b := widget.NewButton(label, func() { u.goTo(page) })
 		b.Importance = widget.LowImportance
 		return b
 	}
@@ -624,10 +654,8 @@ func (u *ui) homePage() fyne.CanvasObject {
 		sub += " · everything is running"
 	}
 
-	inbox := widget.NewButtonWithIcon("Open Inbox", theme.MailComposeIcon(), func() { _ = openPath(u.inboxURL()) })
-	if !u.st.Mail.Running {
-		inbox.Disable()
-	}
+	search := widget.NewButtonWithIcon("Search   Ctrl+K", theme.SearchIcon(), u.palette)
+	search.Importance = widget.LowImportance
 	add := widget.NewButtonWithIcon("Add Site", theme.ContentAddIcon(), u.addSite)
 	add.Importance = widget.HighImportance
 
@@ -649,7 +677,7 @@ func (u *ui) homePage() fyne.CanvasObject {
 	if len(siteRows) == 0 {
 		siteRows = append(siteRows, muted("No sites yet. Put a project in "+strings.Join(u.st.Settings.ScanFolders, ", ")+", or press Add Site."))
 	}
-	allSites := widget.NewButton(fmt.Sprintf("All %d", len(u.sites)), func() { u.nav.Select(u.pageIndex("Sites")) })
+	allSites := widget.NewButton(fmt.Sprintf("All %d", len(u.sites)), func() { u.goTo("Sites") })
 	allSites.Importance = widget.LowImportance
 	left := container.NewVBox(heading("Recent sites", allSites), group(siteRows...))
 
@@ -661,5 +689,5 @@ func (u *ui) homePage() fyne.CanvasObject {
 	right := container.NewVBox(heading("Connections", nil), u.connections(), heading("Latest mail", mailBtn), u.latestMail())
 	body = append(body, container.New(sideBySide{0.6}, left, right))
 
-	return pageLayout(greeting(time.Now()), sub, container.NewHBox(u.allButton(), inbox, add), body...)
+	return pageLayout(greeting(time.Now()), sub, container.NewHBox(search, u.allButton(), add), body...)
 }

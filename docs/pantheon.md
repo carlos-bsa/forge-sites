@@ -41,7 +41,7 @@ client's), log in to each one: paste the other account's machine token under
 
 ## Link a site
 
-On a site's **Pantheon** tab, pick its Pantheon site and press **Link**.
+On a site's **Hosting** tab, pick its Pantheon site and press **Link**.
 When a Pantheon site has the same name as the local one, it is picked for you.
 
 ## Pull (Pantheon to your computer)
@@ -64,7 +64,7 @@ subsite's tables get the same search-replace.
 ## It keeps running
 
 A pull or push runs inside SiteMan, not in the window. You can close the
-window, or even the app, and it carries on. The site's **Pantheon** tab shows
+window, or even the app, and it carries on. The site's **Hosting** tab shows
 it as running (or finished, or failed) with **Show Progress** / **Show Log**,
 which opens the full output again. Home's Pull button says "Running..."
 meanwhile, and you get a notification when it ends. One pull or push per

@@ -52,7 +52,7 @@ func (u *ui) mailPage() fyne.CanvasObject {
 		b.Importance = widget.HighImportance
 		open = b
 	} else {
-		open = u.partButton("mail", false)
+		open = nil // the switch on the Mailpit row turns it on
 	}
 	body := u.webBanner()
 	body = append(body, section("Mailpit",

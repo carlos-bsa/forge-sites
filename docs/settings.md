@@ -1,5 +1,8 @@
 # Settings and other pages
 
+General, Setup and About are under **Settings** on the left bar; PHP and
+the services are under **Services**.
+
 ## General
 
 - **Open SiteMan at sign-in.**

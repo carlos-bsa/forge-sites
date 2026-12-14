@@ -43,14 +43,19 @@ var appIcon = fyne.NewStaticResource("icon.png", iconPNG)
 var logo = fyne.NewStaticResource("bsa-logo.svg", logoSVG)
 
 var (
-	colBackground = color.NRGBA{0x12, 0x13, 0x14, 0xff}
-	colPanel      = color.NRGBA{0x1b, 0x1d, 0x1e, 0xff} // brand near-black
-	colBorder     = color.NRGBA{0x2e, 0x31, 0x33, 0xff}
-	colGold       = color.NRGBA{0xa6, 0x82, 0x54, 0xff} // brand gold, for filled buttons
-	colAccent     = color.NRGBA{0xc9, 0xa4, 0x6e, 0xff} // brand gold on dark, for text and focus
-	colMuted      = color.NRGBA{0xa0, 0xa2, 0xa4, 0xff}
-	colGood       = color.NRGBA{0x48, 0xca, 0xb6, 0xff} // brand teal on dark
-	colBad        = color.NRGBA{0xdd, 0x54, 0x86, 0xff} // brand rose on dark
+	colBackground   = color.NRGBA{0x12, 0x13, 0x14, 0xff}
+	colPanel        = color.NRGBA{0x1a, 0x1c, 0x1d, 0xff} // brand near-black
+	colBorder       = color.NRGBA{0x2a, 0x2d, 0x30, 0xff}
+	colRail         = color.NRGBA{0x0d, 0x0e, 0x0f, 0xff} // the icon rail, darker than the page
+	colHover        = color.NRGBA{0x23, 0x26, 0x28, 0xff}
+	colSelected     = color.NRGBA{0x2b, 0x26, 0x20, 0xff} // a warm tint of the gold
+	colFaint        = color.NRGBA{0x6e, 0x71, 0x75, 0xff}
+	colBorderStrong = color.NRGBA{0x3a, 0x3e, 0x42, 0xff}
+	colGold         = color.NRGBA{0xa6, 0x82, 0x54, 0xff} // brand gold, for filled buttons
+	colAccent       = color.NRGBA{0xc9, 0xa4, 0x6e, 0xff} // brand gold on dark, for text and focus
+	colMuted        = color.NRGBA{0xa0, 0xa2, 0xa4, 0xff}
+	colGood         = color.NRGBA{0x48, 0xca, 0xb6, 0xff} // brand teal on dark
+	colBad          = color.NRGBA{0xdd, 0x54, 0x86, 0xff} // brand rose on dark
 )
 
 // tint is c at the given alpha, for badge and selection backgrounds.
@@ -73,7 +78,7 @@ func (siteTheme) Color(n fyne.ThemeColorName, _ fyne.ThemeVariant) color.Color {
 	case theme.ColorNameDisabled, theme.ColorNamePlaceHolder:
 		return colMuted
 	case theme.ColorNameSelection:
-		return tint(colGold, 0x66)
+		return tint(colGold, 0x40)
 	}
 	return theme.DefaultTheme().Color(n, theme.VariantDark)
 }
@@ -134,11 +139,14 @@ func panel(o fyne.CanvasObject) fyne.CanvasObject {
 	return container.NewStack(bg, container.NewPadded(o))
 }
 
-// row is a label (and optional detail line) with controls on the right.
+// row is a label (and optional detail line, which wraps) with controls on
+// the right.
 func row(title, detail string, right ...fyne.CanvasObject) fyne.CanvasObject {
-	left := container.NewVBox(widget.NewLabelWithStyle(title, fyne.TextAlignLeading, fyne.TextStyle{Bold: true}))
+	t := widget.NewLabelWithStyle(title, fyne.TextAlignLeading, fyne.TextStyle{Bold: true})
+	t.Wrapping = fyne.TextWrapWord
+	left := container.NewVBox(t)
 	if detail != "" {
-		left.Add(note(detail))
+		left.Add(container.New(layout.NewCustomPaddedLayout(-12, 0, 0, 0), muted(detail)))
 	}
 	// A nil button (an optional action left out) would crash the layout.
 	var objs []fyne.CanvasObject
@@ -147,7 +155,7 @@ func row(title, detail string, right ...fyne.CanvasObject) fyne.CanvasObject {
 			objs = append(objs, r)
 		}
 	}
-	return container.NewBorder(nil, nil, left, container.NewHBox(objs...))
+	return container.NewBorder(nil, nil, nil, container.NewCenter(container.NewHBox(objs...)), left)
 }
 
 // isNilObject catches a typed nil (a nil *widget.Button in an interface).
@@ -217,41 +225,13 @@ func (u *ui) notConnected(title string) fyne.CanvasObject {
 	if u.stopped {
 		action = u.onOffButton()
 	} else {
-		setup := widget.NewButton("Open Setup", func() { u.nav.Select(u.pageIndex("Setup")) })
+		setup := widget.NewButton("Open Setup", func() { u.goTo("Setup") })
 		setup.Importance = widget.HighImportance
 		action = setup
 	}
 	l := widget.NewLabel(msg)
 	l.Wrapping = fyne.TextWrapWord
 	return pageLayout(title, "", nil, group(container.NewVBox(l, container.NewHBox(action))))
-}
-
-// brandHeader is the top of the sidebar: the Blacksmith wordmark, the app's
-// name under it and a short gold rule, aligned with the menu below.
-func brandHeader() fyne.CanvasObject {
-	mark := canvas.NewImageFromResource(logo)
-	mark.FillMode = canvas.ImageFillContain
-	markBox := container.NewGridWrap(fyne.NewSize(118, 13), mark) // the wordmark is 9.5:1
-
-	name := canvas.NewText("SiteMan", theme.Color(theme.ColorNameForeground))
-	name.TextSize = 24
-	name.TextStyle = fyne.TextStyle{Bold: true}
-
-	tag := canvas.NewText("Local sites in WSL", colMuted)
-	tag.TextSize = 11
-
-	rule := canvas.NewRectangle(colAccent)
-	ruleBox := container.NewGridWrap(fyne.NewSize(28, 2), rule)
-
-	gap := func(h float32) fyne.CanvasObject {
-		r := canvas.NewRectangle(color.Transparent)
-		r.SetMinSize(fyne.NewSize(1, h))
-		return r
-	}
-	stack := container.NewVBox(gap(8), container.NewHBox(markBox), gap(2), name, tag, gap(6), container.NewHBox(ruleBox), gap(10))
-	inset := canvas.NewRectangle(color.Transparent)
-	inset.SetMinSize(fyne.NewSize(10, 1))
-	return container.NewBorder(nil, widget.NewSeparator(), inset, nil, stack)
 }
 
 // dotSpace takes a dot's width, to indent a line under a dotted title.

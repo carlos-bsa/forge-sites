@@ -9,7 +9,7 @@ from git.
 WP Engine lets you in with an SSH key that belongs to your WP Engine login,
 not to a server: one key reaches every install your login can open. Add the
 public key in the User Portal under **Profile > SSH keys**. On a site's
-**WP Engine** tab, **Copy My SSH Key** copies it (and makes one if you have
+**Hosting** tab, **Copy My SSH Key** copies it (and makes one if you have
 none). A new key can take a few minutes to work.
 
 You can keep more than one key in WSL (`~/.ssh`), for example one per WP
@@ -18,7 +18,7 @@ each install.
 
 ## Link an install
 
-On the site's **WP Engine** tab, type the install's name as the User Portal
+On the site's **Hosting** tab, type the install's name as the User Portal
 shows it (for example `acmeprod`) and press **Link**. Production, staging and
 development are separate installs: link each one you pull from. SiteMan
 checks your keys and shows the install's address and the key that worked.

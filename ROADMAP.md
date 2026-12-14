@@ -11,6 +11,12 @@ redesign, which will be 1.0.
 
 ## Released
 
+- **0.20.0:** New, calmer look (the redesign from the Figma file): a slim
+  icon rail (Home, Sites, Services, Hosting, Settings, plus Inbox, Adminer
+  and Search), list and detail on Sites, Services, Hosting and Settings,
+  switches instead of Turn On/Off, site tabs Overview, Database (with
+  snapshots), Hosting (Pantheon and WP Engine) and Logs, and Ctrl+K to
+  search sites, services and actions.
 - **0.19.0:** WP Engine pull (pull only): link installs on a site's WP
   Engine tab (SiteMan finds which SSH key gets in), pull the database,
   uploads, plugins and themes. Media from live: uploads missing here load

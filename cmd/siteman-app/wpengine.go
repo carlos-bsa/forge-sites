@@ -77,6 +77,14 @@ func (u *ui) siteWPEngine(s api.SiteView) fyne.CanvasObject {
 		rows = append(rows, r)
 	}
 
+	return container.NewVBox(
+		section("WP Engine (pull only)", rows...),
+		u.wpeKeys(),
+	)
+}
+
+// wpeKeys is the SSH keys section: copy your key for the User Portal.
+func (u *ui) wpeKeys() fyne.CanvasObject {
 	var keyBtn *widget.Button
 	keyBtn = widget.NewButtonWithIcon("Copy My SSH Key", theme.ContentCopyIcon(), func() {
 		go func() {
@@ -92,13 +100,41 @@ func (u *ui) siteWPEngine(s api.SiteView) fyne.CanvasObject {
 	})
 	keyBtn.Importance = widget.LowImportance
 	portal, _ := url.Parse("https://my.wpengine.com/profile/ssh_keys")
-	keys := section("SSH keys",
+	return section("SSH keys",
 		row("Your keys", "One key reaches every install your WP Engine login can open. Add it in the User Portal under Profile > SSH keys.", keyBtn),
 		widget.NewHyperlink("Open WP Engine SSH keys", portal))
+}
 
-	return container.NewVBox(
-		section("WP Engine (pull only)", rows...),
-		keys,
+// wpenginePage is Hosting > WP Engine: every linked install, by site.
+func (u *ui) wpenginePage() fyne.CanvasObject {
+	if !u.connected() {
+		return u.notConnected("WP Engine")
+	}
+	var rows []fyne.CanvasObject
+	for _, s := range u.sites {
+		s := s
+		for _, l := range s.WPEngine {
+			l := l
+			detail := l.Install + ".ssh.wpengine.net"
+			if l.Home != "" {
+				detail = l.Home
+			}
+			pull := widget.NewButtonWithIcon("Pull...", theme.DownloadIcon(), func() { u.noteRecent(s.Name); u.wpePullDialog(s, l.Install) })
+			pull.Importance = widget.LowImportance
+			if u.runningJob(s.Name) != nil {
+				pull.Disable()
+			}
+			show := widget.NewButton("Site", func() { u.selectedSite, u.siteTab = s.Name, "Hosting"; u.goTo("Sites") })
+			show.Importance = widget.LowImportance
+			rows = append(rows, row(s.Name+"  ←  "+l.Install, detail, show, pull))
+		}
+	}
+	if len(rows) == 0 {
+		rows = append(rows, muted("No installs linked yet. Open a site, then its Hosting tab, and type the install's name."))
+	}
+	return pageLayout("WP Engine", "Pull only: SiteMan copies the database and files from WP Engine and never sends anything back.", nil,
+		section("Linked installs", rows...),
+		u.wpeKeys(),
 	)
 }
 
