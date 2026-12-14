@@ -19,6 +19,7 @@ import (
 	"fyne.io/fyne/v2/app"
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/dialog"
+	"fyne.io/fyne/v2/driver/desktop"
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 
@@ -51,7 +52,10 @@ type ui struct {
 	pages   []page
 	current int
 	content *fyne.Container
-	nav     *widget.List
+	rail    *fyne.Container // the icon rail (shell.go)
+
+	paletteOpen bool   // the Ctrl+K search box is showing
+	paletteEsc  func() // closes it
 
 	webProblem      string // another program holds the .test port on Windows
 	stopped         bool   // SiteMan's service is switched off (Stop SiteMan)
@@ -89,39 +93,17 @@ func main() {
 	// --uninstall: the installer's uninstaller asks the app to remove SiteMan
 	// from WSL and Windows, then the app quits.
 	u.uninstallMode = slices.Contains(os.Args[1:], "--uninstall")
-	u.pages = []page{
-		{"Home", theme.HomeIcon(), u.homePage},
-		{"Sites", theme.GridIcon(), u.sitesPage},
-		{"General", slidersIcon, u.generalPage},
-		{"PHP", phpIcon, u.phpPage},
-		{"Services", theme.StorageIcon(), u.servicesPage},
-		{"Node", theme.ListIcon(), u.nodePage},
-		{"Mail", theme.MailComposeIcon(), u.mailPage},
-		{"Pantheon", theme.UploadIcon(), u.pantheonPage},
-		{"AI", theme.ComputerIcon(), u.aiPage},
-		{"Setup", theme.SettingsIcon(), u.setupPage},
-		{"About", theme.InfoIcon(), u.aboutPage},
-	}
-	u.nav = widget.NewList(
-		func() int { return len(u.pages) },
-		func() fyne.CanvasObject {
-			return container.NewHBox(widget.NewIcon(theme.HomeIcon()), widget.NewLabel("Services"))
-		},
-		func(i widget.ListItemID, o fyne.CanvasObject) {
-			row := o.(*fyne.Container)
-			row.Objects[0].(*widget.Icon).SetResource(u.pages[i].icon)
-			row.Objects[1].(*widget.Label).SetText(u.pages[i].name)
-		},
-	)
-	u.nav.HideSeparators = true
-	u.nav.OnSelected = func(i widget.ListItemID) { u.show(i) }
-
-	side := container.NewBorder(brandHeader(), nil, nil, nil, u.nav)
-	split := container.NewHSplit(side, u.content)
-	split.Offset = 0.18
-	w.SetContent(split)
+	u.initPages()
+	w.SetContent(u.shell())
+	ctrlK := &desktop.CustomShortcut{KeyName: fyne.KeyK, Modifier: fyne.KeyModifierShortcutDefault}
+	w.Canvas().AddShortcut(ctrlK, func(fyne.Shortcut) { u.palette() })
+	w.Canvas().SetOnTypedKey(func(e *fyne.KeyEvent) {
+		if e.Name == fyne.KeyEscape && u.paletteOpen && u.paletteEsc != nil {
+			u.paletteEsc()
+		}
+	})
 	w.Resize(fyne.NewSize(1100, 720))
-	u.nav.Select(0)
+	u.show(0)
 	startTimes.mark("home")
 
 	// Show the last known state at once; WSL can take a while to wake up.
@@ -171,6 +153,24 @@ func main() {
 	// Closing the app stops nothing: SiteMan keeps serving until you stop it.
 }
 
+// initPages lists the pages; the rail groups them into places (shell.go).
+func (u *ui) initPages() {
+	u.pages = []page{
+		{"Home", theme.HomeIcon(), u.homePage},
+		{"Sites", theme.GridIcon(), u.sitesPage},
+		{"General", slidersIcon, u.generalPage},
+		{"PHP", phpIcon, u.phpPage},
+		{"Services", theme.StorageIcon(), u.servicesPage},
+		{"Node", theme.ListIcon(), u.nodePage},
+		{"Mail", theme.MailComposeIcon(), u.mailPage},
+		{"Pantheon", theme.UploadIcon(), u.pantheonPage},
+		{"WP Engine", theme.DownloadIcon(), u.wpenginePage},
+		{"AI", theme.ComputerIcon(), u.aiPage},
+		{"Setup", theme.SettingsIcon(), u.setupPage},
+		{"About", theme.InfoIcon(), u.aboutPage},
+	}
+}
+
 // show switches to page i.
 func (u *ui) show(i int) {
 	u.current = i
@@ -179,8 +179,18 @@ func (u *ui) show(i int) {
 
 // redraw rebuilds the current page from the data in u.
 func (u *ui) redraw() {
-	u.content.Objects = []fyne.CanvasObject{u.pages[u.current].build()}
+	var o fyne.CanvasObject
+	switch name := u.pages[u.current].name; placeOf(name).name {
+	case "Settings":
+		o = u.settingsPlace(name)
+	case "Hosting":
+		o = u.hostingPlace(name)
+	default:
+		o = u.pages[u.current].build()
+	}
+	u.content.Objects = []fyne.CanvasObject{o}
 	u.content.Refresh()
+	u.drawRail()
 }
 
 func (u *ui) pageIndex(name string) int {
@@ -215,7 +225,7 @@ func (u *ui) refresh() {
 				u.connErr = err.Error()
 				if !u.offeredSetup && !stopped {
 					u.offeredSetup = true
-					u.nav.Select(u.pageIndex("Setup"))
+					u.goTo("Setup")
 					return
 				}
 				if changed {

@@ -52,9 +52,11 @@ isn't mounted yet), so a missing drive doesn't count as deleted sites.
 
 ## A site's page
 
-Pick a site on the **Sites** page to see its tabs. The buttons at the top open
-the site, WP Admin, its folder, a terminal, your code editor (**Code**; pick
-the editor on General) and its database in Adminer (**Database**).
+Pick a site on the **Sites** list to see its page. At the top: **Open Site**
+and **WP Admin**, then its folder, a terminal, your code editor (**Code**; pick
+the editor on General), its database in **Adminer**, **Share** and **Pull**
+(from Pantheon or WP Engine). The tabs are **Overview**, **Database** (with the
+snapshots), **Hosting** (Pantheon and WP Engine) and **Logs**.
 
 ### Overview
 
@@ -91,7 +93,7 @@ variables by itself.
 - **A database on another server** (host:port, user, password, database).
 - **A .sql or .sql.gz file**, in WSL or on Windows.
 
-SiteMan saves a snapshot of the current database first (Snapshots tab). For
+SiteMan saves a snapshot of the current database first (Database tab, under Database snapshots). For
 WordPress it then moves the imported site's address (for example
 `acme.lndo.site`) and a multisite network's domains to the `.test` address.
 The import runs in the background like a Pantheon pull: closing the window
@@ -100,7 +102,7 @@ doesn't stop it.
 ### Adminer
 
 Adminer is a database tool in the browser, built into SiteMan: open
-`http://db.test` (or press a site's **Database** button) and you are logged
+`http://db.test` (or press a site's **Adminer** button) and you are logged
 in, no password to type. Browse and edit tables, run SQL, import and export.
 It only answers on your own computer, and needs the Web and PHP parts on.
 

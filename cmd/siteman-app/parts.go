@@ -93,16 +93,9 @@ func (u *ui) setParts(want map[string]bool, then func() error) {
 	}()
 }
 
-// partButton is a card's Turn On / Turn Off.
+// partButton is a part's on/off switch.
 func (u *ui) partButton(key string, on bool) fyne.CanvasObject {
-	if on {
-		b := widget.NewButton("Turn Off", func() { u.setParts(map[string]bool{key: false}, nil) })
-		b.Importance = widget.LowImportance
-		return b
-	}
-	b := widget.NewButton("Turn On", func() { u.setParts(map[string]bool{key: true}, nil) })
-	b.Importance = widget.HighImportance
-	return b
+	return newToggle(on, func(v bool) { u.setParts(map[string]bool{key: v}, nil) })
 }
 
 const webCaddy, webOff = "Caddy", "Off"

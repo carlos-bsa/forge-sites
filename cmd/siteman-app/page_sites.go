@@ -73,12 +73,13 @@ func (u *ui) sitesPage() fyne.CanvasObject {
 			sub := note("domain")
 			sub.Truncation = fyne.TextTruncateEllipsis
 			tags := container.NewHBox()
-			return container.NewBorder(nil, nil, nil, container.NewCenter(tags), container.NewVBox(name, sub))
+			text := container.New(layout.NewCustomPaddedLayout(-4, -4, 0, 0), container.NewVBox(name, container.New(layout.NewCustomPaddedLayout(-14, 0, 0, 0), sub)))
+			return container.NewBorder(nil, nil, nil, container.NewCenter(tags), text)
 		},
 		func(i widget.ListItemID, o fyne.CanvasObject) {
 			s := sites[i]
 			b := o.(*fyne.Container)
-			v := b.Objects[0].(*fyne.Container)
+			v := b.Objects[0].(*fyne.Container).Objects[0].(*fyne.Container)
 			v.Objects[0].(*widget.Label).SetText(s.Name)
 			sub := s.Domains[0] + " · PHP " + s.PHP.Version
 			if b := branchName(s.Git); b != "" {
@@ -87,7 +88,7 @@ func (u *ui) sitesPage() fyne.CanvasObject {
 					sub += fmt.Sprintf(" (%d changed)", s.Git.Changed)
 				}
 			}
-			v.Objects[1].(*widget.Label).SetText(sub)
+			v.Objects[1].(*fyne.Container).Objects[0].(*widget.Label).SetText(sub)
 			tags := b.Objects[1].(*fyne.Container).Objects[0].(*fyne.Container)
 			tags.Objects = nil
 			if s.RecentErrors > 0 || len(s.Problems) > 0 {
@@ -140,12 +141,14 @@ func (u *ui) sitesPage() fyne.CanvasObject {
 	if len(sites) == 0 {
 		detail.Objects = []fyne.CanvasObject{noMatch()}
 	}
-	left := container.NewBorder(u.siteFilterEntry, add, nil, nil, list)
-	body := container.New(fixedLeft{250}, left, detail)
+	plus := iconButton(theme.ContentAddIcon(), "Add a site", u.addSite)
+	title := widget.NewLabelWithStyle("Sites", fyne.TextAlignLeading, fyne.TextStyle{Bold: true})
+	top := container.NewVBox(container.NewBorder(nil, nil, title, plus), u.siteFilterEntry, gap(4))
+	right := detailPane(detail)
 	if banner := u.webBanner(); len(banner) > 0 {
-		return container.NewPadded(container.NewBorder(container.NewVBox(banner...), nil, nil, nil, body))
+		right = detailPane(container.NewBorder(container.NewVBox(banner...), nil, nil, nil, detail))
 	}
-	return container.NewPadded(body)
+	return container.New(&fixedSide{width: 250}, sidePanel(top, list), right)
 }
 
 // fixedLeft gives the first object a fixed width and the second the rest.
@@ -181,7 +184,8 @@ func stripScroll(o fyne.CanvasObject) fyne.CanvasObject {
 func (u *ui) siteDetail(s api.SiteView) fyne.CanvasObject {
 	link, _ := url.Parse(s.URL)
 
-	// Header: the name, its tags, address and folder, and quick actions.
+	// Header: the name and its tags, the address and folder under them,
+	// Open Site on the right, then a row of quiet actions.
 	name := canvas.NewText(s.Name, theme.Color(theme.ColorNameForeground))
 	name.TextSize = 20
 	name.TextStyle = fyne.TextStyle{Bold: true}
@@ -189,8 +193,10 @@ func (u *ui) siteDetail(s api.SiteView) fyne.CanvasObject {
 	if s.Pantheon != "" {
 		tags.Add(container.NewCenter(badge("PANTHEON", colAccent)))
 	}
-	kind := strings.ToUpper(string(s.Kind))
-	if kind != "" {
+	if len(s.WPEngine) > 0 {
+		tags.Add(container.NewCenter(badge("WP ENGINE", colAccent)))
+	}
+	if kind := strings.ToUpper(string(s.Kind)); kind != "" {
 		tags.Add(container.NewCenter(badge(kind, colMuted)))
 	}
 	if s.Multisite {
@@ -198,10 +204,13 @@ func (u *ui) siteDetail(s api.SiteView) fyne.CanvasObject {
 	}
 	openSite := widget.NewButton("Open Site", func() { u.noteRecent(s.Name); _ = openPath(s.URL) })
 	openSite.Importance = widget.HighImportance
-	top := container.NewHBox(openSite)
+	top := container.NewHBox()
 	if s.Kind == "wordpress" {
-		top.Add(widget.NewButton("WP Admin", func() { u.noteRecent(s.Name); _ = openPath(strings.TrimSuffix(s.URL, "/") + "/wp-admin/") }))
+		wp := widget.NewButton("WP Admin", func() { u.noteRecent(s.Name); _ = openPath(strings.TrimSuffix(s.URL, "/") + "/wp-admin/") })
+		wp.Importance = widget.LowImportance
+		top.Add(wp)
 	}
+	top.Add(openSite)
 	if !u.served() {
 		for _, o := range top.Objects {
 			o.(*widget.Button).Disable()
@@ -209,7 +218,7 @@ func (u *ui) siteDetail(s api.SiteView) fyne.CanvasObject {
 	}
 	path := note(s.Path)
 	path.Truncation = fyne.TextTruncateEllipsis
-	titleBlock := container.NewVBox(tags, widget.NewHyperlink(s.URL, link), path)
+	where := container.NewBorder(nil, nil, widget.NewHyperlink(s.URL, link), nil, path)
 
 	quick := container.NewHBox(
 		smallButton("Folder", theme.FolderOpenIcon(), func() { u.noteRecent(s.Name); _ = openPath(toWindowsPath(s.Path)) }),
@@ -217,35 +226,35 @@ func (u *ui) siteDetail(s api.SiteView) fyne.CanvasObject {
 		smallButton("Code", codeIcon, func() { u.noteRecent(s.Name); u.openCode(s.Path) }),
 	)
 	if dbURL := u.adminerURL(s); dbURL != "" {
-		quick.Add(smallButton("Database", theme.StorageIcon(), func() { u.noteRecent(s.Name); _ = openPath(dbURL) }))
+		quick.Add(smallButton("Adminer", theme.StorageIcon(), func() { u.noteRecent(s.Name); _ = openPath(dbURL) }))
 	}
 	if u.siteShare(s.Name) == nil {
 		quick.Add(smallButton("Share", theme.MailForwardIcon(), func() { u.noteRecent(s.Name); u.shareDialog(s) }))
 	}
-	if s.Pantheon != "" {
-		quick.Add(smallButton("Pull", theme.DownloadIcon(), func() { u.noteRecent(s.Name); u.syncPick(s, "pull") }))
-		quick.Add(smallButton("Push", theme.UploadIcon(), func() { u.noteRecent(s.Name); u.syncPick(s, "push") }))
+	if s.Pantheon != "" || len(s.WPEngine) > 0 {
+		quick.Add(smallButton("Pull", theme.DownloadIcon(), func() { u.noteRecent(s.Name); u.pullPick(s) }))
 	}
-	if len(s.WPEngine) > 0 {
-		inst := s.WPEngine[0].Install
-		quick.Add(smallButton("Pull "+inst, theme.DownloadIcon(), func() { u.noteRecent(s.Name); u.wpePullDialog(s, inst) }))
-	}
-	bg := canvas.NewRectangle(tint(colGold, 0x16))
-	bg.StrokeColor = colBorder
-	bg.StrokeWidth = 1
-	bg.CornerRadius = 8
-	header := container.NewStack(bg, container.NewPadded(container.NewVBox(
-		container.NewBorder(nil, nil, nil, container.NewVBox(top), titleBlock), quick)))
+	header := container.NewVBox(
+		container.NewBorder(nil, nil, nil, container.NewCenter(top), tags),
+		where,
+		container.New(layout.NewCustomPaddedLayout(0, 0, -8, 0), quick),
+	)
 
+	// Tabs: Overview, Database (with its snapshots), Hosting (Pantheon and
+	// WP Engine) and Logs. Older tab names still find their new home.
 	tabs := container.NewAppTabs(
 		container.NewTabItem("Overview", u.siteOverview(s)),
-		container.NewTabItem("Database", scrollPad(u.siteDatabase(s))),
+		container.NewTabItem("Database", scrollPad(container.NewVBox(u.siteDatabase(s), u.snapshotsSection(s)))),
 	)
-	if s.Kind == "wordpress" || s.Kind == "php" || s.Host == "pantheon" || s.Pantheon != "" {
-		tabs.Append(container.NewTabItem("Pantheon", scrollPad(u.sitePantheon(s))))
-	}
-	if s.Kind == "wordpress" || len(s.WPEngine) > 0 {
-		tabs.Append(container.NewTabItem("WP Engine", scrollPad(u.siteWPEngine(s))))
+	if s.Kind == "wordpress" || s.Kind == "php" || s.Host == "pantheon" || s.Pantheon != "" || len(s.WPEngine) > 0 {
+		var hosting []fyne.CanvasObject
+		if s.Kind == "wordpress" || s.Kind == "php" || s.Host == "pantheon" || s.Pantheon != "" {
+			hosting = append(hosting, u.sitePantheon(s))
+		}
+		if s.Kind == "wordpress" || len(s.WPEngine) > 0 {
+			hosting = append(hosting, u.siteWPEngine(s))
+		}
+		tabs.Append(container.NewTabItem("Hosting", scrollPad(container.NewVBox(hosting...))))
 	}
 	if s.Kind != "node" {
 		logs := "Logs"
@@ -253,15 +262,54 @@ func (u *ui) siteDetail(s api.SiteView) fyne.CanvasObject {
 			logs = fmt.Sprintf("Logs (%d)", s.RecentErrors)
 		}
 		tabs.Append(container.NewTabItem(logs, scrollPad(u.logsSection(s))))
-		tabs.Append(container.NewTabItem("Snapshots", scrollPad(u.snapshotsSection(s))))
+	}
+	want := map[string]string{"Pantheon": "Hosting", "WP": "Hosting", "Snapshots": "Database"}[u.siteTab]
+	if want == "" {
+		want = u.siteTab
 	}
 	for _, t := range tabs.Items {
-		if strings.HasPrefix(t.Text, u.siteTab) && u.siteTab != "" {
+		if want != "" && strings.HasPrefix(t.Text, want) {
 			tabs.Select(t)
 		}
 	}
 	tabs.OnSelected = func(t *container.TabItem) { u.siteTab = strings.SplitN(t.Text, " ", 2)[0] }
-	return container.NewBorder(header, nil, nil, nil, tabs)
+	return container.NewBorder(container.NewVBox(header, gap(2)), nil, nil, nil, tabs)
+}
+
+// pullPick pulls from the site's host; with both Pantheon and WP Engine
+// linked it asks which.
+func (u *ui) pullPick(s api.SiteView) {
+	var from []string
+	if s.Pantheon != "" {
+		from = append(from, "Pantheon ("+s.Pantheon+")")
+	}
+	for _, w := range s.WPEngine {
+		from = append(from, "WP Engine ("+w.Install+")")
+	}
+	run := func(i int) {
+		if s.Pantheon != "" {
+			if i == 0 {
+				u.syncPick(s, "pull")
+				return
+			}
+			i--
+		}
+		u.wpePullDialog(s, s.WPEngine[i].Install)
+	}
+	if len(from) == 1 {
+		run(0)
+		return
+	}
+	var d dialog.Dialog
+	var btns []fyne.CanvasObject
+	for i, f := range from {
+		i := i
+		b := widget.NewButtonWithIcon(f, theme.DownloadIcon(), func() { d.Hide(); run(i) })
+		b.Alignment = widget.ButtonAlignLeading
+		btns = append(btns, b)
+	}
+	d = dialog.NewCustom("Pull "+s.Name+" from", "Cancel", container.NewVBox(btns...), u.win)
+	d.Show()
 }
 
 func scrollPad(o fyne.CanvasObject) fyne.CanvasObject {

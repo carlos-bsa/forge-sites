@@ -54,14 +54,13 @@ func (s extraService) state() (string, cardState) {
 // serviceButton turns Redis or Elasticsearch on (installing it first when
 // needed) or off.
 func (u *ui) serviceButton(s extraService) fyne.CanvasObject {
-	if s.on {
-		b := widget.NewButton("Turn Off", func() { u.setParts(map[string]bool{s.key: false}, nil) })
-		b.Importance = widget.LowImportance
-		return b
-	}
-	b := widget.NewButton("Turn On", func() { u.turnOnService(s) })
-	b.Importance = widget.HighImportance
-	return b
+	return newToggle(s.on, func(on bool) {
+		if on {
+			u.turnOnService(s)
+		} else {
+			u.setParts(map[string]bool{s.key: false}, nil)
+		}
+	})
 }
 
 func (u *ui) turnOnService(s extraService) {
@@ -129,7 +128,7 @@ func (u *ui) serviceProblems() []problem {
 	open := func(key string) fyne.CanvasObject {
 		return widget.NewButton("Open Services", func() {
 			u.selectedService = key
-			u.nav.Select(u.pageIndex("Services"))
+			u.goTo("Services")
 		})
 	}
 	for _, s := range []extraService{u.redisSvc(), u.searchSvc()} {

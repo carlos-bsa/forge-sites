@@ -438,7 +438,7 @@ func (u *ui) installTerminus() {
 // pantheonSection is the Pantheon part of a site's details.
 func (u *ui) pantheonSection(s api.SiteView) fyne.CanvasObject {
 	st := u.pan.status
-	goPage := widget.NewButton("Open Pantheon Page", func() { u.nav.Select(u.pageIndex("Pantheon")) })
+	goPage := widget.NewButton("Open Pantheon Page", func() { u.goTo("Pantheon") })
 	switch {
 	case st == nil:
 		u.loadPantheon()

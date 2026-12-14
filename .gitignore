@@ -1,3 +1,4 @@
 /dist/
 *.exe
 /siteman
+/cmd/siteman-app/siteman-app

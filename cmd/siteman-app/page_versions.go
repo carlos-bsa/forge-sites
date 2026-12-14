@@ -45,7 +45,7 @@ func (u *ui) sitesButton(title string, match func(api.SiteView) bool, why func(a
 			open := widget.NewButton("Open", func() {
 				d.Hide()
 				u.selectedSite = s.Name
-				u.nav.Select(u.pageIndex("Sites"))
+				u.goTo("Sites")
 				u.redraw()
 			})
 			rows = append(rows, row(s.Name, s.Domains[0]+" · "+why(s), open))
@@ -123,80 +123,6 @@ func (u *ui) phpPage() fyne.CanvasObject {
 		section("Versions", rows...),
 		muted("Installed with apt from the ondrej/php PPA, with the WordPress extensions (mysql, gd, imagick, intl, mbstring, xml, zip, redis...)."),
 	)
-}
-
-func (u *ui) servicesPage() fyne.CanvasObject {
-	if !u.connected() {
-		return u.notConnected("Services")
-	}
-	type svc struct {
-		key, name, detail string
-		ok                bool
-	}
-	running := map[string]bool{}
-	for _, p := range u.st.Procs {
-		running[p.Name] = p.Running
-	}
-	set := u.st.Settings
-	dbOK, dbDetail := false, "Not running"
-	if u.st.MariaDBOff {
-		dbDetail = "Stopped"
-	}
-	for _, d := range u.st.MariaDB {
-		if d.Default {
-			dbOK = d.Ready
-			if !u.st.MariaDBOff {
-				dbDetail = fmt.Sprintf("%s · Port %d", d.Version, d.Port)
-			}
-		}
-	}
-	if n := len(u.st.MariaDB); n > 1 {
-		dbDetail += fmt.Sprintf(" · %d versions", n)
-	}
-	core := []svc{
-		{"web", "Web server (Caddy)", fmt.Sprintf("Ports %d and %d", set.HTTPPort, set.HTTPSPort), true},
-		{"dns", "DNS (*." + set.TLD + ")", fmt.Sprintf("Port %d", set.DNSPort), true},
-	}
-	dbs := []svc{{"mariadb", "MariaDB", dbDetail, dbOK}}
-	var extras []svc
-	for _, x := range []extraService{u.redisSvc(), u.searchSvc()} {
-		d, state := x.state()
-		extras = append(extras, svc{x.key, x.name, d, state == cardOK && x.st.Ready})
-	}
-	if u.selectedService == "" {
-		u.selectedService = "mariadb"
-	}
-
-	detail := container.NewStack()
-	var listRows []fyne.CanvasObject
-	add := func(heading string, items []svc) {
-		listRows = append(listRows, muted(heading))
-		for _, s := range items {
-			s := s
-			b := widget.NewButton("", func() {
-				u.selectedService = s.key
-				detail.Objects = []fyne.CanvasObject{u.serviceDetail(s.key)}
-				detail.Refresh()
-			})
-			b.Importance = widget.LowImportance
-			if s.key == u.selectedService {
-				b.Importance = widget.MediumImportance
-			}
-			body := container.NewVBox(
-				container.NewHBox(dot(s.ok), widget.NewLabelWithStyle(s.name, fyne.TextAlignLeading, fyne.TextStyle{Bold: true})),
-				container.NewHBox(dotSpace(), note(s.detail)))
-			listRows = append(listRows, container.NewStack(b, container.NewPadded(body)))
-		}
-	}
-	add("Core", core)
-	add("Database", dbs)
-	add("Cache and search (off until you turn them on)", extras)
-	detail.Objects = []fyne.CanvasObject{u.serviceDetail(u.selectedService)}
-
-	split := container.NewHSplit(container.NewVScroll(container.NewVBox(listRows...)), detail)
-	split.Offset = 0.35
-	head := stripScroll(pageLayout("Services", "Databases and the tools around your sites. Everything listens on 127.0.0.1 only.", nil))
-	return container.NewPadded(container.NewBorder(head, nil, nil, nil, panel(split)))
 }
 
 func (u *ui) serviceDetail(key string) fyne.CanvasObject {

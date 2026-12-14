@@ -1,10 +1,25 @@
 # Home and the services
 
+## Finding your way
+
+A slim bar on the left takes you to the five places: **Home**, **Sites**,
+**Services** (Web, PHP, MariaDB, Mail, .test DNS, Redis, Elasticsearch, Node),
+**Hosting** (Pantheon, WP Engine) and **Settings** (General, Setup and repair,
+AI assistants, About and updates). Its foot has shortcuts to the mail
+**Inbox**, **Adminer** and **Search**.
+
+Press **Ctrl+K** anywhere (or Search) to find a site, service or action by
+typing: "pull acme", "adminer", "php"... **Enter** runs the first match, **Esc**
+closes it.
+
+## Home
+
 The app opens on **Home**:
 
 - **Banners** for anything that needs you (MariaDB stopped, Mailpit missing,
   another program using the web ports...), each with a button that fixes it.
-- **Service cards** with an on/off switch each.
+- **Service cards** with an on/off switch each. Redis and Elasticsearch get
+  a card only while they are on.
 - **Recent sites** with Open, Logs and Pull, and badges for Pantheon and for PHP
   errors in the last 24 hours (notices and deprecations aren't counted).
 - **Connections**: Pantheon, Claude Code, Claude Desktop, Node.
@@ -28,9 +43,9 @@ SiteMan in WSL has two layers:
 | Redis | Object cache, for sites that use one. **Off until you turn it on.** |
 | Elasticsearch | Search for ElasticPress. **Off until you turn it on** (about 1 GB of memory). |
 
-Press **Turn On** / **Turn Off** on a card, or **Start All** / **Stop All**.
+Flip a card's switch, or press **Start All** / **Stop All**.
 Start All leaves Redis and Elasticsearch alone; Stop All stops them too.
-The first Turn On of Redis or Elasticsearch installs it (see
+Turning Redis or Elasticsearch on the first time (on **Services**) installs it (see
 [Redis and Elasticsearch](services.md)).
 SiteMan remembers each switch, also after a restart.
 
@@ -48,5 +63,5 @@ those projects stay exactly as you set them up.
 ## Using Lando at the same time
 
 Press **Stop All** on Home before starting Lando; that frees every port.
-Or give SiteMan other ports on the **Services** page (the site addresses
+Or give SiteMan other ports under **Services** (the site addresses
 then include the port, like `http://acme.test:8080`).
