@@ -19,7 +19,7 @@ LandoMan (Carlos's Lando GUI); it shares code ideas, not the app.
 - Code lives in **Bitbucket**; the team clones into WSL and pushes there.
   ForgeSites' own repo is `carlos-bsa/forge-sites` on GitHub (private; was
   `carlos-bsa/siteman`, renamed 2026-12-15, GitHub redirects the old name).
-  The releases repo keeps its name, `carlos-bsa/siteman-releases` (see Name).
+  The releases repo is `carlos-bsa/forge-sites-releases` (was `siteman-releases`; see Name).
 
 ## Shape
 
@@ -64,10 +64,12 @@ says SiteMan installs are gone:
   `SiteMan-Setup-<v>.exe` / `SiteMan-windows-<v>.zip`, so every release also
   carries those (the same installer; a zip whose exe is named `SiteMan.exe`).
   The updater takes ForgeSites-* first; a portable copy keeps its own exe
-  name (`swapFiles`). The releases repo keeps its name (`siteman-releases`):
-  old builds have it baked in, and the Release workflow's `UPDATE_REPO`
-  default must stay `carlos-bsa/siteman-releases` (0.22.0 was built with a
-  wrong default and never published there; 0.22.1 fixed it).
+  name (`swapFiles`). The releases repo was renamed `siteman-releases` ->
+  `forge-sites-releases` by Carlos after 0.22.1 (2026-12-15). Builds up to
+  0.22.1 have the old name baked in and reach it through GitHub's redirect
+  (0.22.1's own publish to the old name landed there), so **never create a
+  repo named `carlos-bsa/siteman-releases`**: it would cut them off. (0.22.0
+  was built with a wrong, nonexistent repo and never published there.)
 - **Installer.** Uninstall key `...\Uninstall\ForgeSites`; an old
   `...\Uninstall\SiteMan` install's folder (SiteMan.exe, siteman,
   siteman-helper.exe) and key are removed, SiteMan shortcuts too, and a
@@ -409,7 +411,7 @@ then runs `ForgeSites.exe --uninstall` (the app's own Uninstall dialog, then it
 quits). The app knows it was installed by `uninstall.exe` next to it.
 
 **App updates (2026-12-11).** Carlos chose a **private releases-only repo**
-(`carlos-bsa/siteman-releases`, override with the `UPDATE_REPO` Actions
+(`carlos-bsa/forge-sites-releases`, override with the `UPDATE_REPO` Actions
 variable): no source in it, so the read-only token baked into the app
 (`-X main.updateToken`, from the `UPDATE_TOKEN` secret, limited to that repo)
 can only download builds. The Release workflow also publishes each release
