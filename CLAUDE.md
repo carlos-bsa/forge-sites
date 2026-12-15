@@ -67,9 +67,11 @@ says SiteMan installs are gone:
   The updater takes ForgeSites-* first; a portable copy keeps its own exe
   name (`swapFiles`). The releases repo was renamed `siteman-releases` ->
   `forge-sites-releases` (Carlos, 2026-12-15: one releases repo per app,
-  since GitHub shows one Latest release per repo). Builds up to 0.20.1 have
-  the old name baked in and reach it through GitHub's redirect: **never
-  create a new repo named `siteman-releases`** (it would end the redirect).
+  since GitHub shows one Latest release per repo). Builds up to 0.20.1 and
+  0.22.1 have the old name baked in and reach it through GitHub's redirect:
+  **never create a new repo named `siteman-releases`** (it would end the
+  redirect). 0.22.0 was built with a wrong default (`forgesites-releases`,
+  which doesn't exist) and can't find updates: it's updated by hand once.
 - **Installer.** Uninstall key `...\Uninstall\ForgeSites`; an old
   `...\Uninstall\SiteMan` install's folder (SiteMan.exe, siteman,
   siteman-helper.exe) and key are removed, SiteMan shortcuts too, and a
