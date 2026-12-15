@@ -11,6 +11,8 @@ redesign, which will be 1.0.
 
 ## Released
 
+- **0.20.1:** Output windows (pull/push jobs, installs, site logs) wrap long
+  lines instead of scrolling sideways.
 - **0.20.0:** New, calmer look (the redesign from the Figma file): a slim
   icon rail (Home, Sites, Services, Hosting, Settings, plus Inbox, Adminer
   and Search), list and detail on Sites, Services, Hosting and Settings,
@@ -68,11 +70,6 @@ redesign, which will be 1.0.
   reopened; database login copy buttons, Copy All and Change Password.
 
 ## Planned
-
-- **Fix: a window that scrolls sideways** (Carlos, 2026-12-11: "this screen
-  keeps dragging to the right and I can't see the main text; make the text
-  wrap inside"). Probably the pull/push job window (its output is set to no
-  wrapping); wrap long lines there and check the other dialogs too.
 
 - **Fix: multidevs missing from Push/Pull** (Carlos, 2026-12-11: pushing
   kem-flow to `bsa-stage` only offered dev and test, then it showed up a

@@ -105,7 +105,7 @@ func jobStep(lines []string) string {
 func (u *ui) showJob(job api.Job) {
 	out := widget.NewMultiLineEntry()
 	out.TextStyle = fyne.TextStyle{Monospace: true}
-	out.Wrapping = fyne.TextWrapOff
+	out.Wrapping = fyne.TextWrapBreak
 	out.SetMinRowsVisible(14)
 	status := widget.NewLabel("Running... this can take a few minutes.")
 	bar := widget.NewProgressBarInfinite()
