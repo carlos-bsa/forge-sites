@@ -82,6 +82,17 @@ redesign, which will be 1.0.
 
 ## Planned
 
+- **Updates available for the services** (Carlos, 2026-12-15). Today
+  ForgeSites only checks for updates to itself. Add an "Updates available" row
+  on Services (and a Home banner) listing what has a newer version, with an
+  Update button that installs it as root, the user's click: PHP, MariaDB
+  and Redis through apt (`apt list --upgradable` for their packages, within
+  the installed line, no new MariaDB majors), Mailpit, Terminus and
+  cloudflared from their latest releases, Elasticsearch within its chosen
+  line (8 or 7.17), Node through nvm (newer patch of an installed major).
+  Check at most once a day, in the background. Never touch the user's own
+  Apache or nginx.
+
 - **Fix: multidevs missing from Push/Pull** (Carlos, 2026-12-11: pushing
   kem-flow to `bsa-stage` only offered dev and test, then it showed up a
   moment later: the list loads in the background, so show "Loading

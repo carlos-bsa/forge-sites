@@ -58,6 +58,22 @@ installer from `installer/forgesites.nsi`), the same zipped, and
 `ForgeSites-windows-<version>.zip`. A version
 that already has a release is skipped.
 
+The app can't read this private repo, so the same release is also published
+in the releases-only repo `carlos-bsa/forge-sites-releases`, which the
+updater reads with a read-only token built into the app. That needs, in this
+repo's Settings > Secrets and variables > Actions:
+
+- `RELEASES_TOKEN` (secret): a fine-grained token with Contents read and
+  write on `forge-sites-releases`, used to publish there.
+- `UPDATE_TOKEN` (secret): a fine-grained token with Contents read-only on
+  `forge-sites-releases`, built into the app. Without it the build has no
+  updater.
+- `UPDATE_REPO` (variable, optional): another releases repo.
+
+Builds up to 0.22.1 look for updates in `carlos-bsa/siteman-releases`, the
+releases repo's old name; GitHub redirects them. Never create a repo with
+that name again.
+
 ## Rules the code follows
 
 - The app installs, updates and repairs things itself; nobody should need a
