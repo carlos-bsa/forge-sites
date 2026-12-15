@@ -61,7 +61,7 @@ jobs:
           printf '\n\nInstaller: ForgeSites-Setup (also zipped); it upgrades an older install (SiteMan included) in place. Portable: ForgeSites-windows zip. ForgeSites installs the matching forgesites into WSL by itself. The SiteMan-named files are for older SiteMan copies to update themselves.\n' >> notes.md
           cat notes.md
         env:
-          UPDATE_REPO: ${{ vars.UPDATE_REPO || 'carlos-bsa/forgesites-releases' }}
+          UPDATE_REPO: ${{ vars.UPDATE_REPO || 'carlos-bsa/forge-sites-releases' }}
           UPDATE_TOKEN: ${{ secrets.UPDATE_TOKEN }}
 
       - name: Publish
@@ -82,5 +82,5 @@ jobs:
           fi
         env:
           GH_TOKEN: ${{ github.token }}
-          UPDATE_REPO: ${{ vars.UPDATE_REPO || 'carlos-bsa/forgesites-releases' }}
+          UPDATE_REPO: ${{ vars.UPDATE_REPO || 'carlos-bsa/forge-sites-releases' }}
           RELEASES_TOKEN: ${{ secrets.RELEASES_TOKEN }}
