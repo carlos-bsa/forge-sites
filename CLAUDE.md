@@ -17,7 +17,9 @@ LandoMan (Carlos's Lando GUI); it shares code ideas, not the app.
 - Sites live in `/var/www/websites/<folder>` and open as `<folder>.test`.
 - Staging/hosting is mostly **Pantheon**, plus many **WP Engine** sites.
 - Code lives in **Bitbucket**; the team clones into WSL and pushes there.
-  ForgeSites' own repo is `carlos-bsa/siteman` on GitHub (private).
+  ForgeSites' own repo is `carlos-bsa/forge-sites` on GitHub (private; was
+  `carlos-bsa/siteman`, renamed 2026-12-15, GitHub redirects the old name).
+  The releases repo keeps its name, `carlos-bsa/siteman-releases` (see Name).
 
 ## Shape
 
@@ -394,7 +396,7 @@ the same in a zip (Carlos can't download bare .exe files) and the portable
 `ForgeSites-windows-<version>.zip`. **Versions stay 0.x** (0.9 -> 0.10 -> 0.11...):
 1.0 was kept for the redesign (Carlos, 2026-12-10); the redesign shipped as
 0.20.0, and 1.0 waits until Carlos says so. Builds are also
-kept in the project files under `forgesites/`, with versioned names.
+kept in the project files under `siteman/`, with versioned names.
 
 **Installer (0.10.0).** NSIS (`installer/forgesites.nsi`, built on Linux CI).
 Per user, no admin: `%LOCALAPPDATA%\Programs\ForgeSites`, Start menu + optional
