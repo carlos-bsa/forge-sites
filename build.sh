@@ -5,7 +5,9 @@ set -eu
 cd "$(dirname "$0")"
 mkdir -p dist
 # The .exe icon: assets/forgesites.ico compiled into a resource Go links in.
-(cd assets && x86_64-w64-mingw32-windres -O coff -F pe-x86-64 -i forgesites.rc -o ../cmd/forgesites-app/rsrc_windows_amd64.syso)
+# Also the version details Windows shows (Task Manager, Properties).
+ver=$(sed -n 's/^const Version = "\(.*\)"/\1/p' internal/api/api.go)
+(cd assets && x86_64-w64-mingw32-windres -O coff -F pe-x86-64 -DVER_NUM="$(echo "$ver" | tr . ,),0" -DVER_STR="\\\"$ver\\\"" -i forgesites.rc -o ../cmd/forgesites-app/rsrc_windows_amd64.syso)
 go build -trimpath -ldflags "-s -w" -o dist/forgesites ./cmd/forgesites
 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-s -w" -o dist/forgesites-helper.exe ./cmd/forgesites-helper
 CGO_ENABLED=1 CC=x86_64-w64-mingw32-gcc GOOS=windows GOARCH=amd64 \
