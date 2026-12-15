@@ -40,7 +40,7 @@ func (u *ui) logWindow(site string) {
 	kind := "php"
 	out := widget.NewMultiLineEntry()
 	out.TextStyle = fyne.TextStyle{Monospace: true}
-	out.Wrapping = fyne.TextWrapOff
+	out.Wrapping = fyne.TextWrapBreak
 	filter := widget.NewEntry()
 	filter.SetPlaceHolder("Filter")
 	status := note("")

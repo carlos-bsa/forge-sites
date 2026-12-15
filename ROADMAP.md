@@ -11,6 +11,8 @@ redesign, which will be 1.0.
 
 ## Released
 
+- **0.20.1:** Output windows (pull/push jobs, installs, site logs) wrap long
+  lines instead of scrolling sideways.
 - **0.20.0:** New, calmer look (the redesign from the Figma file): a slim
   icon rail (Home, Sites, Services, Hosting, Settings, plus Inbox, Adminer
   and Search), list and detail on Sites, Services, Hosting and Settings,

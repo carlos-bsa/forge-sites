@@ -371,7 +371,7 @@ func (u *ui) runLong(title string, fn func() (string, error), then ...func()) {
 func (u *ui) runLive(title string, asRoot bool, script string, then ...func()) {
 	out := widget.NewMultiLineEntry()
 	out.TextStyle = fyne.TextStyle{Monospace: true}
-	out.Wrapping = fyne.TextWrapOff
+	out.Wrapping = fyne.TextWrapBreak
 	out.SetMinRowsVisible(14)
 	status := widget.NewLabel("Running... this can take a few minutes.")
 	bar := widget.NewProgressBarInfinite()
