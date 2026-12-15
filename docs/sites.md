@@ -109,13 +109,13 @@ It only answers on your own computer, and needs the Web and PHP parts on.
 **Local config (WordPress).** ForgeSites never edits `wp-config.php`, because on
 Pantheon it is committed. It writes the local file `wp-config.php` loads
 (`wp-config-local.php`) with the database, the site's URL, keys and Mailpit
-settings, between `// BEGIN SiteMan` and `// END SiteMan`. Your own lines go
+settings, between `// BEGIN ForgeSites` and `// END ForgeSites`. Your own lines go
 below that block. The file is kept out of git through `.git/info/exclude`,
 which is never committed.
 
 If the site already has a `wp-config-local.php` that ForgeSites didn't write,
 ForgeSites leaves it alone. Press **Let ForgeSites manage it** to replace it (a
-`.before-siteman` copy is kept), or use the environment variables below in
+`.before-forgesites` copy is kept), or use the environment variables below in
 your own file.
 
 ### Environment variables
@@ -125,21 +125,21 @@ folder:
 
 | Variable | Value |
 | --- | --- |
-| `SITEMAN` | `1` |
-| `SITEMAN_DB_NAME`, `SITEMAN_DB_USER`, `SITEMAN_DB_PASSWORD`, `SITEMAN_DB_HOST` | the site's database |
-| `SITEMAN_URL` | the site's address |
-| `SITEMAN_SMTP_HOST`, `SITEMAN_SMTP_PORT` | Mailpit |
-| `SITEMAN_REDIS_HOST`, `_PORT`, `_DB`, `_PREFIX` | the site's Redis database and key prefix, while Redis is on |
-| `SITEMAN_ELASTICSEARCH_URL`, `_PREFIX` | Elasticsearch and the site's index prefix, while it is on |
+| `FORGESITES` | `1` |
+| `FORGESITES_DB_NAME`, `FORGESITES_DB_USER`, `FORGESITES_DB_PASSWORD`, `FORGESITES_DB_HOST` | the site's database |
+| `FORGESITES_URL` | the site's address |
+| `FORGESITES_SMTP_HOST`, `FORGESITES_SMTP_PORT` | Mailpit |
+| `FORGESITES_REDIS_HOST`, `_PORT`, `_DB`, `_PREFIX` | the site's Redis database and key prefix, while Redis is on |
+| `FORGESITES_ELASTICSEARCH_URL`, `_PREFIX` | Elasticsearch and the site's index prefix, while it is on |
 
 So a team's own `wp-config-local.php` can work on ForgeSites and elsewhere:
 
 ```php
-if (getenv('SITEMAN')) {
-    define('DB_NAME', getenv('SITEMAN_DB_NAME'));
-    define('DB_USER', getenv('SITEMAN_DB_USER'));
-    define('DB_PASSWORD', getenv('SITEMAN_DB_PASSWORD'));
-    define('DB_HOST', getenv('SITEMAN_DB_HOST'));
+if (getenv('FORGESITES')) {
+    define('DB_NAME', getenv('FORGESITES_DB_NAME'));
+    define('DB_USER', getenv('FORGESITES_DB_USER'));
+    define('DB_PASSWORD', getenv('FORGESITES_DB_PASSWORD'));
+    define('DB_HOST', getenv('FORGESITES_DB_HOST'));
 }
 ```
 

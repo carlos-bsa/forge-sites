@@ -191,7 +191,7 @@ func lastLine(path string, fallback error) string {
 	lines := strings.Split(strings.ReplaceAll(string(data), "\r", "\n"), "\n")
 	for i := len(lines) - 1; i >= 0; i-- {
 		if l := strings.TrimSpace(lines[i]); l != "" {
-			return strings.TrimPrefix(l, "siteman: ")
+			return strings.TrimPrefix(l, "forgesites: ")
 		}
 	}
 	return fallback.Error()

@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"siteman/internal/jobs"
+	"forgesites/internal/jobs"
 )
 
 func TestStartSyncRefuses(t *testing.T) {

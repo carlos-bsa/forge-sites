@@ -3,13 +3,13 @@
 // Order, first match wins:
 //  1. a machine override in config.json ("isolated"),
 //  2. the project's own files (pantheon.yml / pantheon.upstream.yml for PHP,
-//     .siteman, .nvmrc, .node-version),
+//     .forgesites, .nvmrc, .node-version),
 //  3. the global default.
 package versions
 
 import (
-	"siteman/internal/config"
-	"siteman/internal/project"
+	"forgesites/internal/config"
+	"forgesites/internal/project"
 )
 
 // Choice is a resolved version and where it came from.

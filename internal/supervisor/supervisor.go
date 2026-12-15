@@ -10,7 +10,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"reflect"
-	"siteman/internal/api"
+	"forgesites/internal/api"
 	"sort"
 	"sync"
 	"syscall"

@@ -11,7 +11,7 @@ import (
 
 func TestWrite(t *testing.T) {
 	root := t.TempDir()
-	l := Login{Host: "127.0.0.1", Port: 3306, User: "siteman", Password: "easy"}
+	l := Login{Host: "127.0.0.1", Port: 3306, User: "forgesites", Password: "easy"}
 	if err := Write(root, l); err != nil {
 		t.Fatal(err)
 	}

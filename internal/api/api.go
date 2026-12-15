@@ -3,11 +3,11 @@
 package api
 
 import (
-	"siteman/internal/jobs"
+	"forgesites/internal/jobs"
 	"time"
 
-	"siteman/internal/project"
-	"siteman/internal/versions"
+	"forgesites/internal/project"
+	"forgesites/internal/versions"
 )
 
 // SiteView is a site as the CLI and the app show it.
@@ -94,7 +94,7 @@ type WPConfig struct {
 }
 
 // Version is ForgeSites' version, shared by the daemon, CLI and app.
-const Version = "0.21.0"
+const Version = "0.22.0"
 
 // Settings is the part of config.json the app edits (POST /v1/settings sets
 // the fields that are not empty).
@@ -121,7 +121,7 @@ type Status struct {
 	MariaDB  []DBStatus  `json:"mariadb"`
 	// MariaDBInstalled lists the versions that can run (downloaded or apt).
 	MariaDBInstalled []string `json:"mariadb_installed"`
-	// MariaDBSource is "system" (Ubuntu's server), "siteman" (one ForgeSites
+	// MariaDBSource is "system" (Ubuntu's server), "forgesites" (one ForgeSites
 	// runs) or "" (none yet: Setup asks which version to install).
 	MariaDBSource string  `json:"mariadb_source"`
 	MariaDBSystem string  `json:"mariadb_system,omitempty"` // Ubuntu's version, if installed

@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"siteman/internal/supervisor"
+	"forgesites/internal/supervisor"
 )
 
 // TestServes runs the real redis-server when it is installed.

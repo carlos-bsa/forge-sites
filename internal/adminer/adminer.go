@@ -1,6 +1,6 @@
 // Package adminer serves Adminer (https://www.adminer.org, one PHP file,
 // Apache 2.0 / GPL 2) at db.<tld> with ForgeSites' MariaDB login, so nobody
-// types a password. The file is embedded in siteman: no download.
+// types a password. The file is embedded in forgesites: no download.
 //
 // <data>/adminer/ holds adminer.php (Adminer itself), index.php (ForgeSites'
 // wrapper: logs in on the first visit, ?db=acme opens that database, ?port=
@@ -69,16 +69,16 @@ func Write(root string, l Login) error {
 // computer (the web server refuses other addresses).
 const wrapper = `<?php
 // Managed by ForgeSites: Adminer with ForgeSites' database login.
-$siteman = json_decode((string) @file_get_contents(__DIR__ . '/login.json'), true) ?: [];
-$siteman_port = isset($_GET['port']) && ctype_digit((string) $_GET['port']) ? (int) $_GET['port'] : (int) ($siteman['port'] ?? 3306);
-$siteman_server = ($siteman['host'] ?? '127.0.0.1') . ':' . $siteman_port;
+$forgesites = json_decode((string) @file_get_contents(__DIR__ . '/login.json'), true) ?: [];
+$forgesites_port = isset($_GET['port']) && ctype_digit((string) $_GET['port']) ? (int) $_GET['port'] : (int) ($forgesites['port'] ?? 3306);
+$forgesites_server = ($forgesites['host'] ?? '127.0.0.1') . ':' . $forgesites_port;
 if (!isset($_GET['username']) && !isset($_GET['file']) && empty($_POST)) {
 	// First visit (or a site's Database button): log straight in.
 	$_POST['auth'] = [
 		'driver' => 'server',
-		'server' => $siteman_server,
-		'username' => $siteman['user'] ?? 'siteman',
-		'password' => $siteman['password'] ?? '',
+		'server' => $forgesites_server,
+		'username' => $forgesites['user'] ?? 'forgesites',
+		'password' => $forgesites['password'] ?? '',
 		'db' => isset($_GET['db']) ? (string) $_GET['db'] : '',
 		'permanent' => 0,
 	];
@@ -90,9 +90,9 @@ function adminer_object() {
 			return 'ForgeSites';
 		}
 		function credentials() {
-			global $siteman;
-			$server = defined('Adminer\SERVER') && Adminer\SERVER !== '' ? Adminer\SERVER : '127.0.0.1:' . ($siteman['port'] ?? 3306);
-			return [$server, $siteman['user'] ?? 'siteman', $siteman['password'] ?? ''];
+			global $forgesites;
+			$server = defined('Adminer\SERVER') && Adminer\SERVER !== '' ? Adminer\SERVER : '127.0.0.1:' . ($forgesites['port'] ?? 3306);
+			return [$server, $forgesites['user'] ?? 'forgesites', $forgesites['password'] ?? ''];
 		}
 		function login($login, $password) {
 			return true;
@@ -103,8 +103,8 @@ function adminer_object() {
 		function loginForm() {
 			// Adminer asks to log in when its session expired or the password
 			// changed: log in again once by ourselves before showing the form.
-			if (!isset($_GET['siteman_retry'])) {
-				$q = ['siteman_retry' => 1];
+			if (!isset($_GET['forgesites_retry'])) {
+				$q = ['forgesites_retry' => 1];
 				if (isset($_GET['db']) && $_GET['db'] !== '') {
 					$q['db'] = (string) $_GET['db'];
 				}

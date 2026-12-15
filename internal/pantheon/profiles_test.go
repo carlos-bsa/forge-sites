@@ -77,14 +77,14 @@ func TestAccounts(t *testing.T) {
 		t.Fatalf("PublicKeys = %v", got)
 	}
 	env := strings.Join(sshEnv(root), "\n")
-	if !strings.Contains(env, "SITEMAN_SSH_KEY="+strings.TrimSuffix(pubB, ".pub")) {
+	if !strings.Contains(env, "FORGESITES_SSH_KEY="+strings.TrimSuffix(pubB, ".pub")) {
 		t.Fatalf("ssh env = %s", env)
 	}
 	if o := sshOpts(root); !strings.Contains(o, strings.TrimSuffix(pubB, ".pub")) {
 		t.Fatalf("rsync ssh opts = %s", o)
 	}
 	wrapper, _ := os.ReadFile(filepath.Join(root, "terminus", "sshbin", "ssh"))
-	if !strings.Contains(string(wrapper), "-i \"$SITEMAN_SSH_KEY\"") {
+	if !strings.Contains(string(wrapper), "-i \"$FORGESITES_SSH_KEY\"") {
 		t.Fatalf("wrapper = %s", wrapper)
 	}
 	// The wrapper really makes ssh use the key (ssh -G prints its settings).

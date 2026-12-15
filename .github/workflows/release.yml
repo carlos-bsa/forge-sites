@@ -1,6 +1,6 @@
 # Builds the Windows zip and publishes it as a GitHub release whenever main
 # carries a version (internal/api/api.go) that has no release yet.
-# To use: in the siteman repo on GitHub, Add file > Create new file, name it
+# To use: in the forgesites repo on GitHub, Add file > Create new file, name it
 # .github/workflows/release.yml, paste this, and commit.
 name: Release
 
@@ -48,7 +48,7 @@ jobs:
           # The app checks the releases repo for updates, with a read-only
           # token limited to that repo. No token yet: builds without updates.
           if [ -n "$UPDATE_TOKEN" ]; then
-            export SITEMAN_UPDATE_REPO="$UPDATE_REPO" SITEMAN_UPDATE_TOKEN="$UPDATE_TOKEN"
+            export FORGESITES_UPDATE_REPO="$UPDATE_REPO" FORGESITES_UPDATE_TOKEN="$UPDATE_TOKEN"
           fi
           ./build.sh
           v=${{ steps.v.outputs.version }}
@@ -58,10 +58,10 @@ jobs:
           # Release notes: the version's line under "Released" in ROADMAP.md.
           awk -v v="**$v:**" 'index($0, "- " v) == 1 {on=1; sub(/^- \*\*[^*]*\*\* */, ""); print; next}
             on && /^  / {sub(/^  /, ""); print; next} on {exit}' ROADMAP.md > notes.md
-          printf '\n\nInstaller: ForgeSites-Setup (also zipped); it upgrades an older install (SiteMan included) in place. Portable: ForgeSites-windows zip. ForgeSites installs the matching siteman into WSL by itself. The SiteMan-named files are for older SiteMan copies to update themselves.\n' >> notes.md
+          printf '\n\nInstaller: ForgeSites-Setup (also zipped); it upgrades an older install (SiteMan included) in place. Portable: ForgeSites-windows zip. ForgeSites installs the matching forgesites into WSL by itself. The SiteMan-named files are for older SiteMan copies to update themselves.\n' >> notes.md
           cat notes.md
         env:
-          UPDATE_REPO: ${{ vars.UPDATE_REPO || 'carlos-bsa/siteman-releases' }}
+          UPDATE_REPO: ${{ vars.UPDATE_REPO || 'carlos-bsa/forgesites-releases' }}
           UPDATE_TOKEN: ${{ secrets.UPDATE_TOKEN }}
 
       - name: Publish
@@ -82,5 +82,5 @@ jobs:
           fi
         env:
           GH_TOKEN: ${{ github.token }}
-          UPDATE_REPO: ${{ vars.UPDATE_REPO || 'carlos-bsa/siteman-releases' }}
+          UPDATE_REPO: ${{ vars.UPDATE_REPO || 'carlos-bsa/forgesites-releases' }}
           RELEASES_TOKEN: ${{ secrets.RELEASES_TOKEN }}

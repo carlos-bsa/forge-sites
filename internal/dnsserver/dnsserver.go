@@ -69,8 +69,8 @@ func (s *Server) Answer(req *dns.Msg) *dns.Msg {
 func (s *Server) soa() dns.RR {
 	return &dns.SOA{
 		Hdr:    dns.RR_Header{Name: s.TLD + ".", Rrtype: dns.TypeSOA, Class: dns.ClassINET, Ttl: s.TTL},
-		Ns:     "ns.siteman." + s.TLD + ".",
-		Mbox:   "hostmaster.siteman." + s.TLD + ".",
+		Ns:     "ns.forgesites." + s.TLD + ".",
+		Mbox:   "hostmaster.forgesites." + s.TLD + ".",
 		Serial: 1, Refresh: 3600, Retry: 600, Expire: 86400, Minttl: s.TTL,
 	}
 }

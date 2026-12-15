@@ -39,7 +39,7 @@ const maxRewrite = 32 << 20
 type Proxy struct {
 	origin   *url.URL // the site's own address: https://acme.test or http://acme.test:8080
 	password string   // "" = open to anyone with the link
-	token    string   // the cookie a visitor gets after a ?siteman_key= link (the QR code)
+	token    string   // the cookie a visitor gets after a ?forgesites_key= link (the QR code)
 	rp       *httputil.ReverseProxy
 }
 
@@ -84,7 +84,7 @@ func (p *Proxy) Origin() string { return p.origin.String() }
 
 func (p *Proxy) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if p.password != "" {
-		// A ?siteman_key=<password> link (the app's QR code) logs a phone in
+		// A ?forgesites_key=<password> link (the app's QR code) logs a phone in
 		// without typing: it gets a cookie and the same page without the key.
 		if key := r.URL.Query().Get(KeyParam); key != "" {
 			if !same(key, p.password) {
@@ -196,9 +196,9 @@ func (p *Proxy) rewriteResponse(resp *http.Response) error {
 }
 
 // KeyParam carries the password in a share link made for a phone.
-const KeyParam = "siteman_key"
+const KeyParam = "forgesites_key"
 
-const cookieName = "siteman_share"
+const cookieName = "forgesites_share"
 
 func same(a, b string) bool { return subtle.ConstantTimeCompare([]byte(a), []byte(b)) == 1 }
 

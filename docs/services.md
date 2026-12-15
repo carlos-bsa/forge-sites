@@ -25,7 +25,7 @@ and its settings are written for it.
 | Each site's space | its own database number (1, 2, 3...) and key prefix `<site>:` | indexes starting with `<site>-` |
 | WordPress | `WP_REDIS_HOST`, `WP_REDIS_PORT`, `WP_REDIS_DATABASE`, `WP_REDIS_PREFIX` and `WP_CACHE_KEY_SALT` in `wp-config-local.php` (Redis Object Cache, WP Redis) | `EP_HOST` and `EP_INDEX_PREFIX` (ElasticPress), set before `wp-config.php` loads, the way Pantheon sets them |
 | Pantheon sites with Pantheon's variables on | `CACHE_HOST`, `CACHE_PORT`, `CACHE_PASSWORD`, `CACHE_DB` (WP Redis) | same as above |
-| Any PHP site | `SITEMAN_REDIS_*` variables | `SITEMAN_ELASTICSEARCH_*` variables |
+| Any PHP site | `FORGESITES_REDIS_*` variables | `FORGESITES_ELASTICSEARCH_*` variables |
 
 A site's number stays the same when you add or remove other sites. The
 site's **Database** tab shows its Redis database, prefix and index prefix

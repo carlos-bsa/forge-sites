@@ -18,8 +18,8 @@ import (
 	"regexp"
 	"strings"
 
-	"siteman/internal/lando"
-	"siteman/internal/multisite"
+	"forgesites/internal/lando"
+	"forgesites/internal/multisite"
 )
 
 // Source is where an import's database comes from. Exactly one of Lando,

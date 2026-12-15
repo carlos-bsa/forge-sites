@@ -56,7 +56,7 @@ func TestJobRunsLogsAndReloads(t *testing.T) {
 
 func TestFailedJobKeepsLastLine(t *testing.T) {
 	m, _ := Open(t.TempDir())
-	j, _ := m.Start("acme", "pull", "Pull", exec.Command("sh", "-c", "echo working; echo 'siteman: no backup found' >&2; exit 1"))
+	j, _ := m.Start("acme", "pull", "Pull", exec.Command("sh", "-c", "echo working; echo 'forgesites: no backup found' >&2; exit 1"))
 	got := wait(t, m, j.ID)
 	if got.State != Failed || got.Error != "no backup found" {
 		t.Fatalf("%+v", got)

@@ -9,11 +9,11 @@ import (
 	"os/exec"
 	"slices"
 
-	"siteman/internal/api"
-	"siteman/internal/config"
-	"siteman/internal/jobs"
-	"siteman/internal/pantheon"
-	"siteman/internal/web"
+	"forgesites/internal/api"
+	"forgesites/internal/config"
+	"forgesites/internal/jobs"
+	"forgesites/internal/pantheon"
+	"forgesites/internal/web"
 )
 
 // WP Engine is pull only: link installs to a site (ForgeSites finds the SSH
@@ -157,7 +157,7 @@ func (d *Daemon) startWPEPull(site, install string, db, uploads, code bool) (job
 		args = append(args, "--code")
 	}
 	cmd := exec.Command(exe, args...)
-	cmd.Env = append(os.Environ(), "SITEMAN_HOME="+d.Root)
+	cmd.Env = append(os.Environ(), "FORGESITES_HOME="+d.Root)
 	job, err := d.Jobs.Start(site, "pull", "Pull from WP Engine "+install, cmd)
 	if errors.Is(err, jobs.ErrBusy) {
 		return job, httpError{http.StatusConflict, err}

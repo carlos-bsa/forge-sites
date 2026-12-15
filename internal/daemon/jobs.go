@@ -9,11 +9,11 @@ import (
 	"os/exec"
 	"strconv"
 
-	"siteman/internal/jobs"
-	"siteman/internal/pantheon"
+	"forgesites/internal/jobs"
+	"forgesites/internal/pantheon"
 )
 
-// Pantheon pulls and pushes run as jobs in the daemon (siteman pantheon
+// Pantheon pulls and pushes run as jobs in the daemon (forgesites pantheon
 // pull/push as a child process), so closing the app's window, or the app,
 // doesn't stop them and the app can show their output again later.
 
@@ -81,7 +81,7 @@ func (d *Daemon) startSync(site, verb, env string, db, files, backup bool) (jobs
 	}
 	title := map[string]string{"pull": "Pull from ", "push": "Push to "}[verb] + panSite + "." + env
 	cmd := exec.Command(exe, args...)
-	cmd.Env = append(os.Environ(), "SITEMAN_HOME="+d.Root)
+	cmd.Env = append(os.Environ(), "FORGESITES_HOME="+d.Root)
 	job, err := d.Jobs.Start(site, verb, title, cmd)
 	if errors.Is(err, jobs.ErrBusy) {
 		return job, httpError{http.StatusConflict, err}

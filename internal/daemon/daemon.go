@@ -1,4 +1,4 @@
-// Package daemon is sitemand: it keeps the web server and the PHP pools in
+// Package daemon is forgesitesd: it keeps the web server and the PHP pools in
 // line with config.json and the scan folders, and serves the local API the
 // CLI and the Windows app use.
 package daemon
@@ -12,25 +12,25 @@ import (
 	"log"
 	"os"
 	"path/filepath"
-	"siteman/internal/adminer"
-	"siteman/internal/api"
-	"siteman/internal/gitstat"
-	"siteman/internal/jobs"
+	"forgesites/internal/adminer"
+	"forgesites/internal/api"
+	"forgesites/internal/gitstat"
+	"forgesites/internal/jobs"
 	"slices"
 	"strings"
 	"sync"
 	"time"
 
-	"siteman/internal/config"
-	"siteman/internal/dnsserver"
-	"siteman/internal/mailpit"
-	"siteman/internal/mariadb"
-	"siteman/internal/paths"
-	"siteman/internal/php"
-	"siteman/internal/project"
-	"siteman/internal/siteenv"
-	"siteman/internal/supervisor"
-	"siteman/internal/web"
+	"forgesites/internal/config"
+	"forgesites/internal/dnsserver"
+	"forgesites/internal/mailpit"
+	"forgesites/internal/mariadb"
+	"forgesites/internal/paths"
+	"forgesites/internal/php"
+	"forgesites/internal/project"
+	"forgesites/internal/siteenv"
+	"forgesites/internal/supervisor"
+	"forgesites/internal/web"
 )
 
 // Daemon holds the running state.
@@ -63,7 +63,7 @@ type Daemon struct {
 
 	dbMu     sync.Mutex
 	dbs      map[string]*dbState // by MariaDB version
-	dbSource string              // "system", "siteman" or "" (none)
+	dbSource string              // "system", "forgesites" or "" (none)
 }
 
 // dbState tracks one MariaDB version's server.
@@ -162,7 +162,7 @@ func (d *Daemon) Sync() error {
 		d.dbMu.Lock()
 		st := d.state(version)
 		if _, err := mariadb.Find(d.Root, version); err != nil {
-			st.err = "not installed: install it from Services (siteman db install " + version + ")"
+			st.err = "not installed: install it from Services (forgesites db install " + version + ")"
 			d.dbMu.Unlock()
 			continue
 		}
@@ -376,7 +376,7 @@ func (d *Daemon) Views() []SiteView {
 	return append([]SiteView(nil), d.views...)
 }
 
-// Status for `siteman status` and the app.
+// Status for `forgesites status` and the app.
 type Status = api.Status
 
 // DBStatus is the database server's state.

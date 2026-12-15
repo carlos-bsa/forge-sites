@@ -3,11 +3,11 @@ package daemon
 import (
 	"slices"
 
-	"siteman/internal/adminer"
-	"siteman/internal/config"
-	"siteman/internal/mariadb"
-	"siteman/internal/php"
-	"siteman/internal/web"
+	"forgesites/internal/adminer"
+	"forgesites/internal/config"
+	"forgesites/internal/mariadb"
+	"forgesites/internal/php"
+	"forgesites/internal/web"
 )
 
 // adminerPHP is the PHP version that runs Adminer at db.<tld>: the default

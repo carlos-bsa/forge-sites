@@ -1,4 +1,4 @@
-// Package sendmail is `siteman sendmail`, PHP's sendmail_path: it reads one
+// Package sendmail is `forgesites sendmail`, PHP's sendmail_path: it reads one
 // message on stdin and hands it to Mailpit over SMTP, so mail() never sends
 // real email.
 package sendmail

@@ -3,7 +3,7 @@ package daemon
 import (
 	"testing"
 
-	"siteman/internal/api"
+	"forgesites/internal/api"
 )
 
 func TestMediaOrigin(t *testing.T) {

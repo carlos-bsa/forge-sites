@@ -16,7 +16,7 @@ import (
 	"strings"
 	"time"
 
-	"siteman/internal/paths"
+	"forgesites/internal/paths"
 )
 
 // API is mariadb.org's release REST API. Tests point it at a fake server.
@@ -156,7 +156,7 @@ func Install(client *http.Client, root, version string, progress io.Writer) erro
 		return err
 	}
 	_ = os.RemoveAll(old)
-	if err := os.WriteFile(filepath.Join(dest, ".siteman-release"), []byte(patch+"\n"), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(dest, ".forgesites-release"), []byte(patch+"\n"), 0o600); err != nil {
 		return err
 	}
 	fmt.Fprintf(progress, "MariaDB %s installed in %s\n", patch, dest)
@@ -270,7 +270,7 @@ func Installed(root string) []string {
 	return out
 }
 
-// Downloading reports whether `siteman db install version` is running.
+// Downloading reports whether `forgesites db install version` is running.
 func Downloading(root, version string) bool {
 	st, err := os.Stat(filepath.Join(filepath.Dir(paths.MariaDB(root, version)), ".installing-"+version))
 	return err == nil && time.Since(st.ModTime()) < 30*time.Minute

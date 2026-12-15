@@ -28,12 +28,12 @@ func TestHostOf(t *testing.T) {
 	}
 }
 
-// TestImport needs a MariaDB where SITEMAN_TEST_IMPORT=host:port:user:pass can
+// TestImport needs a MariaDB where FORGESITES_TEST_IMPORT=host:port:user:pass can
 // create imp_* databases (and no SUPER, to prove definers are dropped).
 func TestImport(t *testing.T) {
-	spec := os.Getenv("SITEMAN_TEST_IMPORT")
+	spec := os.Getenv("FORGESITES_TEST_IMPORT")
 	if spec == "" {
-		t.Skip("SITEMAN_TEST_IMPORT not set")
+		t.Skip("FORGESITES_TEST_IMPORT not set")
 	}
 	f := strings.SplitN(spec, ":", 4)
 	client, err := exec.LookPath("mariadb")

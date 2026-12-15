@@ -1,4 +1,4 @@
 /dist/
 *.exe
-/siteman
-/cmd/siteman-app/siteman-app
+/forgesites
+/cmd/forgesites-app/forgesites-app

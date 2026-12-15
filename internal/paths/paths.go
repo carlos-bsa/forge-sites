@@ -1,8 +1,8 @@
 // Package paths names the folders ForgeSites keeps its state in.
 //
-// Everything lives under one data directory, by default ~/.local/share/siteman
-// (or $XDG_DATA_HOME/siteman). Tests and power users can move it with
-// $SITEMAN_HOME.
+// Everything lives under one data directory, by default ~/.local/share/forgesites
+// (or $XDG_DATA_HOME/forgesites). Tests and power users can move it with
+// $FORGESITES_HOME.
 package paths
 
 import (
@@ -12,17 +12,35 @@ import (
 
 // Root returns the data directory.
 func Root() string {
-	if dir := os.Getenv("SITEMAN_HOME"); dir != "" {
+	if dir := os.Getenv("FORGESITES_HOME"); dir != "" {
 		return dir
 	}
-	if dir := os.Getenv("XDG_DATA_HOME"); dir != "" {
-		return filepath.Join(dir, "siteman")
+	if dir := os.Getenv("SITEMAN_HOME"); dir != "" { // its name before the rename
+		return dir
 	}
-	home, err := os.UserHomeDir()
-	if err != nil {
-		home = "."
+	base := os.Getenv("XDG_DATA_HOME")
+	if base == "" {
+		home, err := os.UserHomeDir()
+		if err != nil {
+			home = "."
+		}
+		base = filepath.Join(home, ".local", "share")
 	}
-	return filepath.Join(home, ".local", "share", "siteman")
+	return pick(base)
+}
+
+// pick returns base/forgesites, or base/siteman while only that one exists:
+// an install from before the rename keeps working on its old folder until
+// setup moves it (and leaves a link at the old name).
+func pick(base string) string {
+	dir := filepath.Join(base, "forgesites")
+	if _, err := os.Stat(dir); err != nil {
+		old := filepath.Join(base, "siteman")
+		if fi, err := os.Lstat(old); err == nil && fi.IsDir() {
+			return old
+		}
+	}
+	return dir
 }
 
 // Config is the daemon-owned config.json.
@@ -65,7 +83,7 @@ func SiteAccessLog(root, site string) string { return filepath.Join(Logs(root), 
 // Snapshots is where a site's database snapshots are kept.
 func Snapshots(root, site string) string { return filepath.Join(root, "snapshots", site) }
 
-// SiteEnv is the PHP file that sets a site's environment variables (SITEMAN_*
+// SiteEnv is the PHP file that sets a site's environment variables (FORGESITES_*
 // and, if switched on, Pantheon's). PHP loads it before every request and
 // every `php`/`wp` command in the site's folder (auto_prepend_file).
 func SiteEnv(root, site string) string { return filepath.Join(root, "env", site+".php") }

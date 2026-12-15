@@ -12,9 +12,9 @@ import (
 	"testing"
 	"time"
 
-	"siteman/internal/config"
-	"siteman/internal/paths"
-	"siteman/internal/redis"
+	"forgesites/internal/config"
+	"forgesites/internal/paths"
+	"forgesites/internal/redis"
 )
 
 func TestRedisPart(t *testing.T) {
@@ -62,7 +62,7 @@ func TestRedisPart(t *testing.T) {
 		t.Fatalf("each site needs its own database: %v", dbs)
 	}
 	env, _ := os.ReadFile(paths.SiteEnv(root, "beta"))
-	for _, want := range []string{"'SITEMAN_REDIS_PORT' => '46380'", "'SITEMAN_REDIS_PREFIX' => 'beta:'"} {
+	for _, want := range []string{"'FORGESITES_REDIS_PORT' => '46380'", "'FORGESITES_REDIS_PREFIX' => 'beta:'"} {
 		if !strings.Contains(string(env), want) {
 			t.Errorf("env lacks %s:\n%s", want, env)
 		}

@@ -18,7 +18,7 @@ import (
 	"testing"
 	"time"
 
-	"siteman/internal/paths"
+	"forgesites/internal/paths"
 )
 
 func fakeTarball(t *testing.T, top string) []byte {
@@ -146,8 +146,8 @@ func TestSystemServer(t *testing.T) {
 	// The ForgeSites login, as wp-config-local.php uses it.
 	out, err = exec.Command(r.Client, "--no-defaults", "-h", "127.0.0.1", "-P", "33306", "-u"+login.User, "-p"+login.Password,
 		"-e", "SELECT CURRENT_USER()").CombinedOutput()
-	if err != nil || !strings.Contains(string(out), "siteman@") {
-		t.Fatalf("siteman login: %v %s", err, out)
+	if err != nil || !strings.Contains(string(out), "forgesites@") {
+		t.Fatalf("forgesites login: %v %s", err, out)
 	}
 	// Seen as a system server: ForgeSites logs in with its own user and finds the port.
 	old := SystemSockets
@@ -177,12 +177,12 @@ func TestMissingLibs(t *testing.T) {
 }
 
 func TestPasswordSQL(t *testing.T) {
-	sql, err := PasswordSQL(Login{User: "siteman", Password: "easy_1"})
-	if err != nil || !strings.Contains(sql, "ALTER USER IF EXISTS 'siteman'@'127.0.0.1' IDENTIFIED BY 'easy_1';") || strings.Contains(sql, "GRANT") {
+	sql, err := PasswordSQL(Login{User: "forgesites", Password: "easy_1"})
+	if err != nil || !strings.Contains(sql, "ALTER USER IF EXISTS 'forgesites'@'127.0.0.1' IDENTIFIED BY 'easy_1';") || strings.Contains(sql, "GRANT") {
 		t.Fatalf("%q %v", sql, err)
 	}
 	for _, bad := range []string{"", "a b", "x';DROP", strings.Repeat("a", 33)} {
-		if _, err := PasswordSQL(Login{User: "siteman", Password: bad}); err == nil {
+		if _, err := PasswordSQL(Login{User: "forgesites", Password: bad}); err == nil {
 			t.Errorf("%q accepted", bad)
 		}
 	}

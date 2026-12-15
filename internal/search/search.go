@@ -25,8 +25,8 @@ import (
 	"strings"
 	"time"
 
-	"siteman/internal/paths"
-	"siteman/internal/supervisor"
+	"forgesites/internal/paths"
+	"forgesites/internal/supervisor"
 )
 
 // Lines are the release lines offered, newest first, each with the version
@@ -379,7 +379,7 @@ func Prepare(root, version string, port int) (supervisor.Spec, error) {
 	if err := writeIfChanged(filepath.Join(conf, "elasticsearch.yml"), yml); err != nil {
 		return supervisor.Spec{}, err
 	}
-	if err := writeIfChanged(filepath.Join(conf, "jvm.options.d", "siteman.options"), "-Xms"+Heap+"\n-Xmx"+Heap+"\n"); err != nil {
+	if err := writeIfChanged(filepath.Join(conf, "jvm.options.d", "forgesites.options"), "-Xms"+Heap+"\n-Xmx"+Heap+"\n"); err != nil {
 		return supervisor.Spec{}, err
 	}
 	return supervisor.Spec{
@@ -397,8 +397,8 @@ func Prepare(root, version string, port int) (supervisor.Spec, error) {
 // and no read-only switch when the disk gets full-ish.
 func Config(version string, port int, data, logs string) string {
 	return fmt.Sprintf(`# Written by ForgeSites (Elasticsearch %s); rewritten on every start.
-cluster.name: siteman
-node.name: siteman
+cluster.name: forgesites
+node.name: forgesites
 path.data: %s
 path.logs: %s
 network.host: 127.0.0.1

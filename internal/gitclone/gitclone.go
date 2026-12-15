@@ -141,7 +141,7 @@ func PublicKey(create bool) (string, error) {
 		return "", err
 	}
 	host, _ := os.Hostname()
-	if out, err := exec.Command("ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "siteman@"+host, "-f", key).CombinedOutput(); err != nil {
+	if out, err := exec.Command("ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "forgesites@"+host, "-f", key).CombinedOutput(); err != nil {
 		return "", fmt.Errorf("ssh-keygen: %v: %s", err, strings.TrimSpace(string(out)))
 	}
 	b, err := os.ReadFile(key + ".pub")

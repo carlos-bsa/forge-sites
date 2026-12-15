@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"siteman/internal/php"
+	"forgesites/internal/php"
 )
 
 // fakeTerminus is a terminus.phar stand-in: PHP that answers from argv.
@@ -138,11 +138,11 @@ func TestPushRefusesLive(t *testing.T) {
 	}
 }
 
-// TestPullDB needs a MariaDB login: SITEMAN_TEST_DB=user:password@127.0.0.1:3306
+// TestPullDB needs a MariaDB login: FORGESITES_TEST_DB=user:password@127.0.0.1:3306
 func TestPullDB(t *testing.T) {
-	dsn := os.Getenv("SITEMAN_TEST_DB")
+	dsn := os.Getenv("FORGESITES_TEST_DB")
 	if dsn == "" {
-		t.Skip("SITEMAN_TEST_DB not set")
+		t.Skip("FORGESITES_TEST_DB not set")
 	}
 	root, log := setup(t)
 	up, host, _ := strings.Cut(dsn, "@")
@@ -151,7 +151,7 @@ func TestPullDB(t *testing.T) {
 	t.Setenv("FAKE_SQL", "CREATE TABLE wp_options (option_name varchar(64), option_value text); INSERT INTO wp_options VALUES ('home','https://www.acme.com');")
 	os.WriteFile(filepath.Join(root, "loggedin"), []byte("x"), 0o600)
 	dir := t.TempDir()
-	l := Local{Name: "acme", Dir: dir, WordPress: true, Domain: "acme.test", DB: "siteman_pull_test",
+	l := Local{Name: "acme", Dir: dir, WordPress: true, Domain: "acme.test", DB: "forgesites_pull_test",
 		DBHost: host, DBUser: user, DBPass: pass, DBClient: client, PHP: "php"}
 	var out bytes.Buffer
 	t.Setenv("FAKE_NOBACKUP", "1")
@@ -159,7 +159,7 @@ func TestPullDB(t *testing.T) {
 		t.Fatalf("%v\n%s", err, out.String())
 	}
 	var got bytes.Buffer
-	if err := runDB(client, pass, nil, &got, append(dbArgs("127.0.0.1", strings.Split(host, ":")[1], user), "-N", "-e", "SELECT option_value FROM siteman_pull_test.wp_options")...); err != nil {
+	if err := runDB(client, pass, nil, &got, append(dbArgs("127.0.0.1", strings.Split(host, ":")[1], user), "-N", "-e", "SELECT option_value FROM forgesites_pull_test.wp_options")...); err != nil {
 		t.Fatal(err)
 	}
 	if strings.TrimSpace(got.String()) != "https://www.acme.com" {
@@ -175,7 +175,7 @@ func TestPullDB(t *testing.T) {
 	if !strings.Contains(string(tl), "backup:create acme.live --element=db") || !strings.Contains(out.String(), "no database backup yet") {
 		t.Fatalf("terminus log:\n%s", tl)
 	}
-	_ = runDB(client, pass, nil, nil, append(dbArgs("127.0.0.1", strings.Split(host, ":")[1], user), "-e", "DROP DATABASE siteman_pull_test")...)
+	_ = runDB(client, pass, nil, nil, append(dbArgs("127.0.0.1", strings.Split(host, ":")[1], user), "-e", "DROP DATABASE forgesites_pull_test")...)
 }
 
 // TestUsersTerminus uses a Terminus the user installed before ForgeSites.
@@ -197,7 +197,7 @@ func TestUsersTerminus(t *testing.T) {
 		t.Fatalf("Version = %q, %v", v, err)
 	}
 	// A ForgeSites wrapper is never taken for the user's Terminus.
-	os.WriteFile(own, []byte("#!/bin/sh\n# Added by SiteMan\nexec siteman terminus \"$@\"\n"), 0o755)
+	os.WriteFile(own, []byte("#!/bin/sh\n# Added by SiteMan\nexec forgesites terminus \"$@\"\n"), 0o755)
 	if p := findTool("terminus", nil); p == own {
 		t.Fatal("took ForgeSites' wrapper")
 	}

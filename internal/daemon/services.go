@@ -10,12 +10,12 @@ import (
 	"strings"
 	"time"
 
-	"siteman/internal/api"
-	"siteman/internal/config"
-	"siteman/internal/paths"
-	"siteman/internal/project"
-	"siteman/internal/redis"
-	"siteman/internal/search"
+	"forgesites/internal/api"
+	"forgesites/internal/config"
+	"forgesites/internal/paths"
+	"forgesites/internal/project"
+	"forgesites/internal/redis"
+	"forgesites/internal/search"
 )
 
 // syncServices starts or stops Redis and Elasticsearch as switched on Home,

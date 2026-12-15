@@ -1,5 +1,5 @@
 // Package mailpit runs Mailpit, which catches every email the sites send.
-// PHP's mail() goes to it through `siteman sendmail`, WordPress's WP Mail
+// PHP's mail() goes to it through `forgesites sendmail`, WordPress's WP Mail
 // SMTP through the constants in wp-config-local.php, and you read the mail
 // at mailpit.<tld>. Mailpit is one static binary from its GitHub releases,
 // kept in <root>/mailpit.
@@ -19,8 +19,8 @@ import (
 	"runtime"
 	"time"
 
-	"siteman/internal/paths"
-	"siteman/internal/supervisor"
+	"forgesites/internal/paths"
+	"forgesites/internal/supervisor"
 )
 
 // Release is where the latest build comes from. Tests point it elsewhere.
@@ -38,7 +38,7 @@ func Find(root string) (string, error) {
 	if p, err := exec.LookPath("mailpit"); err == nil {
 		return p, nil
 	}
-	return "", errors.New("Mailpit is not installed; run `siteman mail install`")
+	return "", errors.New("Mailpit is not installed; run `forgesites mail install`")
 }
 
 // SpecName is Mailpit's supervisor name.

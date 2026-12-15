@@ -8,7 +8,7 @@ import (
 	"net/http"
 	"time"
 
-	"siteman/internal/mariadb"
+	"forgesites/internal/mariadb"
 )
 
 // handleDBPassword sets the password of ForgeSites' MariaDB user (the one

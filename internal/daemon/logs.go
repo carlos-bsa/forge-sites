@@ -10,8 +10,8 @@ import (
 	"strings"
 	"time"
 
-	"siteman/internal/config"
-	"siteman/internal/paths"
+	"forgesites/internal/config"
+	"forgesites/internal/paths"
 )
 
 // handleDebug switches a site's WordPress debug mode.

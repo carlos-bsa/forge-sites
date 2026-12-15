@@ -16,8 +16,8 @@ import (
 	"strconv"
 	"strings"
 
-	"siteman/internal/paths"
-	"siteman/internal/supervisor"
+	"forgesites/internal/paths"
+	"forgesites/internal/supervisor"
 )
 
 // SbinDir is where apt puts php-fpm binaries. Tests move it.
@@ -122,7 +122,7 @@ pid = %s
 error_log = %s
 daemonize = no
 
-[siteman]
+[forgesites]
 listen = %s
 listen.mode = 0600
 pm = ondemand
@@ -159,7 +159,7 @@ func Prepare(root, version string, opts Options) (supervisor.Spec, error) {
 		return supervisor.Spec{}, fmt.Errorf("invalid PHP version %q", version)
 	}
 	if _, err := os.Stat(FPM(version)); err != nil {
-		return supervisor.Spec{}, fmt.Errorf("PHP %s is not installed (no %s); run `siteman php install %s`",
+		return supervisor.Spec{}, fmt.Errorf("PHP %s is not installed (no %s); run `forgesites php install %s`",
 			version, FPM(version), version)
 	}
 	dir := paths.PHP(root, version)
@@ -173,7 +173,7 @@ func Prepare(root, version string, opts Options) (supervisor.Spec, error) {
 	if err := os.WriteFile(conf, []byte(fpmConf(root, version)), 0o600); err != nil {
 		return supervisor.Spec{}, err
 	}
-	if err := os.WriteFile(filepath.Join(confd, "99-siteman.ini"), []byte(devIni(opts)), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(confd, "99-forgesites.ini"), []byte(devIni(opts)), 0o600); err != nil {
 		return supervisor.Spec{}, err
 	}
 	return supervisor.Spec{

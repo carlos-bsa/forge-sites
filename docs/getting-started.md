@@ -8,7 +8,7 @@
 ## Download
 
 Get the newest release from the repository's
-[Releases](https://github.com/carlos-bsa/siteman/releases):
+[Releases](https://github.com/carlos-bsa/forgesites/releases):
 
 - **Installer (recommended):** `ForgeSites-Setup-<version>.exe` (or the same in
   `ForgeSites-Setup-<version>.zip` if your browser won't download an .exe). It

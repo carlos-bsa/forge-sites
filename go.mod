@@ -1,4 +1,4 @@
-module siteman
+module forgesites
 
 go 1.25
 

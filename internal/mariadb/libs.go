@@ -57,7 +57,7 @@ func libEnv(root string, r Release) []string {
 	if len(missing) == 0 {
 		return nil
 	}
-	dir := filepath.Join(r.Base, "siteman-lib")
+	dir := filepath.Join(r.Base, "forgesites-lib")
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return nil
 	}

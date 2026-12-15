@@ -15,12 +15,12 @@ import (
 	"sync"
 	"time"
 
-	"siteman/internal/api"
-	"siteman/internal/config"
-	"siteman/internal/mariadb"
-	"siteman/internal/paths"
-	"siteman/internal/redis"
-	"siteman/internal/search"
+	"forgesites/internal/api"
+	"forgesites/internal/config"
+	"forgesites/internal/mariadb"
+	"forgesites/internal/paths"
+	"forgesites/internal/redis"
+	"forgesites/internal/search"
 )
 
 // When a site's folder is gone, ForgeSites clears what it kept for it: logs,

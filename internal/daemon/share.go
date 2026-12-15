@@ -13,9 +13,9 @@ import (
 	"sync"
 	"time"
 
-	"siteman/internal/api"
-	"siteman/internal/paths"
-	"siteman/internal/share"
+	"forgesites/internal/api"
+	"forgesites/internal/paths"
+	"forgesites/internal/share"
 )
 
 // Sharing a site: a proxy on 127.0.0.1 (internal/share) plus a cloudflared

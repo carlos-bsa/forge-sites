@@ -13,14 +13,14 @@ import (
 	"strings"
 	"time"
 
-	"siteman/internal/api"
-	"siteman/internal/jobs"
-	"siteman/internal/lando"
-	"siteman/internal/mariadb"
+	"forgesites/internal/api"
+	"forgesites/internal/jobs"
+	"forgesites/internal/lando"
+	"forgesites/internal/mariadb"
 )
 
 // Importing a database into a site (from Lando, another database or a file)
-// runs as a job, like a Pantheon pull: `siteman db import` as a child.
+// runs as a job, like a Pantheon pull: `forgesites db import` as a child.
 
 func (d *Daemon) handleImport(w http.ResponseWriter, r *http.Request) {
 	var req api.ImportRequest
@@ -67,7 +67,7 @@ func (d *Daemon) startImport(site string, req api.ImportRequest) (jobs.Job, erro
 		return jobs.Job{}, err
 	}
 	cmd := exec.Command(exe, args...)
-	cmd.Env = append(os.Environ(), "SITEMAN_HOME="+d.Root, "SITEMAN_IMPORT_PASSWORD="+req.Password)
+	cmd.Env = append(os.Environ(), "FORGESITES_HOME="+d.Root, "FORGESITES_IMPORT_PASSWORD="+req.Password)
 	job, err := d.Jobs.Start(site, "import", title, cmd)
 	if errors.Is(err, jobs.ErrBusy) {
 		return job, httpError{http.StatusConflict, err}

@@ -9,9 +9,9 @@ import (
 	"testing"
 	"time"
 
-	"siteman/internal/config"
-	"siteman/internal/paths"
-	"siteman/internal/search"
+	"forgesites/internal/config"
+	"forgesites/internal/paths"
+	"forgesites/internal/search"
 )
 
 func TestCleanupGoneSite(t *testing.T) {
