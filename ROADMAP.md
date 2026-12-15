@@ -69,6 +69,17 @@ redesign, which will be 1.0.
 
 ## Planned
 
+- **Updates available for the services** (Carlos, 2026-12-15). Today
+  SiteMan only checks for updates to itself. Add an "Updates available" row
+  on Services (and a Home banner) listing what has a newer version, with an
+  Update button that installs it as root, the user's click: PHP, MariaDB
+  and Redis through apt (`apt list --upgradable` for their packages, within
+  the installed line, no new MariaDB majors), Mailpit, Terminus and
+  cloudflared from their latest releases, Elasticsearch within its chosen
+  line (8 or 7.17), Node through nvm (newer patch of an installed major).
+  Check at most once a day, in the background. Never touch the user's own
+  Apache or nginx.
+
 - **Fix: a window that scrolls sideways** (Carlos, 2026-12-11: "this screen
   keeps dragging to the right and I can't see the main text; make the text
   wrap inside"). Probably the pull/push job window (its output is set to no
