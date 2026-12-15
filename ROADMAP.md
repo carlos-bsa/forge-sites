@@ -11,6 +11,9 @@ redesign, which will be 1.0.
 
 ## Released
 
+- **0.22.1:** ForgeSites 0.22.0 as it should have shipped: 0.22.0 was built
+  to look for updates in a releases repo that doesn't exist, so it was never
+  offered as an update. This one finds updates again.
 - **0.22.0:** ForgeSites inside too: the WSL command is `forgesites`, the
   service `forgesites.service`, the data folder `~/.local/share/forgesites`,
   the `.test` helper and the local-config markers carry the new name. A
