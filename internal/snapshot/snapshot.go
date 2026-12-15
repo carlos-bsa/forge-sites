@@ -17,7 +17,7 @@ import (
 	"strings"
 	"time"
 
-	"siteman/internal/paths"
+	"forgesites/internal/paths"
 )
 
 // DB is how to reach a site's database.

@@ -5,7 +5,7 @@ import (
 	"io"
 	"strings"
 
-	"siteman/internal/multisite"
+	"forgesites/internal/multisite"
 )
 
 // Multisite networks keep every subsite's domain in <prefix>blogs and

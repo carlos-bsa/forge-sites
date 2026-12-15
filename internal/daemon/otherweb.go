@@ -6,7 +6,7 @@ import (
 	"os/exec"
 	"strings"
 
-	"siteman/internal/api"
+	"forgesites/internal/api"
 )
 
 // otherWeb are web servers teams often have in WSL from before ForgeSites.

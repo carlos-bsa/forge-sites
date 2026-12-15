@@ -21,7 +21,7 @@ import (
 // site's database, and writes that user into the sites' wp-config-local.php.
 //
 // Ubuntu's root user logs in through the unix socket as the OS root only, so
-// `siteman setup` (which runs as root) creates the ForgeSites user. Its password
+// `forgesites setup` (which runs as root) creates the ForgeSites user. Its password
 // lives in <root>/mariadb-login.json, which the daemon reads.
 
 // SystemSockets are where the apt packages put the server's socket.
@@ -48,7 +48,7 @@ func LoginFile(root string) string { return filepath.Join(root, "mariadb-login.j
 
 var safeWord = regexp.MustCompile(`^[A-Za-z0-9_]{1,32}$`)
 
-// EnsureLogin reads the login, creating it (user "siteman", a random
+// EnsureLogin reads the login, creating it (user "forgesites", a random
 // password) the first time.
 func EnsureLogin(root string) (Login, error) {
 	var l Login
@@ -61,7 +61,7 @@ func EnsureLogin(root string) (Login, error) {
 	if _, err := rand.Read(buf); err != nil {
 		return Login{}, err
 	}
-	l = Login{User: "siteman", Password: hex.EncodeToString(buf)}
+	l = Login{User: "forgesites", Password: hex.EncodeToString(buf)}
 	data, _ := json.MarshalIndent(l, "", "  ")
 	if err := os.MkdirAll(root, 0o700); err != nil {
 		return Login{}, err
@@ -127,7 +127,7 @@ func systemClientBin() string {
 	return "mariadb"
 }
 
-// GrantSystem runs as root (from `siteman setup`): it starts the system
+// GrantSystem runs as root (from `forgesites setup`): it starts the system
 // server if it is installed but stopped, then creates the ForgeSites login.
 // It does nothing when there is no system MariaDB.
 func GrantSystem(root string, uid, gid int) (string, error) {

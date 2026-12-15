@@ -57,7 +57,7 @@ type Config struct {
 	DefaultPHP  string   `json:"default_php"`
 	DefaultNode string   `json:"default_node,omitempty"`
 	MariaDB     string   `json:"mariadb,omitempty"` // the MariaDB every site uses
-	// MariaDBSource is "system" (Ubuntu's server), "siteman" (a version
+	// MariaDBSource is "system" (Ubuntu's server), "forgesites" (a version
 	// ForgeSites downloaded and runs) or "" (the system one when installed).
 	MariaDBSource string `json:"mariadb_source,omitempty"`
 	// MariaDBOff is set by Stop MariaDB: ForgeSites runs no MariaDB until Start.
@@ -115,6 +115,9 @@ func Open(path string) (*Store, error) {
 	}
 	if err := json.Unmarshal(data, &s.cfg); err != nil {
 		return nil, fmt.Errorf("%s: %w", path, err)
+	}
+	if s.cfg.MariaDBSource == "siteman" { // its value before the rename
+		s.cfg.MariaDBSource = "forgesites"
 	}
 	return s, nil
 }

@@ -7,12 +7,15 @@ redesign, which will be 1.0.
 
 ## Next release
 
-- **0.22.0:** The rest of the ForgeSites rename (Carlos chose "everything,
-  inside WSL too"): the WSL command, service, data folders, `.test` helper,
-  local-config markers and update names, each moved over by the app itself.
+(Nothing picked yet.)
 
 ## Released
 
+- **0.22.0:** ForgeSites inside too: the WSL command is `forgesites`, the
+  service `forgesites.service`, the data folder `~/.local/share/forgesites`,
+  the `.test` helper and the local-config markers carry the new name. A
+  SiteMan install moves itself over on first open (Home offers to rename
+  the `.test` helper; Windows asks once). `SITEMAN_*` variables still work.
 - **0.21.0:** SiteMan is now **ForgeSites**: the window, ForgeSites.exe, the
   installer, Start menu and desktop shortcuts, every page and the guide.
   Installed and portable copies of SiteMan update to it by themselves.

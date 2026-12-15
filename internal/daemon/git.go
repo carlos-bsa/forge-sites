@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"net/http"
 
-	"siteman/internal/gitstat"
+	"forgesites/internal/gitstat"
 )
 
 // Git state per site: branch, uncommitted changes, ahead/behind. Read-only

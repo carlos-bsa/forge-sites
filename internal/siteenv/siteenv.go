@@ -1,8 +1,8 @@
 // Package siteenv writes the environment variables ForgeSites gives each site.
 //
-// Every PHP site gets SITEMAN=1 and ForgeSites' database, address and mail
-// settings as SITEMAN_* variables, so a site's own wp-config-local.php can
-// use them (if (getenv('SITEMAN')) { ... }). A Pantheon site can also get
+// Every PHP site gets FORGESITES=1 and ForgeSites' database, address and mail
+// settings as FORGESITES_* variables, so a site's own wp-config-local.php can
+// use them (if (getenv('FORGESITES')) { ... }). A Pantheon site can also get
 // Pantheon's variables (PANTHEON_ENVIRONMENT=lando, DB_NAME, keys...), as
 // Lando sets them, so the committed Pantheon wp-config.php works unchanged.
 //
@@ -51,29 +51,36 @@ func Vars(v Values) map[string]string {
 		host, port = v.DBHost, "3306"
 	}
 	m := map[string]string{
-		"SITEMAN":      "1",
-		"SITEMAN_SITE": v.Site,
-		"SITEMAN_URL":  v.URL,
+		"FORGESITES":      "1",
+		"FORGESITES_SITE": v.Site,
+		"FORGESITES_URL":  v.URL,
 	}
 	if v.SMTPPort > 0 {
-		m["SITEMAN_SMTP_HOST"] = "127.0.0.1"
-		m["SITEMAN_SMTP_PORT"] = fmt.Sprint(v.SMTPPort)
+		m["FORGESITES_SMTP_HOST"] = "127.0.0.1"
+		m["FORGESITES_SMTP_PORT"] = fmt.Sprint(v.SMTPPort)
 	}
 	if v.RedisPort > 0 {
-		m["SITEMAN_REDIS_HOST"] = "127.0.0.1"
-		m["SITEMAN_REDIS_PORT"] = fmt.Sprint(v.RedisPort)
-		m["SITEMAN_REDIS_DB"] = fmt.Sprint(v.RedisDB)
-		m["SITEMAN_REDIS_PREFIX"] = v.RedisPrefix
+		m["FORGESITES_REDIS_HOST"] = "127.0.0.1"
+		m["FORGESITES_REDIS_PORT"] = fmt.Sprint(v.RedisPort)
+		m["FORGESITES_REDIS_DB"] = fmt.Sprint(v.RedisDB)
+		m["FORGESITES_REDIS_PREFIX"] = v.RedisPrefix
 	}
 	if v.SearchURL != "" {
-		m["SITEMAN_ELASTICSEARCH_URL"] = v.SearchURL
-		m["SITEMAN_ELASTICSEARCH_PREFIX"] = v.IndexPrefix
+		m["FORGESITES_ELASTICSEARCH_URL"] = v.SearchURL
+		m["FORGESITES_ELASTICSEARCH_PREFIX"] = v.IndexPrefix
 	}
 	if v.DBName != "" {
-		m["SITEMAN_DB_NAME"] = v.DBName
-		m["SITEMAN_DB_USER"] = v.DBUser
-		m["SITEMAN_DB_PASSWORD"] = v.DBPassword
-		m["SITEMAN_DB_HOST"] = host + ":" + port
+		m["FORGESITES_DB_NAME"] = v.DBName
+		m["FORGESITES_DB_USER"] = v.DBUser
+		m["FORGESITES_DB_PASSWORD"] = v.DBPassword
+		m["FORGESITES_DB_HOST"] = host + ":" + port
+	}
+	// The same under their names from before the rename (SITEMAN_*), for
+	// sites whose own config already reads those.
+	for k, val := range m {
+		if strings.HasPrefix(k, "FORGESITES") {
+			m["SITEMAN"+strings.TrimPrefix(k, "FORGESITES")] = val
+		}
 	}
 	if v.Pantheon {
 		name := v.PantheonID
@@ -162,18 +169,18 @@ func Write(file, site string, vars map[string]string, consts ...map[string]strin
 
 // Snippet is what a site's own wp-config-local.php needs to use ForgeSites'
 // settings when it runs under ForgeSites, and its own elsewhere.
-const Snippet = `if (getenv('SITEMAN')) {
-    define('DB_NAME', getenv('SITEMAN_DB_NAME'));
-    define('DB_USER', getenv('SITEMAN_DB_USER'));
-    define('DB_PASSWORD', getenv('SITEMAN_DB_PASSWORD'));
-    define('DB_HOST', getenv('SITEMAN_DB_HOST'));
-    define('WP_HOME', getenv('SITEMAN_URL'));
-    define('WP_SITEURL', getenv('SITEMAN_URL'));
+const Snippet = `if (getenv('FORGESITES')) {
+    define('DB_NAME', getenv('FORGESITES_DB_NAME'));
+    define('DB_USER', getenv('FORGESITES_DB_USER'));
+    define('DB_PASSWORD', getenv('FORGESITES_DB_PASSWORD'));
+    define('DB_HOST', getenv('FORGESITES_DB_HOST'));
+    define('WP_HOME', getenv('FORGESITES_URL'));
+    define('WP_SITEURL', getenv('FORGESITES_URL'));
 }`
 
 // UsesForgeSites reports whether a local config file already reads ForgeSites'
 // variables.
 func UsesForgeSites(file string) bool {
 	data, err := os.ReadFile(file)
-	return err == nil && strings.Contains(string(data), "SITEMAN")
+	return err == nil && (strings.Contains(string(data), "FORGESITES") || strings.Contains(string(data), "SITEMAN"))
 }

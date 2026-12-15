@@ -13,7 +13,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"siteman/internal/snapshot"
+	"forgesites/internal/snapshot"
 	"strings"
 )
 
@@ -68,7 +68,7 @@ func EnsureKey(w io.Writer, root string, force bool) error {
 		}
 		host, _ := os.Hostname()
 		fmt.Fprintln(w, "Creating an SSH key for Pantheon:", key+".pub")
-		out, err := exec.Command("ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "siteman@"+host, "-f", key).CombinedOutput()
+		out, err := exec.Command("ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "forgesites@"+host, "-f", key).CombinedOutput()
 		if err != nil {
 			return fmt.Errorf("ssh-keygen: %v: %s", err, strings.TrimSpace(string(out)))
 		}
@@ -248,7 +248,7 @@ func pullDB(w io.Writer, root string, l Local, o Options) error {
 			return err
 		}
 	}
-	tmp, err := os.MkdirTemp("", "siteman-pull-")
+	tmp, err := os.MkdirTemp("", "forgesites-pull-")
 	if err != nil {
 		return err
 	}

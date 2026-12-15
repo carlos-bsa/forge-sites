@@ -26,7 +26,7 @@ import (
 	"strings"
 	"time"
 
-	"siteman/internal/php"
+	"forgesites/internal/php"
 )
 
 // Download addresses. Tests point them elsewhere.
@@ -154,7 +154,8 @@ func isWrapper(p string) bool {
 	defer f.Close()
 	head := make([]byte, 200)
 	n, _ := f.Read(head)
-	return strings.Contains(string(head[:n]), "Added by SiteMan")
+	h := string(head[:n])
+	return strings.Contains(h, "Added by ForgeSites") || strings.Contains(h, "Added by SiteMan")
 }
 
 // WPBin is wp-cli: ForgeSites' copy (run with the site's PHP), else the

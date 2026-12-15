@@ -14,6 +14,6 @@ that fixes them. **Setup > Check everything** runs a full health check.
 | Closed the pull/push window and don't know if it finished | The site's **Hosting** tab shows it; **Show Log** opens the output again. |
 | `db.test` doesn't open | Turn on **Web** and **PHP** on Home. |
 | The app is slow to open | **About** shows how long each start step took; **Copy Slow Start Report** and send it over. |
-| The app closed unexpectedly | Open it again: it shows what happened (also saved in `%LOCALAPPDATA%\SiteMan\crash.log`). Send that along. |
+| The app closed unexpectedly | Open it again: it shows what happened (also saved in `%LOCALAPPDATA%\ForgeSites\crash.log`). Send that along. |
 
 When reporting a problem, include **About > Copy Report**.

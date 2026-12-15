@@ -156,14 +156,14 @@ func sshEnv(root string) []string {
 		return nil
 	}
 	dir := filepath.Join(root, "terminus", "sshbin")
-	script := "#!/bin/sh\nexec " + shellQuote(real) + " -i \"$SITEMAN_SSH_KEY\" -o IdentitiesOnly=yes \"$@\"\n"
+	script := "#!/bin/sh\nexec " + shellQuote(real) + " -i \"$FORGESITES_SSH_KEY\" -o IdentitiesOnly=yes \"$@\"\n"
 	wrapper := filepath.Join(dir, "ssh")
 	if old, err := os.ReadFile(wrapper); err != nil || string(old) != script {
 		if os.MkdirAll(dir, 0o700) != nil || os.WriteFile(wrapper, []byte(script), 0o700) != nil {
 			return nil
 		}
 	}
-	return []string{"PATH=" + dir + string(os.PathListSeparator) + os.Getenv("PATH"), "SITEMAN_SSH_KEY=" + priv}
+	return []string{"PATH=" + dir + string(os.PathListSeparator) + os.Getenv("PATH"), "FORGESITES_SSH_KEY=" + priv}
 }
 
 // sshOpts are rsync's extra ssh options for the active account's key.

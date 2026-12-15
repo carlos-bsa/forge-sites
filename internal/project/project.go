@@ -88,22 +88,22 @@ func docroot(dir string) string {
 }
 
 // pinnedPHP: pantheon.yml wins over pantheon.upstream.yml (Pantheon's own rule),
-// then .siteman.
+// then .forgesites.
 func pinnedPHP(dir string) (string, string) {
 	for _, f := range []string{"pantheon.yml", "pantheon.upstream.yml"} {
 		if v := yamlValue(filepath.Join(dir, f), "php_version"); v != "" {
 			return v, f
 		}
 	}
-	if v := keyValue(filepath.Join(dir, ".siteman"), "php"); v != "" {
-		return v, ".siteman"
+	if v := keyValue(filepath.Join(dir, ".forgesites"), "php"); v != "" {
+		return v, ".forgesites"
 	}
 	return "", ""
 }
 
 func pinnedNode(dir string) (string, string) {
-	if v := keyValue(filepath.Join(dir, ".siteman"), "node"); v != "" {
-		return v, ".siteman"
+	if v := keyValue(filepath.Join(dir, ".forgesites"), "node"); v != "" {
+		return v, ".forgesites"
 	}
 	for _, f := range []string{".nvmrc", ".node-version"} {
 		data, err := os.ReadFile(filepath.Join(dir, f))

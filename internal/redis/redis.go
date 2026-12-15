@@ -1,7 +1,7 @@
 // Package redis runs one Redis server for every site, when switched on.
 //
 // Redis comes from Ubuntu (apt install redis-server, done as root by
-// `siteman redis install`), whose own redis-server service is disabled so
+// `forgesites redis install`), whose own redis-server service is disabled so
 // it doesn't hold the port: ForgeSites' daemon runs redis-server itself, on
 // 127.0.0.1, with its data in <root>/redis. Each site gets its own database
 // number and key prefix (see config.RedisDB), so a "flush cache" in one site
@@ -21,8 +21,8 @@ import (
 	"sync"
 	"time"
 
-	"siteman/internal/paths"
-	"siteman/internal/supervisor"
+	"forgesites/internal/paths"
+	"forgesites/internal/supervisor"
 )
 
 // Databases is how many database numbers the server has: one per site.

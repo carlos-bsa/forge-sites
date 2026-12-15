@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"siteman/internal/config"
+	"forgesites/internal/config"
 )
 
 type fakeWeb struct{ applied, stopped int }

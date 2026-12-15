@@ -3,16 +3,16 @@ package daemon
 import (
 	"fmt"
 	"path/filepath"
-	"siteman/internal/api"
-	"siteman/internal/paths"
+	"forgesites/internal/api"
+	"forgesites/internal/paths"
 	"sort"
 
-	"siteman/internal/config"
-	"siteman/internal/mariadb"
-	"siteman/internal/php"
-	"siteman/internal/project"
-	"siteman/internal/versions"
-	"siteman/internal/web"
+	"forgesites/internal/config"
+	"forgesites/internal/mariadb"
+	"forgesites/internal/php"
+	"forgesites/internal/project"
+	"forgesites/internal/versions"
+	"forgesites/internal/web"
 )
 
 // SiteView is a site as the CLI and the app show it.
@@ -58,7 +58,7 @@ func Resolve(cfg config.Config, scanned []project.Info, installedPHP []string) [
 			v.URL += fmt.Sprintf(":%d", cfg.Ports.HTTP)
 		}
 		if !contains(installedPHP, v.PHP.Version) {
-			v.Problems = append(v.Problems, "PHP "+v.PHP.Version+" is not installed (siteman php install "+v.PHP.Version+")")
+			v.Problems = append(v.Problems, "PHP "+v.PHP.Version+" is not installed (forgesites php install "+v.PHP.Version+")")
 		}
 		v.DBHost = fmt.Sprintf("127.0.0.1:%d", mariadb.Port(v.MariaDB.Version, cfg.MariaDB, cfg.Ports.MariaDB))
 		views[v.Name] = v

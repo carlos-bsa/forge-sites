@@ -9,10 +9,10 @@ import (
 )
 
 func TestVars(t *testing.T) {
-	base := Values{Site: "acme", DBName: "acme", DBUser: "siteman", DBPassword: "p'w", DBHost: "127.0.0.1:3306",
+	base := Values{Site: "acme", DBName: "acme", DBUser: "forgesites", DBPassword: "p'w", DBHost: "127.0.0.1:3306",
 		URL: "https://acme.test", SMTPPort: 1025, Secret: []byte("s")}
 	m := Vars(base)
-	if m["SITEMAN"] != "1" || m["SITEMAN_DB_HOST"] != "127.0.0.1:3306" || m["SITEMAN_URL"] != "https://acme.test" {
+	if m["FORGESITES"] != "1" || m["FORGESITES_DB_HOST"] != "127.0.0.1:3306" || m["FORGESITES_URL"] != "https://acme.test" {
 		t.Fatalf("%v", m)
 	}
 	if _, ok := m["PANTHEON_ENVIRONMENT"]; ok {
@@ -43,12 +43,19 @@ func TestPHPFile(t *testing.T) {
 		t.Fatalf("mode %v", st.Mode())
 	}
 	script := filepath.Join(t.TempDir(), "show.php") // auto_prepend_file skips php -r
-	_ = os.WriteFile(script, []byte(`<?php echo $_ENV['DB_PASSWORD'], '|', getenv('SITEMAN_DB_HOST'), '|', $_ENV['PANTHEON_ENVIRONMENT'], '|', $_SERVER['DB_PORT'];`), 0o644)
+	_ = os.WriteFile(script, []byte(`<?php echo $_ENV['DB_PASSWORD'], '|', getenv('FORGESITES_DB_HOST'), '|', $_ENV['PANTHEON_ENVIRONMENT'], '|', $_SERVER['DB_PORT'];`), 0o644)
 	out, err := exec.Command(phpBin, "-d", "auto_prepend_file="+f, script).CombinedOutput()
 	if err != nil {
 		t.Fatalf("%v: %s", err, out)
 	}
 	if want := `it's\\"x|127.0.0.1:3104|lando|3104`; strings.TrimSpace(string(out)) != want {
 		t.Fatalf("got %s, want %s", out, want)
+	}
+}
+
+func TestVarsKeepSiteManNames(t *testing.T) {
+	v := Vars(Values{Site: "acme", URL: "https://acme.test", DBName: "acme", DBHost: "127.0.0.1:3306"})
+	if v["SITEMAN"] != "1" || v["SITEMAN_DB_NAME"] != "acme" || v["FORGESITES_URL"] != v["SITEMAN_URL"] {
+		t.Fatalf("%v", v)
 	}
 }

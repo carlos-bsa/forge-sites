@@ -9,11 +9,11 @@ import (
 	"testing"
 )
 
-// TestNetworkPullPush needs a MariaDB: SITEMAN_TEST_MARIADB=host:port:user:password.
+// TestNetworkPullPush needs a MariaDB: FORGESITES_TEST_MARIADB=host:port:user:password.
 func TestNetworkPullPush(t *testing.T) {
-	spec := os.Getenv("SITEMAN_TEST_MARIADB")
+	spec := os.Getenv("FORGESITES_TEST_MARIADB")
 	if spec == "" {
-		t.Skip("SITEMAN_TEST_MARIADB not set")
+		t.Skip("FORGESITES_TEST_MARIADB not set")
 	}
 	f := strings.SplitN(spec, ":", 4)
 	client, err := exec.LookPath("mariadb")
@@ -22,16 +22,16 @@ func TestNetworkPullPush(t *testing.T) {
 	}
 	dir := t.TempDir()
 	os.WriteFile(filepath.Join(dir, "wp-config.php"), []byte("<?php\n$table_prefix = 'sr_';\ndefine('MULTISITE', true);\ndefine('SUBDOMAIN_INSTALL', true);\n"), 0o644)
-	l := Local{Name: "sandridge", Dir: dir, WordPress: true, Domain: "sandridge.test", DB: "siteman_ms_test",
+	l := Local{Name: "sandridge", Dir: dir, WordPress: true, Domain: "sandridge.test", DB: "forgesites_ms_test",
 		DBHost: f[0] + ":" + f[1], DBUser: f[2], DBPass: f[3], DBClient: client}
 	args := dbArgs(f[0], f[1], f[2])
-	setup := "DROP DATABASE IF EXISTS siteman_ms_test; CREATE DATABASE siteman_ms_test; USE siteman_ms_test;" +
+	setup := "DROP DATABASE IF EXISTS forgesites_ms_test; CREATE DATABASE forgesites_ms_test; USE forgesites_ms_test;" +
 		"CREATE TABLE sr_site (id INT, domain VARCHAR(200)); INSERT INTO sr_site VALUES (1,'www.sandridge.com');" +
 		"CREATE TABLE sr_blogs (blog_id INT, domain VARCHAR(200)); INSERT INTO sr_blogs VALUES (1,'www.sandridge.com'),(2,'es.sandridge.com'),(3,'brand.com');"
 	if err := runDB(client, l.DBPass, nil, nil, append(args, "-e", setup)...); err != nil {
 		t.Fatal(err)
 	}
-	defer runDB(client, l.DBPass, nil, nil, append(args, "-e", "DROP DATABASE siteman_ms_test")...)
+	defer runDB(client, l.DBPass, nil, nil, append(args, "-e", "DROP DATABASE forgesites_ms_test")...)
 	var log bytes.Buffer
 	pairs, err := pullNetwork(&log, l)
 	if err != nil || len(pairs) != 3 {

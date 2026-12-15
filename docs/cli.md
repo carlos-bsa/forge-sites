@@ -4,32 +4,32 @@ The app runs all of these for you; they're here for people working on
 ForgeSites or who prefer a terminal. Run them inside WSL.
 
 ```text
-siteman sites                         list every site
-siteman add [path] [--name n] [--php 8.3] [--secure]
-siteman php install 8.3               install a PHP version (ondrej/php PPA)
-siteman php use 8.2 [site]            pin a site's PHP ("project" follows pantheon.yml again)
-siteman secure <site>                 HTTPS for a site
-siteman db install 10.6               install a MariaDB version
-siteman db use 10.6                   use that MariaDB for every site
-siteman db use 10.4 my-site           move one site ("default" to undo)
-siteman wpconfig my-site [--replace]  write the site's wp-config-local.php
-siteman parts                         show the parts
-siteman parts web=off mail=on         switch parts
-siteman snapshot ...                  database snapshots
-siteman mail install                  download Mailpit
-siteman clone <repo> [--https]        clone a repository into the sites folder and add it
-siteman ssh-key [--create]            your SSH public key
-siteman redis [install]               Redis's state; install it (as root)
-siteman search [install 8|7]          Elasticsearch's state; download it
-siteman parts redis=on search=off     switch Redis and Elasticsearch
-siteman node help                     nvm versions
-siteman pantheon help                 pull and push
-siteman wpengine link|unlink|pull     WP Engine installs (pull only; siteman wpengine for usage)
-siteman media <site> on [addr] | off  load uploads missing here from live
-siteman terminus ... | siteman wp ... Terminus and wp-cli
-siteman ai ...                        Claude Code and the MCP server
-siteman mcp                           the MCP server itself
-siteman status | doctor
-siteman start | stop | restart        the systemd unit
-siteman setup                         root setup (the app does this)
+forgesites sites                         list every site
+forgesites add [path] [--name n] [--php 8.3] [--secure]
+forgesites php install 8.3               install a PHP version (ondrej/php PPA)
+forgesites php use 8.2 [site]            pin a site's PHP ("project" follows pantheon.yml again)
+forgesites secure <site>                 HTTPS for a site
+forgesites db install 10.6               install a MariaDB version
+forgesites db use 10.6                   use that MariaDB for every site
+forgesites db use 10.4 my-site           move one site ("default" to undo)
+forgesites wpconfig my-site [--replace]  write the site's wp-config-local.php
+forgesites parts                         show the parts
+forgesites parts web=off mail=on         switch parts
+forgesites snapshot ...                  database snapshots
+forgesites mail install                  download Mailpit
+forgesites clone <repo> [--https]        clone a repository into the sites folder and add it
+forgesites ssh-key [--create]            your SSH public key
+forgesites redis [install]               Redis's state; install it (as root)
+forgesites search [install 8|7]          Elasticsearch's state; download it
+forgesites parts redis=on search=off     switch Redis and Elasticsearch
+forgesites node help                     nvm versions
+forgesites pantheon help                 pull and push
+forgesites wpengine link|unlink|pull     WP Engine installs (pull only; forgesites wpengine for usage)
+forgesites media <site> on [addr] | off  load uploads missing here from live
+forgesites terminus ... | forgesites wp ... Terminus and wp-cli
+forgesites ai ...                        Claude Code and the MCP server
+forgesites mcp                           the MCP server itself
+forgesites status | doctor
+forgesites start | stop | restart        the systemd unit
+forgesites setup                         root setup (the app does this)
 ```

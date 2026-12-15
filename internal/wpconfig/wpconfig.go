@@ -56,9 +56,18 @@ type Result struct {
 }
 
 const (
-	begin = "// BEGIN SiteMan"
-	end   = "// END SiteMan"
+	begin = "// BEGIN ForgeSites"
+	end   = "// END ForgeSites"
+	// Files written before the rename (0.21.0 and older) carry these; the
+	// next write replaces them.
+	oldBegin = "// BEGIN SiteMan"
+	oldEnd   = "// END SiteMan"
 )
+
+// ours reports whether ForgeSites (or SiteMan, before the rename) wrote b.
+func ours(b []byte) bool {
+	return bytes.Contains(b, []byte(begin)) || bytes.Contains(b, []byte(oldBegin))
+}
 
 // Find returns the folder holding wp-config.php: the docroot, or the folder
 // above it (WordPress looks there too).
@@ -95,7 +104,7 @@ func LocalName(wpConfig []byte) (string, bool) {
 
 // Ensure writes the local file for a site whose wp-config.php is in dir.
 // With replace, a local file ForgeSites didn't write is kept as
-// <name>.before-siteman and replaced.
+// <name>.before-forgesites and replaced.
 func Ensure(dir string, v Values, replace bool) (Result, error) {
 	main, err := os.ReadFile(filepath.Join(dir, "wp-config.php"))
 	if err != nil {
@@ -112,14 +121,14 @@ func Ensure(dir string, v Values, replace bool) (Result, error) {
 		old = nil
 	case err != nil:
 		return Result{}, err
-	case !bytes.Contains(old, []byte(begin)):
+	case !ours(old):
 		if !replace {
 			return Result{State: Theirs, File: file, Note: name + " exists and wasn't written by ForgeSites"}, nil
 		}
-		if err := os.WriteFile(file+".before-siteman", old, 0o644); err != nil {
+		if err := os.WriteFile(file+".before-forgesites", old, 0o644); err != nil {
 			return Result{}, err
 		}
-		_ = Exclude(dir, name+".before-siteman")
+		_ = Exclude(dir, name+".before-forgesites")
 		old = nil
 	}
 	next := Render(old, v)
@@ -144,11 +153,15 @@ func Render(old []byte, v Values) []byte {
 		return []byte("<?php\n" + block + "\n// Your own local settings can go below; ForgeSites keeps them.\n")
 	}
 	s := string(old)
-	i, j := strings.Index(s, begin), strings.Index(s, end)
+	b, e := begin, end
+	if !strings.Contains(s, begin) {
+		b, e = oldBegin, oldEnd
+	}
+	i, j := strings.Index(s, b), strings.Index(s, e)
 	if i < 0 || j < i {
 		return old
 	}
-	rest := s[j+len(end):]
+	rest := s[j+len(e):]
 	rest = strings.TrimPrefix(rest, "\n")
 	return []byte(s[:i] + block + rest)
 }

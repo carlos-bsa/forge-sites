@@ -6,7 +6,7 @@
 // ForgeSites data folder. A release can come from two places:
 //
 //   - a tarball from mariadb.org unpacked into <root>/mariadb/<version>
-//     (`siteman db install`), so each version lives side by side;
+//     (`forgesites db install`), so each version lives side by side;
 //   - the system's own mariadb-server (apt), when its version matches, which
 //     is what "Import" uses for teammates who already run MariaDB.
 //
@@ -26,8 +26,8 @@ import (
 	"strings"
 	"time"
 
-	"siteman/internal/paths"
-	"siteman/internal/supervisor"
+	"forgesites/internal/paths"
+	"forgesites/internal/supervisor"
 )
 
 // SystemBase is the base directory of the apt install. Tests move it.
@@ -57,7 +57,7 @@ func Find(root, version string) (Release, error) {
 			return r, nil
 		}
 	}
-	return Release{}, fmt.Errorf("MariaDB %s is not installed; run `siteman db install %s`", version, version)
+	return Release{}, fmt.Errorf("MariaDB %s is not installed; run `forgesites db install %s`", version, version)
 }
 
 // FindSystem returns the apt install, whatever its version.

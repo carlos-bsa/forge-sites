@@ -10,15 +10,15 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
-	"siteman/internal/api"
+	"forgesites/internal/api"
 	"strings"
 	"time"
 
-	"siteman/internal/config"
-	"siteman/internal/mariadb"
-	"siteman/internal/pantheon"
-	"siteman/internal/paths"
-	"siteman/internal/php"
+	"forgesites/internal/config"
+	"forgesites/internal/mariadb"
+	"forgesites/internal/pantheon"
+	"forgesites/internal/paths"
+	"forgesites/internal/php"
 )
 
 // The API listens on 127.0.0.1 only. WSL forwards localhost to Windows, so the
@@ -284,7 +284,7 @@ func (d *Daemon) handleMariaDB(w http.ResponseWriter, r *http.Request) {
 		reply(w, nil, badRequest(fmt.Errorf("invalid MariaDB version %q", req.Version)))
 		return
 	}
-	source := "siteman"
+	source := "forgesites"
 	if sys, err := mariadb.FindSystem(); err == nil && sys.Version == req.Version {
 		source = "system"
 	} else if _, err := mariadb.Find(d.Root, req.Version); err != nil {
@@ -372,7 +372,7 @@ func (d *Daemon) handlePHPReload(w http.ResponseWriter, r *http.Request) {
 
 // handleMariaDBPower stops or starts the MariaDB servers ForgeSites runs. The
 // system server (Ubuntu's) is switched by systemd as root, which the app
-// and `siteman db stop|start` do before calling this.
+// and `forgesites db stop|start` do before calling this.
 func (d *Daemon) handleMariaDBPower(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		On bool `json:"on"`

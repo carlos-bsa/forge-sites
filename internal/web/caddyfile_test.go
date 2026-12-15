@@ -7,11 +7,11 @@ import (
 )
 
 func TestCaddyfileAdapts(t *testing.T) {
-	cf := Caddyfile(Options{HTTPPort: 8080, HTTPSPort: 8443, Storage: "/tmp/siteman caddy", LogDir: "/tmp/logs", MailUI: 8025, TLD: "test"}, []Site{
+	cf := Caddyfile(Options{HTTPPort: 8080, HTTPSPort: 8443, Storage: "/tmp/forgesites caddy", LogDir: "/tmp/logs", MailUI: 8025, TLD: "test"}, []Site{
 		{Name: "acme", Domains: []string{"acme.test", "acme-admin.test"}, Root: "/var/www/websites/acme/web", Socket: "/run/php83.sock", Secure: true, WordPress: true},
 		{Name: "plain", Domains: []string{"plain.test"}, Root: "/var/www/websites/plain"},
 	})
-	for _, want := range []string{"https://acme.test, https://*.acme.test, https://acme-admin.test {", "php_fastcgi unix//run/php83.sock", "http://plain.test, http://*.plain.test {", `storage file_system "/tmp/siteman caddy"`} {
+	for _, want := range []string{"https://acme.test, https://*.acme.test, https://acme-admin.test {", "php_fastcgi unix//run/php83.sock", "http://plain.test, http://*.plain.test {", `storage file_system "/tmp/forgesites caddy"`} {
 		if !strings.Contains(cf, want) {
 			t.Errorf("missing %q in\n%s", want, cf)
 		}

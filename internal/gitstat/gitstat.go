@@ -19,7 +19,7 @@ import (
 	"sync"
 	"time"
 
-	"siteman/internal/api"
+	"forgesites/internal/api"
 )
 
 // Status is a folder's git state; nil when the folder isn't a git repository.

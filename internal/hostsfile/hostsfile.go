@@ -13,8 +13,11 @@ import (
 )
 
 const (
-	begin = "# BEGIN SiteMan (managed, do not edit)"
-	end   = "# END SiteMan"
+	begin = "# BEGIN ForgeSites (managed, do not edit)"
+	end   = "# END ForgeSites"
+	// The block's markers before the rename; Apply replaces that block too.
+	oldBegin = "# BEGIN SiteMan (managed, do not edit)"
+	oldEnd   = "# END SiteMan"
 )
 
 var label = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$`)
@@ -66,9 +69,9 @@ func Apply(hosts string, names []string) string {
 	in := false
 	for _, l := range lines {
 		switch {
-		case strings.TrimSpace(l) == begin:
+		case strings.TrimSpace(l) == begin || strings.TrimSpace(l) == oldBegin:
 			in = true
-		case strings.TrimSpace(l) == end && in:
+		case (strings.TrimSpace(l) == end || strings.TrimSpace(l) == oldEnd) && in:
 			in = false
 		case !in:
 			kept = append(kept, l)

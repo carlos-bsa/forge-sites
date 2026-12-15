@@ -5,9 +5,9 @@ import (
 	"path/filepath"
 	"testing"
 
-	"siteman/internal/config"
-	"siteman/internal/paths"
-	"siteman/internal/php"
+	"forgesites/internal/config"
+	"forgesites/internal/paths"
+	"forgesites/internal/php"
 )
 
 func TestResolve(t *testing.T) {
@@ -25,7 +25,7 @@ func TestResolve(t *testing.T) {
 	os.MkdirAll(filepath.Join(sites, "plain"), 0o755)
 	other := filepath.Join(tmp, "elsewhere", "shop", "src")
 	os.MkdirAll(other, 0o755)
-	os.WriteFile(filepath.Join(tmp, "elsewhere", "shop", ".siteman"), []byte("php: 8.2\n"), 0o644)
+	os.WriteFile(filepath.Join(tmp, "elsewhere", "shop", ".forgesites"), []byte("php: 8.2\n"), 0o644)
 
 	os.MkdirAll(root, 0o700)
 	store, _ := config.Open(paths.Config(root))
@@ -46,8 +46,8 @@ func TestResolve(t *testing.T) {
 			t.Errorf("%s: got %+v %s, want %s from %s", c.dir, got, b, c.want, c.source)
 		}
 	}
-	t.Setenv("SITEMAN_PHP", "8.2")
+	t.Setenv("FORGESITES_PHP", "8.2")
 	if got, _ := Resolve(root, filepath.Join(sites, "plain")); got.Version != "8.2" {
-		t.Errorf("SITEMAN_PHP ignored: %+v", got)
+		t.Errorf("FORGESITES_PHP ignored: %+v", got)
 	}
 }

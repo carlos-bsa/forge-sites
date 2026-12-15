@@ -21,7 +21,7 @@ if ( file_exists( dirname( __FILE__ ) . '/wp-config-local.php' ) && ! isset( $_E
 `
 
 func vals() Values {
-	return Values{DBName: "acme", DBUser: "siteman", DBPassword: "pw", DBHost: "127.0.0.1:3306",
+	return Values{DBName: "acme", DBUser: "forgesites", DBPassword: "pw", DBHost: "127.0.0.1:3306",
 		URL: "https://acme.test", SMTPPort: 1025, Secret: []byte("s")}
 }
 
@@ -91,7 +91,7 @@ func TestTheirs(t *testing.T) {
 	if res, _ = Ensure(dir, vals(), true); res.State != Written {
 		t.Fatalf("%+v", res)
 	}
-	if b, _ := os.ReadFile(filepath.Join(dir, "wp-config-local.php.before-siteman")); string(b) != "<?php // mine\n" {
+	if b, _ := os.ReadFile(filepath.Join(dir, "wp-config-local.php.before-forgesites")); string(b) != "<?php // mine\n" {
 		t.Fatal("no backup")
 	}
 }

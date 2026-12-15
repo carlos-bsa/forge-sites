@@ -7,35 +7,35 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
-	"siteman/internal/multisite"
-	"siteman/internal/pantheon"
-	"siteman/internal/paths"
+	"forgesites/internal/multisite"
+	"forgesites/internal/pantheon"
+	"forgesites/internal/paths"
 	"slices"
 	"strings"
 
-	"siteman/internal/api"
-	"siteman/internal/config"
-	"siteman/internal/mariadb"
-	"siteman/internal/project"
-	"siteman/internal/siteenv"
-	"siteman/internal/wpconfig"
+	"forgesites/internal/api"
+	"forgesites/internal/config"
+	"forgesites/internal/mariadb"
+	"forgesites/internal/project"
+	"forgesites/internal/siteenv"
+	"forgesites/internal/wpconfig"
 )
 
 // sharedMariaDB settles the one MariaDB every site uses: Ubuntu's own
 // server when it is installed (unless a ForgeSites version was picked), else
 // the version ForgeSites downloaded. It records the choice in config.json and
-// returns "system", "siteman" or "" when there is none yet.
+// returns "system", "forgesites" or "" when there is none yet.
 func (d *Daemon) sharedMariaDB(cfg *config.Config) string {
 	source, version := "", cfg.MariaDB
 	installed := mariadb.Installed(d.Root)
 	sys, sysErr := mariadb.FindSystem()
 	switch {
-	case cfg.MariaDBSource != "siteman" && sysErr == nil:
+	case cfg.MariaDBSource != "forgesites" && sysErr == nil:
 		source, version = "system", sys.Version
 	case slices.Contains(installed, version):
-		source = "siteman"
+		source = "forgesites"
 	case len(installed) > 0:
-		source, version = "siteman", installed[len(installed)-1]
+		source, version = "forgesites", installed[len(installed)-1]
 	default:
 		version = ""
 	}

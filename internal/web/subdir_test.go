@@ -23,12 +23,12 @@ func TestCaddyfileSubdirAdapts(t *testing.T) {
 	}
 }
 
-// TestSubdirServes runs Caddy with php-fpm (SITEMAN_TEST_PHPFPM=/usr/sbin/php-fpm8.3)
+// TestSubdirServes runs Caddy with php-fpm (FORGESITES_TEST_PHPFPM=/usr/sbin/php-fpm8.3)
 // against a fake WordPress tree and checks the subdirectory rules.
 func TestSubdirServes(t *testing.T) {
-	fpm := os.Getenv("SITEMAN_TEST_PHPFPM")
+	fpm := os.Getenv("FORGESITES_TEST_PHPFPM")
 	if fpm == "" {
-		t.Skip("SITEMAN_TEST_PHPFPM not set")
+		t.Skip("FORGESITES_TEST_PHPFPM not set")
 	}
 	dir := t.TempDir()
 	os.Chmod(dir, 0o755)

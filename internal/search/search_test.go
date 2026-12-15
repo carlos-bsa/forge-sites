@@ -110,7 +110,7 @@ func TestInstallAndPrepare(t *testing.T) {
 	if b, _ := os.ReadFile(filepath.Join(conf, "jvm.options")); string(b) != "-Xss1m\n" {
 		t.Errorf("jvm.options not copied: %q", b)
 	}
-	if b, _ := os.ReadFile(filepath.Join(conf, "jvm.options.d", "siteman.options")); !strings.Contains(string(b), "-Xmx512m") {
+	if b, _ := os.ReadFile(filepath.Join(conf, "jvm.options.d", "forgesites.options")); !strings.Contains(string(b), "-Xmx512m") {
 		t.Errorf("heap: %q", b)
 	}
 	if spec.Env[0] != "ES_PATH_CONF="+conf {

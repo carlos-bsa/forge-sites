@@ -23,9 +23,9 @@ LandoMan (Carlos's Lando GUI); it shares code ideas, not the app.
 
 - **Windows app** `ForgeSites.exe` (Go + Fyne): the control panel, shipped as a
   zip. All sites and services run inside WSL.
-- **`siteman`** (Linux, Go): CLI + daemon, run as **`siteman.service`**
-  (plain system unit, not `siteman@user`).
-- **`siteman-helper.exe`**: Windows service for `.test` DNS (127.0.0.1:53 + an
+- **`forgesites`** (Linux, Go): CLI + daemon, run as **`forgesites.service`**
+  (plain system unit, not `forgesites@user`).
+- **`forgesites-helper.exe`**: Windows service for `.test` DNS (127.0.0.1:53 + an
   NRPT rule for `.test` only; hosts-file block fallback if 53 is taken).
 - Architecture follows Flock's approach (embedded Caddy, built-in DNS,
   supervisor). Flock is AGPL: **ideas only, no code**.
@@ -36,14 +36,14 @@ LandoMan (Carlos's Lando GUI); it shares code ideas, not the app.
 
 1. **The app does every install, update and repair itself.** Never make
    "open a terminal and run X" or "run Setup again" the fix. Fix the cause so
-   ForgeSites self-heals. On open, the app copies its bundled `siteman` into WSL
+   ForgeSites self-heals. On open, the app copies its bundled `forgesites` into WSL
    when the hash differs (and re-runs root setup), and installs Mailpit if
    missing, so an update is just a new zip.
 2. **Never edit `wp-config.php`** (Pantheon commits it). ForgeSites writes the
-   local file it loads (`wp-config-local.php`) between `// BEGIN SiteMan` and
-   `// END SiteMan`, kept out of git via `.git/info/exclude`. A local file
+   local file it loads (`wp-config-local.php`) between `// BEGIN ForgeSites` and
+   `// END ForgeSites`, kept out of git via `.git/info/exclude`. A local file
    ForgeSites didn't write is left alone until the user picks "Let ForgeSites manage
-   it" (keeps a `.before-siteman` copy).
+   it" (keeps a `.before-forgesites` copy).
 3. **Never touch the developer's own Apache/nginx configs** (no vhosts, no
    edits). Choosing them on the Web card only stops Caddy and frees the ports.
 4. **Never push to Pantheon live.** The MCP server can pull but never push.
@@ -54,49 +54,68 @@ LandoMan (Carlos's Lando GUI); it shares code ideas, not the app.
 ## Decisions, by area
 
 **Name: ForgeSites (2026-12-15).** Carlos renamed the app from SiteMan to
-ForgeSites, and chose to rename **everything, inside WSL too**. Done in two
-steps. **0.21.0** renamed what people see: window, `ForgeSites.exe`,
-installer (`ForgeSites-Setup-<v>.exe`, Start menu and desktop shortcuts,
-Apps entry), every page, CLI and daemon messages, docs. What 0.21.0 kept
-from SiteMan, on purpose: the `siteman` command, `siteman.service`, data
-folders, `siteman-helper.exe` and its `SiteManHelper` service and NRPT rule,
-`%LOCALAPPDATA%\SiteMan` (crash.log, last.json), `%ProgramData%\SiteMan`,
-the `// BEGIN SiteMan` / `# BEGIN SiteMan` markers, the "Added by SiteMan"
-Terminus wrapper marker, the HKCU `Run` value `SiteMan` (its path is
-refreshed on every start, `refreshStartup`), the installer's Uninstall key
-`...\Uninstall\SiteMan` (so an old install is upgraded where it is), the
-Fyne app id `agency.blacksmith.siteman`, the Go module name. **Updating from
-SiteMan:** 0.20.1 and older only look for `SiteMan-Setup-<v>.exe` /
-`SiteMan-windows-<v>.zip`, so every release also carries those (the same
-installer; a zip whose exe is named `SiteMan.exe`). The new installer deletes
-`SiteMan.exe` and SiteMan shortcuts and keeps a desktop shortcut if either
-existed. The app's updater takes ForgeSites-* assets first, SiteMan-* as a
-fallback, and a portable copy keeps its own exe name (`swapFiles`). The
-`.test` 404 page text changed; `webcheck` accepts both. **0.22.0** renames the
-inside with a migration the app runs itself (see ROADMAP).
+ForgeSites and chose to rename **everything, inside WSL too**. Two steps:
+0.21.0 renamed what people see; 0.22.0 renamed the inside. Every install
+from before moves itself over; keep these compatibility pieces until Carlos
+says SiteMan installs are gone:
+- **Updates from SiteMan.** 0.20.1 and older only look for
+  `SiteMan-Setup-<v>.exe` / `SiteMan-windows-<v>.zip`, so every release also
+  carries those (the same installer; a zip whose exe is named `SiteMan.exe`).
+  The updater takes ForgeSites-* first; a portable copy keeps its own exe
+  name (`swapFiles`). The releases repo keeps its name (`siteman-releases`):
+  old builds have it baked in.
+- **Installer.** Uninstall key `...\Uninstall\ForgeSites`; an old
+  `...\Uninstall\SiteMan` install's folder (SiteMan.exe, siteman,
+  siteman-helper.exe) and key are removed, SiteMan shortcuts too, and a
+  desktop shortcut is kept if either existed.
+- **WSL** (`internal/setup` `fromSiteMan`, run by setup, which the app runs
+  whenever the bundled binary changes): stops and removes `siteman.service`,
+  `50-siteman.rules`, `resolved.conf.d/siteman.conf`; moves
+  `~/.local/share/siteman` to `~/.local/share/forgesites` and leaves a link at
+  the old name; `/usr/local/bin/siteman` becomes a link to
+  `/usr/local/bin/forgesites` (old Claude configs, Terminus wrappers).
+  Until then `paths.Root` (and the app's `dataDirScript`) use the old folder
+  while only it exists; the probe reports `sha=siteman` so the app runs the
+  move. `SITEMAN_HOME` still works.
+- **Files in sites.** wp-config-local.php and the hosts block accept the
+  `SiteMan` markers and rewrite them as `ForgeSites`; the Terminus wrapper
+  accepts "Added by SiteMan". Sites get every `FORGESITES_*` variable also as
+  `SITEMAN_*` (teams' own configs read those). `config.json`'s
+  `mariadb_source: "siteman"` reads as `"forgesites"`. The MariaDB login keeps
+  its user name (old installs: `siteman`, so saved Navicat connections keep
+  working; new: `forgesites`).
+- **Windows.** `%LOCALAPPDATA%\SiteMan` and Fyne's preferences
+  (`agency.blacksmith.siteman`) are renamed on start (`rename.go`); the Run
+  value `SiteMan` becomes `ForgeSites`. The `.test` helper is now
+  `ForgeSitesHelper` (Program Files/ProgramData `ForgeSites`, NRPT comment
+  `ForgeSites`); while the old one is installed Home shows "The .test helper
+  still has SiteMan's name" with Rename It (one UAC prompt; the new
+  `install` removes the old service, rule and folders and keeps sites.txt),
+  and the app keeps feeding the old sites.txt. Claude Code/Desktop: an old
+  `siteman` MCP entry counts as connected and Connect replaces it.
 
-**Startup and parts (0.8.0).** One `siteman.service` with a toggle per part,
+**Startup and parts (0.8.0).** One `forgesites.service` with a toggle per part,
 not separate units. The light agent (API, sites, settings, logs, snapshots,
 Pantheon; holds **no ports**) starts when the app opens. The heavy parts wait
 for their toggle: web (Caddy / user's Apache or nginx / off), `.test` DNS,
 PHP-FPM, Mailpit. State in `config.json` (`web_off`, `dns_off`, `php_off`,
-`mail_off`), `POST /v1/parts`, `siteman parts`. Home has an on/off switch per
+`mail_off`), `POST /v1/parts`, `forgesites parts`. Home has an on/off switch per
 card (0.20.0; was Turn On/Off) plus Start All / Stop All. General has per-part "Start when the app
 opens" ticks, **all off by default**. "Start ForgeSites with WSL" is opt-in.
 HTTP/HTTPS ports are configurable (URLs then carry the port).
 
 **Redis and Elasticsearch (0.16.0).** Two more parts, **off by default**
-(`redis_on`, `search_on` in config.json; `siteman parts redis=on search=on`),
+(`redis_on`, `search_on` in config.json; `forgesites parts redis=on search=on`),
 left out of Start All (Stop All stops them), General ticks default off. One
 server each for every site, on 127.0.0.1 (6379, 9200; `Ports.Redis`,
 `Ports.Search`), no login. Nothing is assigned by hand: while a part is on,
 every PHP site gets its own space. **Redis:** Ubuntu's `redis-server` (apt,
-the user's Turn On runs `siteman redis install` as root, which also installs
+the user's Turn On runs `forgesites redis install` as root, which also installs
 `phpX.Y-redis` for every PHP version and disables Ubuntu's `redis-server`
 service), run by the daemon with `--databases 256`, data in `<root>/redis`.
 Each site gets a database number kept in `config.RedisDBs` (lowest free from
 1, never reshuffled) and prefix `<site>:`, written as `WP_REDIS_*` and
-`WP_CACHE_KEY_SALT` in ForgeSites' local config, `SITEMAN_REDIS_*` env vars,
+`WP_CACHE_KEY_SALT` in ForgeSites' local config, `FORGESITES_REDIS_*` env vars,
 and `CACHE_HOST/PORT/PASSWORD/DB` for Pantheon-env sites (WP Redis).
 Per-site Flush (`POST /v1/sites/{name}/redis/flush`, FLUSHDB on its number).
 **Elasticsearch:** Elastic's own tarball (bundled Java), downloaded on the
@@ -114,19 +133,19 @@ buttons) for Navicat, RedisInsight, Elasticvue and the like.
 **PHP.** ondrej/php PPA via apt; Ubuntu's `phpX.Y-fpm` services are disabled;
 the daemon runs the `php-fpmX.Y` binaries with its own pools and ini. No own
 PHP builds. A site's version comes from `pantheon.yml` or is pinned. The
-`php` command in WSL is a shim (`/usr/local/bin/php` -> siteman) that runs the
+`php` command in WSL is a shim (`/usr/local/bin/php` -> forgesites) that runs the
 PHP of the site whose folder you're in. Default PHP comes from Ubuntu's `php`
 alternative on first start.
 
 **MariaDB.** One server for every site: Ubuntu's system MariaDB (systemd runs
-it); setup creates a `siteman` user (password in `<root>/mariadb-login.json`).
+it); setup creates a `forgesites` user (password in `<root>/mariadb-login.json`).
 If none exists, Setup asks which version to install. `pantheon.yml`'s DB
 version is only shown. A site can move to another version, which runs on its
 own port: `3000 + (major-9)*100 + minor` (10.4 -> 3104, 11.4 -> 3204).
 Database name = site name with `-` -> `_`.
 
 **Database login (0.8.8).** The Database tab has copy buttons for database,
-host, port, user, password, plus Copy All. The `siteman` user's password can
+host, port, user, password, plus Copy All. The `forgesites` user's password can
 be changed (Database tab or Services): letters, digits, `_`, up to 32;
 `POST /v1/mariadb/password` runs `ALTER USER` (no GRANT OPTION needed) on
 every server in use, saves `mariadb-login.json`, and the next sync rewrites
@@ -137,7 +156,7 @@ Adminer is embedded in the binary (`internal/adminer/adminer.php`, no
 download) and written to `<data>/adminer/` with an `index.php` wrapper that
 logs in with `login.json` (first visit, or `?db=<name>[&port=]` from a site's
 Database button) and logs in again by itself once if the session expired
-(`siteman_retry`). Served at `db.<tld>` by the default PHP's pool (kept
+(`forgesites_retry`). Served at `db.<tld>` by the default PHP's pool (kept
 running even with no site on it); Caddy refuses addresses other than
 127.0.0.0/8, ::1 and WSL's 172.16.0.0/12. A site named `db` wins over it.
 To update Adminer: replace adminer.php with the new `adminer-X-mysql-en.php`
@@ -158,7 +177,7 @@ false) get `web.Site.Subdir`: Caddy rewrites `/<sub>/wp-(admin|content|includes)
 and `/<sub>/*.php` to the root when no such file exists, and redirects
 `/<sub>/wp-admin` to `/<sub>/wp-admin/`, like WordPress's .htaccess rules
 (tested against real Caddy + php-fpm in `internal/web/subdir_test.go`, run
-with `SITEMAN_TEST_PHPFPM=/usr/sbin/php-fpm8.3`). Pull/push/import need
+with `FORGESITES_TEST_PHPFPM=/usr/sbin/php-fpm8.3`). Pull/push/import need
 nothing extra: paths stay, only domains change.
 
 **Git (0.10.0).** Per site: branch, changed-file count, ahead/behind the
@@ -176,8 +195,8 @@ is reported with the files. ForgeSites never commits, pulls or pushes.
 **Database import and Lando (0.12.0).** Database tab > Import Database:
 from the site's Lando app, another database on this computer's MariaDB
 (listed and dumped as root over the socket), another server, or a
-.sql/.sql.gz file. Runs as a job (`siteman db import`, kind "import";
-password passed in `SITEMAN_IMPORT_PASSWORD`, never in args). Shares the
+.sql/.sql.gz file. Runs as a job (`forgesites db import`, kind "import";
+password passed in `FORGESITES_IMPORT_PASSWORD`, never in args). Shares the
 pull's `replaceDB` (snapshot first, recreate, import) and drops `DEFINER=`
 clauses while streaming (ForgeSites' user has no SUPER; pulls get this too).
 WordPress: multisite domains via `pullNetwork`, else the old `home` host ->
@@ -204,8 +223,8 @@ cookies lose their `Domain`, and form/JSON request bodies plus
 `Referer`/`Origin` are swapped back. Optional password (basic auth, any user
 name; checked in the proxy, the `Authorization` header is not passed on),
 `X-Robots-Tag: noindex`. Phone testing (0.14.2): the shared dialog shows
-a QR code (`skip2/go-qrcode`) of `<url>/?siteman_key=<password>`; the proxy
-trades a right key for a `siteman_share` cookie (a random per-share token,
+a QR code (`skip2/go-qrcode`) of `<url>/?forgesites_key=<password>`; the proxy
+trades a right key for a `forgesites_share` cookie (a random per-share token,
 HttpOnly, Secure, never passed to the site) and redirects without the key.
 Only that one site is reachable. Shares live in the
 daemon's memory (`POST`/`DELETE /v1/sites/{name}/share`, `Status.Shares`):
@@ -217,14 +236,14 @@ BSA domain, stable addresses) is not built: it needs a domain on Cloudflare.
 **Clone a site (0.17.0).** Add Site has two modes: a folder in WSL, or
 **Clone a Git repository** (Carlos). `internal/gitclone` parses SSH/HTTPS/
 `ssh://` addresses (strict: no option injection, `--` before the URL) and
-rewrites them to the protocol picked; `siteman clone <addr> [--https]
+rewrites them to the protocol picked; `forgesites clone <addr> [--https]
 [--folder] [--name] [--php] [--secure]` clones into the **first scan
 folder** as the user with `GIT_TERMINAL_PROMPT=0` and `ssh -o BatchMode=yes
 -o StrictHostKeyChecking=accept-new` (never prompts; failures become hints:
 add your SSH key / no saved HTTPS login), removes a half-made folder, then
 adds the site (or just syncs). The app runs it through `runuser -l <user>`
 as root after making sure the sites folder exists and is writable by the
-user (chown only when it isn't). `siteman ssh-key --create` gives the
+user (chown only when it isn't). `forgesites ssh-key --create` gives the
 user's public key (makes `~/.ssh/id_ed25519` if none) for Copy My SSH Key.
 ForgeSites still never commits, pulls or pushes.
 
@@ -250,7 +269,7 @@ WordPress address. Linking (`POST /v1/sites/{name}/wpengine`) tries **every**
 IdentitiesOnly=yes -o BatchMode=yes` to `<i>@<i>.ssh.wpengine.net`, `wp
 option get home`) and keeps the first that answers: WP Engine keys belong
 to a login, teammates with two logins have two keys (Carlos), one key per
-login is enough. Pull (`POST .../wpengine/pull`, job running `siteman
+login is enough. Pull (`POST .../wpengine/pull`, job running `forgesites
 wpengine pull <site> --from <i> [--db] [--uploads] [--code]`): the DB goes
 through the import pipeline (`Source.WPEngine`: snapshot, `wp db export -`
 over ssh, definers dropped, multisite/home -> .test, plus
@@ -260,7 +279,7 @@ over ssh, definers dropped, multisite/home -> .test, plus
 
 **Media from live (0.19.0).** Carlos: pull only the DB and still see
 images. Per site `media_proxy` + `media_from` (`POST /v1/sites/{name}/media`,
-`siteman media`): Caddy `reverse_proxy`s `/wp-content/uploads/*` that is
+`forgesites media`): Caddy `reverse_proxy`s `/wp-content/uploads/*` that is
 **not a file** here and not `*.php` to the origin, Host = upstream, Cookie
 dropped up, Set-Cookie dropped down. Origin: typed address (checked by
 `web.MediaOrigin`), else first linked WP Engine install's home, else
@@ -269,14 +288,14 @@ with real Caddy in `internal/web/media_test.go`.
 
 **HTTPS.** Caddy internal CA, trusted per user on Windows (`certutil -user`).
 
-**Mail.** Mailpit at `mailpit.test`; PHP `mail()` via `siteman sendmail`;
+**Mail.** Mailpit at `mailpit.test`; PHP `mail()` via `forgesites sendmail`;
 WP Mail SMTP via `WPMS_*` constants in the local config.
 
 **Node.** Only through the user's **nvm** (no own Node downloads).
 
 **Env vars (0.8.7).** Per site, via `<data>/env/<site>.php` as
 `auto_prepend_file`, in PHP-FPM (Caddy `PHP_VALUE`) and in the php/wp CLI.
-Always `SITEMAN=1` + `SITEMAN_DB_*`, `SITEMAN_URL`, `SITEMAN_SMTP_*`; plus
+Always `FORGESITES=1` + `FORGESITES_DB_*`, `FORGESITES_URL`, `FORGESITES_SMTP_*`; plus
 switchable per Pantheon site the Lando-style set (`PANTHEON_ENVIRONMENT=lando`,
 `DB_*`, keys and salts), so teams' own `wp-config-local.php` or Pantheon's
 `wp-config.php` work. The file must be readable by php-fpm (0644/0755 when
@@ -287,7 +306,7 @@ login, add SSH key, run commands. Per site: pull/push database and files,
 fresh backup by default, wp-cli search-replace, automatic snapshot before
 every pull (last 5 kept). Code is never pulled/pushed (that's git).
 **Run a command (0.15.1):** type-ahead suggestions (`completeEntry`,
-`terminusSuggest` in `cmd/siteman-app/complete.go`) are an inline list under
+`terminusSuggest` in `cmd/forgesites-app/complete.go`) are an inline list under
 the box, **not a PopUp** (a PopUp steals keyboard focus); `SITE`/`ENV`
 placeholders fill with the user's Pantheon sites and dev/test/live, and Run
 refuses a command that still has them. Each account's SSH key lives on its
@@ -306,16 +325,16 @@ Pull/push switch to the site's account first (`useAccountFor`).
 Push's environment list never contains live (0.8.8; the daemon and CLI also
 refuse it). Pull/push from the app run as **jobs in the daemon** (0.8.8,
 `internal/jobs`, `POST /v1/sites/{name}/pantheon/sync`, `GET /v1/jobs/{id}?from=`):
-the daemon runs `siteman pantheon pull|push` as a child with a log in
+the daemon runs `forgesites pantheon pull|push` as a child with a log in
 `<data>/jobs/`, so closing the window or the app doesn't stop it; the site's
 Pantheon tab reopens the output; one job per site; last 5 kept per site; a
 job running when the daemon stops shows as "interrupted". The app runs
-`siteman pantheon prepare` as root first (rsync/ssh).
+`forgesites pantheon prepare` as root first (rsync/ssh).
 
 **App UI (redesign 0.20.0).** Carlos found the old UI crowded; the new
 layout was drawn first in Figma ("SiteMan redesign",
 https://www.figma.com/design/pnMlWzE9Wu8e2anBQDqVH1), inspired by lerd's
-dashboard (layout only, no branding). `cmd/siteman-app/shell.go`:
+dashboard (layout only, no branding). `cmd/forgesites-app/shell.go`:
 - A slim **icon rail** (`drawRail`) with five places: Home, Sites, Services,
   Hosting, Settings; at its foot Inbox (Mailpit), Adminer and Search, and the
   version. The old pages still exist in `u.pages`; `places` groups them and
@@ -341,16 +360,16 @@ dashboard (layout only, no branding). `cmd/siteman-app/shell.go`:
 - `row()` details wrap, so a long line never widens the window; keep new
   detail text wrapping (a non-wrapping label in a row sets the window's
   minimum width).
-- Screenshots without Windows: `SITEMAN_SHOTS=<dir> go test -run Shots` (Fyne
+- Screenshots without Windows: `FORGESITES_SHOTS=<dir> go test -run Shots` (Fyne
   test driver, made-up data; it can show a stale place after Sites) or, for
   the real GLFW driver, `xvfb-run -a -s "-screen 0 1100x720x24" go test
-  -tags demo -run XXX ./cmd/siteman-app -args <dir>` (needs ImageMagick's
+  -tags demo -run XXX ./cmd/forgesites-app -args <dir>` (needs ImageMagick's
   `import`).
 Still true from before: Home opens first (problem banners each with a fix,
 service cards, recent sites, connections, latest mail); Code opens the
 editor picked on General (VS Code / PhpStorm / Cursor); logs and DB
 snapshots are per site; copy feedback is a tick on the button, not a
-notification; AI page = install Claude Code + connect `siteman mcp`. BSA
+notification; AI page = install Claude Code + connect `forgesites mcp`. BSA
 brand: near-black (rail #0D0E0F, page #121314, panels #1A1C1D), gold
 accent, selected rows a warm gold tint. Checkbox borders use a visible gray
 (`#9a9aa2`). The Figma file also has a Light mode; the app is dark only for
@@ -364,7 +383,7 @@ now.
 - No Fyne Select dropdown for the web picker (it crashed); a dialog is used.
 - RadioGroups must set `Required = true`: a second tap clears the choice
   and calls OnChanged with "" (crashed Import Database until 0.14.3).
-- Crashes go to `%LOCALAPPDATA%\SiteMan\crash.log` and are shown next start;
+- Crashes go to `%LOCALAPPDATA%\ForgeSites\crash.log` and are shown next start;
   About offers a slow-start stack report when a start was slow (the
   "This start" timings line was removed in 0.14.1: it made the page too wide).
 - Startup: one WSL probe, cached last state shown at once, then the agent.
@@ -375,9 +394,9 @@ the same in a zip (Carlos can't download bare .exe files) and the portable
 `ForgeSites-windows-<version>.zip`. **Versions stay 0.x** (0.9 -> 0.10 -> 0.11...):
 1.0 was kept for the redesign (Carlos, 2026-12-10); the redesign shipped as
 0.20.0, and 1.0 waits until Carlos says so. Builds are also
-kept in the project files under `siteman/`, with versioned names.
+kept in the project files under `forgesites/`, with versioned names.
 
-**Installer (0.10.0).** NSIS (`installer/siteman.nsi`, built on Linux CI).
+**Installer (0.10.0).** NSIS (`installer/forgesites.nsi`, built on Linux CI).
 Per user, no admin: `%LOCALAPPDATA%\Programs\ForgeSites`, Start menu + optional
 desktop shortcut, HKCU Apps entry; a newer installer closes ForgeSites.exe and
 upgrades in place. **Unsigned** for now (SmartScreen warning); signing is on
@@ -391,7 +410,7 @@ variable): no source in it, so the read-only token baked into the app
 (`-X main.updateToken`, from the `UPDATE_TOKEN` secret, limited to that repo)
 can only download builds. The Release workflow also publishes each release
 there with `RELEASES_TOKEN`, plus `SHA256SUMS.txt` (release notes come from
-the version's line in ROADMAP.md). `cmd/siteman-app/update.go`: GitHub
+the version's line in ROADMAP.md). `cmd/forgesites-app/update.go`: GitHub
 `releases/latest`, newer than `api.Version` -> Home banner + About "Check for
 Updates"; installed copies run `ForgeSites-Setup-<v>.exe /S /RELAUNCH` (silent,
 keeps the desktop shortcut only if it exists, reopens ForgeSites); portable

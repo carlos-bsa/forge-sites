@@ -1,11 +1,11 @@
 // Package shim makes `php` in a terminal follow the site you are in.
 //
-// Setup links /usr/local/bin/php to the siteman binary. Run under the name
-// "php", siteman finds the project around the current folder, resolves its
+// Setup links /usr/local/bin/php to the forgesites binary. Run under the name
+// "php", forgesites finds the project around the current folder, resolves its
 // PHP version exactly as the daemon does for the web server (config.json
-// pin, then pantheon.yml / .siteman, then the default) and runs
+// pin, then pantheon.yml / .forgesites, then the default) and runs
 // /usr/bin/phpX.Y. wp-cli and composer start with `#!/usr/bin/env php`, so
-// they follow too. SITEMAN_PHP=8.2 overrides it for one command.
+// they follow too. FORGESITES_PHP=8.2 overrides it for one command.
 package shim
 
 import (
@@ -14,11 +14,11 @@ import (
 	"strings"
 	"syscall"
 
-	"siteman/internal/config"
-	"siteman/internal/paths"
-	"siteman/internal/php"
-	"siteman/internal/project"
-	"siteman/internal/versions"
+	"forgesites/internal/config"
+	"forgesites/internal/paths"
+	"forgesites/internal/php"
+	"forgesites/internal/project"
+	"forgesites/internal/versions"
 )
 
 // Link is where setup puts the php shim.
@@ -28,7 +28,7 @@ const Link = "/usr/local/bin/php"
 var Fallback = "/usr/bin/php"
 
 // markers are files that make a folder a project root on their own.
-var markers = []string{"pantheon.yml", "pantheon.upstream.yml", ".siteman", "wp-config.php"}
+var markers = []string{"pantheon.yml", "pantheon.upstream.yml", ".forgesites", "wp-config.php"}
 
 // Project finds the project folder around dir and its recorded site, if any.
 func Project(cfg config.Config, dir string) (string, config.Site, bool) {
@@ -76,8 +76,8 @@ func Resolve(root, dir string) (versions.Choice, string) {
 		cfg = store.Get()
 	}
 	choice := versions.Choice{Version: cfg.DefaultPHP, Source: "default"}
-	if v := os.Getenv("SITEMAN_PHP"); php.ValidVersion(v) {
-		choice = versions.Choice{Version: v, Source: "SITEMAN_PHP"}
+	if v := os.Getenv("FORGESITES_PHP"); php.ValidVersion(v) {
+		choice = versions.Choice{Version: v, Source: "FORGESITES_PHP"}
 	} else if pdir, site, ok := Project(cfg, dir); ok {
 		choice = versions.PHP(cfg, site, project.Inspect(pdir))
 	}
@@ -106,7 +106,7 @@ func Exec(root string, args []string) error {
 }
 
 // EnvArgs are the php options that load the environment variables of the
-// site around dir (SITEMAN_*, and Pantheon's when switched on), the same
+// site around dir (FORGESITES_*, and Pantheon's when switched on), the same
 // file the web server loads, so terminal commands see what requests see.
 func EnvArgs(root, dir string) []string {
 	cfg := config.Default()

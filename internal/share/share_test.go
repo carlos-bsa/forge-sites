@@ -125,7 +125,7 @@ func TestProxyRewrites(t *testing.T) {
 		t.Errorf("site saw Authorization %q", gotAuth)
 	}
 
-	// A phone link: ?siteman_key= sets a cookie and drops the key.
+	// A phone link: ?forgesites_key= sets a cookie and drops the key.
 	jar := &cookieJar{}
 	c := &http.Client{Jar: jar}
 	r, err = c.Get(front2.URL + "/about/?x=1&" + KeyParam + "=s3cret")
@@ -139,7 +139,7 @@ func TestProxyRewrites(t *testing.T) {
 	if r.StatusCode != http.StatusOK {
 		t.Errorf("with the cookie: %s", r.Status)
 	}
-	if strings.Contains(gotCookie, "siteman_share") {
+	if strings.Contains(gotCookie, "forgesites_share") {
 		t.Errorf("site saw the share cookie: %q", gotCookie)
 	}
 	r, _ = http.Get(front2.URL + "/?" + KeyParam + "=wrong")

@@ -10,14 +10,14 @@ import (
 	"strings"
 	"time"
 
-	"siteman/internal/api"
-	"siteman/internal/client"
-	"siteman/internal/config"
-	"siteman/internal/mailpit"
-	"siteman/internal/mariadb"
-	"siteman/internal/paths"
-	"siteman/internal/php"
-	"siteman/internal/setup"
+	"forgesites/internal/api"
+	"forgesites/internal/client"
+	"forgesites/internal/config"
+	"forgesites/internal/mailpit"
+	"forgesites/internal/mariadb"
+	"forgesites/internal/paths"
+	"forgesites/internal/php"
+	"forgesites/internal/setup"
 )
 
 // Check is one result.
@@ -41,32 +41,32 @@ func Checks(root string) []Check {
 
 	inst := php.Installed()
 	out = append(out, Check{"php", len(inst) > 0,
-		ifElse(len(inst) > 0, "installed: "+strings.Join(inst, ", "), "none installed; run `siteman php install "+cfg.DefaultPHP+"`")})
+		ifElse(len(inst) > 0, "installed: "+strings.Join(inst, ", "), "none installed; run `forgesites php install "+cfg.DefaultPHP+"`")})
 
-	if sys, err := mariadb.FindSystem(); err == nil && cfg.MariaDBSource != "siteman" {
+	if sys, err := mariadb.FindSystem(); err == nil && cfg.MariaDBSource != "forgesites" {
 		up := mariadb.SystemSocket() != ""
 		out = append(out, Check{"mariadb", up, ifElse(up, sys.Version+" (Ubuntu's), port "+fmt.Sprint(cfg.Ports.MariaDB),
 			sys.Version+" is installed but not running: sudo systemctl start mariadb")})
 	} else if cfg.MariaDB == "" {
-		out = append(out, Check{"mariadb", false, "none yet; pick a version in Setup, or `siteman db install 10.6` then `siteman db use 10.6`"})
+		out = append(out, Check{"mariadb", false, "none yet; pick a version in Setup, or `forgesites db install 10.6` then `forgesites db use 10.6`"})
 	} else if _, err := mariadb.Find(root, cfg.MariaDB); err != nil {
 		out = append(out, Check{"mariadb", false, err.Error()})
 	} else {
 		out = append(out, Check{"mariadb", true, cfg.MariaDB + " (run by ForgeSites), port " + fmt.Sprint(cfg.Ports.MariaDB)})
 	}
 	if _, err := mailpit.Find(root); err != nil {
-		out = append(out, Check{"mailpit", false, "not installed; `siteman mail install` (until then PHP mail fails instead of sending)"})
+		out = append(out, Check{"mailpit", false, "not installed; `forgesites mail install` (until then PHP mail fails instead of sending)"})
 	} else {
 		out = append(out, Check{"mailpit", true, "inbox at mailpit." + cfg.TLD})
 	}
 
 	running := daemonUp(root)
 	out = append(out, Check{"daemon", running,
-		ifElse(running, "answering on port "+fmt.Sprint(cfg.Ports.API), "not answering; run `siteman setup`, or `siteman start`")})
+		ifElse(running, "answering on port "+fmt.Sprint(cfg.Ports.API), "not answering; run `forgesites setup`, or `forgesites start`")})
 
 	for _, p := range []int{cfg.Ports.HTTP, cfg.Ports.HTTPS} {
 		owner := portOwner(p)
-		ok := owner == "" || strings.Contains(owner, "siteman")
+		ok := owner == "" || strings.Contains(owner, "forgesites")
 		info := "free"
 		if owner != "" {
 			info = "used by " + owner
@@ -80,9 +80,9 @@ func Checks(root string) []Check {
 	if setup.IsWSL() {
 		out = append(out, Check{"dns", true, "WSL: .test names are handled by the Windows helper (phase 1, next step)"})
 	} else {
-		addrs, err := net.LookupHost("siteman-check." + cfg.TLD)
+		addrs, err := net.LookupHost("forgesites-check." + cfg.TLD)
 		ok := err == nil && len(addrs) > 0 && addrs[0] == "127.0.0.1"
-		out = append(out, Check{"dns", ok, ifElse(ok, "*."+cfg.TLD+" resolves to 127.0.0.1", "*."+cfg.TLD+" doesn't resolve; run `siteman setup`")})
+		out = append(out, Check{"dns", ok, ifElse(ok, "*."+cfg.TLD+" resolves to 127.0.0.1", "*."+cfg.TLD+" doesn't resolve; run `forgesites setup`")})
 	}
 	return out
 }
