@@ -35,10 +35,10 @@ func (u *ui) setupSteps() []step {
 			out, err := wslRun(true, "cat /etc/os-release | grep PRETTY_NAME")
 			log(out)
 			if err != nil {
-				return errors.New("WSL isn't installed or has no Linux distro. In PowerShell: wsl --install -d Ubuntu-24.04, then open SiteMan again")
+				return errors.New("WSL isn't installed or has no Linux distro. In PowerShell: wsl --install -d Ubuntu-24.04, then open ForgeSites again")
 			}
 			if !strings.Contains(out, "Ubuntu") {
-				return errors.New("SiteMan needs Ubuntu as the default WSL distro (wsl --set-default <name>)")
+				return errors.New("ForgeSites needs Ubuntu as the default WSL distro (wsl --set-default <name>)")
 			}
 			return nil
 		}},
@@ -74,7 +74,7 @@ func (u *ui) setupSteps() []step {
 			}
 			return errors.New("systemd didn't start after restarting WSL; run `wsl --shutdown` and try again")
 		}},
-		{"Run SiteMan as a service", func(log func(string)) error {
+		{"Run ForgeSites as a service", func(log func(string)) error {
 			name, err := wsl("id -un")
 			if err != nil {
 				return err
@@ -93,11 +93,11 @@ func (u *ui) setupSteps() []step {
 		}},
 		{"MariaDB", func(log func(string)) error {
 			// One MariaDB for every site: Ubuntu's own if there is one (the
-			// service step gave SiteMan a user in it), else one SiteMan runs.
+			// service step gave ForgeSites a user in it), else one ForgeSites runs.
 			out, _ := wslRun(false, "siteman db list")
 			for _, l := range strings.Split(out, "\n") {
 				if f := strings.Split(l, "\t"); len(f) >= 2 && (f[1] == "system" || f[1] == "downloaded") {
-					log("MariaDB " + f[0] + " (" + map[string]string{"system": "Ubuntu's", "downloaded": "run by SiteMan"}[f[1]] + ")")
+					log("MariaDB " + f[0] + " (" + map[string]string{"system": "Ubuntu's", "downloaded": "run by ForgeSites"}[f[1]] + ")")
 					return nil
 				}
 			}
@@ -147,7 +147,7 @@ func (u *ui) askMariaDB() (string, bool) {
 			widget.NewFormItem("Version", sel),
 			widget.NewFormItem("", widget.NewLabel("Every site will use it. Pantheon sites run 10.4 or 10.6.")),
 		}
-		d := dialog.NewForm("Which MariaDB should SiteMan install?", "Install", "Cancel", items, func(ok bool) {
+		d := dialog.NewForm("Which MariaDB should ForgeSites install?", "Install", "Cancel", items, func(ok bool) {
 			if ok && sel.Selected != "" {
 				ch <- sel.Selected
 			} else {
@@ -241,8 +241,8 @@ func (u *ui) buildSetup() fyne.CanvasObject {
 		group(rows...),
 		container.NewHBox(start, ca, doctor),
 		logBox,
-		section("Remove SiteMan",
-			row("Uninstall SiteMan", "Removes it from WSL and Windows. Sites and databases stay.",
+		section("Remove ForgeSites",
+			row("Uninstall ForgeSites", "Removes it from WSL and Windows. Sites and databases stay.",
 				widget.NewButton("Uninstall...", u.uninstall))),
 	)
 }
@@ -257,10 +257,10 @@ func (u *ui) waitConnected(timeout time.Duration) error {
 		}
 		time.Sleep(2 * time.Second)
 	}
-	return errors.New("SiteMan didn't start in WSL; see Setup > Check everything")
+	return errors.New("ForgeSites didn't start in WSL; see Setup > Check everything")
 }
 
-// bundled finds a file shipped next to SiteMan.exe.
+// bundled finds a file shipped next to ForgeSites.exe.
 func bundled(name string) (string, error) {
 	self, err := os.Executable()
 	if err != nil {
@@ -268,7 +268,7 @@ func bundled(name string) (string, error) {
 	}
 	p := filepath.Join(filepath.Dir(self), name)
 	if _, err := os.Stat(p); err != nil {
-		return "", fmt.Errorf("%s should be next to SiteMan.exe; unzip the whole SiteMan folder", name)
+		return "", fmt.Errorf("%s should be next to ForgeSites.exe; unzip the whole ForgeSites folder", name)
 	}
 	return p, nil
 }

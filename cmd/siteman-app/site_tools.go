@@ -201,7 +201,7 @@ func (u *ui) snapshotsSection(s api.SiteView) fyne.CanvasObject {
 		u.loadSnapshots(s.Name)
 		return section("Database snapshots", row("Loading snapshots...", "", take))
 	}
-	rows := []fyne.CanvasObject{row("Save the database now, restore it later", "SiteMan also saves one before every Pantheon pull", take)}
+	rows := []fyne.CanvasObject{row("Save the database now, restore it later", "ForgeSites also saves one before every Pantheon pull", take)}
 	if e := u.snaps.err[s.Name]; e != "" {
 		rows = append(rows, danger(e))
 	}

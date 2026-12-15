@@ -10,7 +10,7 @@ import (
 )
 
 const wpengineUsage = `usage (WP Engine is pull only; nothing is ever sent to it):
-  siteman wpengine keys                       SSH keys SiteMan tries
+  siteman wpengine keys                       SSH keys ForgeSites tries
   siteman wpengine link <site> <install>      link an install (finds the key that gets in)
   siteman wpengine unlink <site> <install>
   siteman wpengine pull <site> --from <install> [--db] [--uploads] [--code]

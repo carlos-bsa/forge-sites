@@ -11,12 +11,12 @@ import (
 )
 
 const aiUsage = `usage:
-  siteman ai status [--json]   Claude Code and whether SiteMan is connected to it
+  siteman ai status [--json]   Claude Code and whether ForgeSites is connected to it
   siteman ai install           install Claude Code (official installer)
   siteman ai update            update Claude Code
-  siteman ai connect           add SiteMan's tools to Claude Code (all projects)
+  siteman ai connect           add ForgeSites' tools to Claude Code (all projects)
   siteman ai disconnect
-  siteman mcp                  SiteMan's MCP server (stdio), what Claude Code runs`
+  siteman mcp                  ForgeSites' MCP server (stdio), what Claude Code runs`
 
 func aiCmd(args []string) error {
 	if len(args) == 0 {
@@ -34,7 +34,7 @@ func aiCmd(args []string) error {
 			fmt.Println("Claude Code isn't installed (siteman ai install)")
 			return nil
 		}
-		fmt.Printf("Claude Code %s (%s), SiteMan connected: %v\n", st.Version, st.Path, st.Connected)
+		fmt.Printf("Claude Code %s (%s), ForgeSites connected: %v\n", st.Version, st.Path, st.Connected)
 		return nil
 	case "install":
 		return claude.Install(os.Stdout)
@@ -45,14 +45,14 @@ func aiCmd(args []string) error {
 		if err != nil {
 			return err
 		}
-		// /usr/local/bin/siteman survives SiteMan updates; prefer it.
+		// /usr/local/bin/siteman survives ForgeSites updates; prefer it.
 		if p, err := filepath.EvalSymlinks("/usr/local/bin/siteman"); err == nil && p != "" {
 			self = "/usr/local/bin/siteman"
 		}
 		if err := claude.Connect(os.Stdout, self); err != nil {
 			return err
 		}
-		fmt.Println("SiteMan is connected to Claude Code. Start claude in any folder and ask about your sites.")
+		fmt.Println("ForgeSites is connected to Claude Code. Start claude in any folder and ask about your sites.")
 		return nil
 	case "disconnect":
 		return claude.Disconnect(os.Stdout)

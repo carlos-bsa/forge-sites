@@ -1,6 +1,6 @@
 # Redis and Elasticsearch
 
-SiteMan runs one Redis and one Elasticsearch for all your sites. Both are
+ForgeSites runs one Redis and one Elasticsearch for all your sites. Both are
 **off until you turn them on** (Home, or the Services page), and turning one
 off frees its memory and port. Closing the app leaves them as they are.
 
@@ -8,7 +8,7 @@ off frees its memory and port. Closing the app leaves them as they are.
 
 - **Redis:** turning it on the first time installs Ubuntu's Redis in WSL, with the
   phpredis extension for your PHP versions, then starts it. Ubuntu's own
-  Redis service is switched off so SiteMan can run it.
+  Redis service is switched off so ForgeSites can run it.
 - **Elasticsearch:** turning it on the first time asks which version to download:
   **8** (ElasticPress 4 and 5) or **7.17** (older ElasticPress, older
   hosts). It's Elastic's own build, about 600 MB. It takes about a minute to

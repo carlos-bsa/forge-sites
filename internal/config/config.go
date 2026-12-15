@@ -37,7 +37,7 @@ type Site struct {
 	MediaFrom  string `json:"media_from,omitempty"`
 }
 
-// Ports SiteMan listens on.
+// Ports ForgeSites listens on.
 type Ports struct {
 	HTTP    int `json:"http"`
 	HTTPS   int `json:"https"`
@@ -58,11 +58,11 @@ type Config struct {
 	DefaultNode string   `json:"default_node,omitempty"`
 	MariaDB     string   `json:"mariadb,omitempty"` // the MariaDB every site uses
 	// MariaDBSource is "system" (Ubuntu's server), "siteman" (a version
-	// SiteMan downloaded and runs) or "" (the system one when installed).
+	// ForgeSites downloaded and runs) or "" (the system one when installed).
 	MariaDBSource string `json:"mariadb_source,omitempty"`
-	// MariaDBOff is set by Stop MariaDB: SiteMan runs no MariaDB until Start.
+	// MariaDBOff is set by Stop MariaDB: ForgeSites runs no MariaDB until Start.
 	MariaDBOff bool `json:"mariadb_off,omitempty"`
-	// The parts switched off on Home. SiteMan itself (the agent: API, sites,
+	// The parts switched off on Home. ForgeSites itself (the agent: API, sites,
 	// logs, snapshots, Pantheon) always runs; these hold ports and memory.
 	WebOff  bool `json:"web_off,omitempty"`  // Caddy, ports 80/443
 	DNSOff  bool `json:"dns_off,omitempty"`  // .test names inside WSL
@@ -72,7 +72,7 @@ type Config struct {
 	// needed by some sites, and Elasticsearch takes a lot of memory).
 	RedisOn  bool `json:"redis_on,omitempty"`
 	SearchOn bool `json:"search_on,omitempty"`
-	// Search is the Elasticsearch version SiteMan runs ("" = the newest
+	// Search is the Elasticsearch version ForgeSites runs ("" = the newest
 	// one installed).
 	Search string `json:"search,omitempty"`
 	// RedisDBs gives each site its own Redis database number, kept so a
@@ -209,7 +209,7 @@ func (c Config) Validate() error {
 	return nil
 }
 
-// ValidLabel reports whether s is a DNS label SiteMan accepts as a site name.
+// ValidLabel reports whether s is a DNS label ForgeSites accepts as a site name.
 func ValidLabel(s string) bool {
 	if s == "" || len(s) > 63 || strings.HasPrefix(s, "-") || strings.HasSuffix(s, "-") {
 		return false
@@ -242,7 +242,7 @@ func Slug(folder string) string {
 	return out
 }
 
-// SetPart switches one of SiteMan's parts ("web", "dns", "php", "mail",
+// SetPart switches one of ForgeSites' parts ("web", "dns", "php", "mail",
 // "redis", "search") on or off.
 func (c *Config) SetPart(name string, on bool) error {
 	switch name {

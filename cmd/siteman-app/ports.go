@@ -13,7 +13,7 @@ import (
 	"siteman/internal/api"
 )
 
-// usesDefaultPorts reports whether SiteMan wants 80 or 443, the ports other
+// usesDefaultPorts reports whether ForgeSites wants 80 or 443, the ports other
 // web servers take by default.
 func (u *ui) usesDefaultPorts() bool {
 	return u.st.Settings.HTTPPort == 80 || u.st.Settings.HTTPSPort == 443
@@ -30,7 +30,7 @@ func (u *ui) setOtherWeb(s api.WebService, on bool) {
 			out, err := wslRun(true, "systemctl "+verb+" "+shq(s.Name)+".service")
 			if err == nil {
 				out = strings.TrimSpace(out + "\n" + s.Label + map[bool]string{true: " is running.", false: " is stopped and stays off until you start it here."}[on])
-				// SiteMan may have failed to take the port while it was busy.
+				// ForgeSites may have failed to take the port while it was busy.
 				if !on {
 					_, _ = wslRun(true, "systemctl restart siteman.service")
 				}
@@ -40,7 +40,7 @@ func (u *ui) setOtherWeb(s api.WebService, on bool) {
 	}
 	if on && u.usesDefaultPorts() {
 		dialog.ShowConfirm("Start "+s.Label+"?",
-			s.Label+" normally uses port 80, which SiteMan uses too, so one of them won't be able to serve. Change SiteMan's ports on the General page first to run both.",
+			s.Label+" normally uses port 80, which ForgeSites uses too, so one of them won't be able to serve. Change ForgeSites' ports on the General page first to run both.",
 			func(ok bool) {
 				if ok {
 					run()
@@ -51,7 +51,7 @@ func (u *ui) setOtherWeb(s api.WebService, on bool) {
 	run()
 }
 
-// otherWebProblems are Home banners for web servers holding SiteMan's ports.
+// otherWebProblems are Home banners for web servers holding ForgeSites' ports.
 func (u *ui) otherWebProblems() []problem {
 	if !u.usesDefaultPorts() || !u.st.Parts.Web {
 		return nil
@@ -65,13 +65,13 @@ func (u *ui) otherWebProblems() []problem {
 		b := widget.NewButton("Stop "+s.Label, func() { u.setOtherWeb(s, false) })
 		b.Importance = widget.HighImportance
 		out = append(out, problem{s.Label + " is running in WSL",
-			s.Label + " usually holds port 80 or 443, which SiteMan needs for your .test sites. Stop it, or give SiteMan other ports on the General page.", b})
+			s.Label + " usually holds port 80 or 443, which ForgeSites needs for your .test sites. Stop it, or give ForgeSites other ports on the General page.", b})
 	}
 	return out
 }
 
 // webSettings is General's "Web server" section: other web servers in WSL
-// with Stop/Start, and the ports SiteMan serves on.
+// with Stop/Start, and the ports ForgeSites serves on.
 func (u *ui) webSettings() []fyne.CanvasObject {
 	set := u.st.Settings
 	var rows []fyne.CanvasObject
@@ -100,7 +100,7 @@ func (u *ui) webSettings() []fyne.CanvasObject {
 	var out []fyne.CanvasObject
 	if len(rows) > 0 {
 		out = append(out, section("Other web servers in WSL", rows...),
-			muted("Installed before SiteMan. Stop keeps them off, even after WSL restarts, until you press Start. Nothing is uninstalled."))
+			muted("Installed before ForgeSites. Stop keeps them off, even after WSL restarts, until you press Start. Nothing is uninstalled."))
 	}
 
 	httpE, httpsE := widget.NewEntry(), widget.NewEntry()
@@ -121,7 +121,7 @@ func (u *ui) webSettings() []fyne.CanvasObject {
 		if hp == 80 && sp == 443 {
 			msg = "Your sites go back to plain .test addresses with no port."
 		}
-		dialog.ShowConfirm("Change SiteMan's ports?", msg, func(ok bool) {
+		dialog.ShowConfirm("Change ForgeSites' ports?", msg, func(ok bool) {
 			if ok {
 				u.call("POST", "/v1/settings", map[string]int{"http_port": hp, "https_port": sp})
 			}
@@ -133,7 +133,7 @@ func (u *ui) webSettings() []fyne.CanvasObject {
 		kv("HTTP", container.NewGridWrap(size, httpE)),
 		kv("HTTPS", container.NewGridWrap(size, httpsE)),
 		container.NewHBox(save, reset),
-		muted("80 and 443 give plain addresses like https://acme.test. Pick others, such as 8080 and 8443, to run SiteMan next to Apache, nginx or Lando; addresses then end in the port."),
+		muted("80 and 443 give plain addresses like https://acme.test. Pick others, such as 8080 and 8443, to run ForgeSites next to Apache, nginx or Lando; addresses then end in the port."),
 	))
 	return out
 }

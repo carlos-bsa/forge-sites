@@ -325,7 +325,7 @@ func smallButton(label string, icon fyne.Resource, fn func()) *widget.Button {
 
 // siteOverview is the Overview tab: problems, the site's settings and its
 // database at a glance, and the last pull.
-// served reports whether SiteMan's web server and PHP are on, so its sites
+// served reports whether ForgeSites' web server and PHP are on, so its sites
 // open in a browser.
 func (u *ui) served() bool { return u.st.Parts.Web && u.st.Parts.PHP }
 
@@ -347,7 +347,7 @@ func (u *ui) notServed() fyne.CanvasObject {
 	})
 	b.Importance = widget.HighImportance
 	verb := map[bool]string{true: "are", false: "is"}[len(off) > 1]
-	return alert(problem{"Not being served", "SiteMan's " + strings.Join(off, " and ") + " " + verb + " off, so this site doesn't open. Everything else here works.", b})
+	return alert(problem{"Not being served", "ForgeSites' " + strings.Join(off, " and ") + " " + verb + " off, so this site doesn't open. Everything else here works.", b})
 }
 
 func (u *ui) siteOverview(s api.SiteView) fyne.CanvasObject {
@@ -397,7 +397,7 @@ func (u *ui) siteOverview(s api.SiteView) fyne.CanvasObject {
 		kv("Server", widget.NewLabel(server)),
 	}
 	if c := s.WPConfig; c != nil {
-		state := map[string]string{"written": "by SiteMan", "theirs": "yours"}[c.State]
+		state := map[string]string{"written": "by ForgeSites", "theirs": "yours"}[c.State]
 		if c.File != "" {
 			dbRows = append(dbRows, kv("Local config", widget.NewLabel(filepath.Base(c.File)+" ("+state+")")))
 		} else {
@@ -447,7 +447,7 @@ func (u *ui) siteOverview(s api.SiteView) fyne.CanvasObject {
 	}
 	if s.Linked {
 		remove := widget.NewButtonWithIcon("Remove", theme.ContentRemoveIcon(), func() {
-			dialog.ShowConfirm("Remove "+s.Name+"?", "SiteMan stops serving it. The folder, its files and its database stay, and adding it again brings it back.", func(ok bool) {
+			dialog.ShowConfirm("Remove "+s.Name+"?", "ForgeSites stops serving it. The folder, its files and its database stay, and adding it again brings it back.", func(ok bool) {
 				if ok {
 					u.selectedSite = ""
 					u.call("DELETE", "/v1/sites/"+s.Name, nil)
@@ -455,7 +455,7 @@ func (u *ui) siteOverview(s api.SiteView) fyne.CanvasObject {
 			}, u.win)
 		})
 		remove.Importance = widget.LowImportance
-		body = append(body, row("Remove from SiteMan", "Stops serving it here. Deletes nothing.", remove))
+		body = append(body, row("Remove from ForgeSites", "Stops serving it here. Deletes nothing.", remove))
 	}
 	return scrollPad(container.NewVBox(body...))
 }
@@ -522,16 +522,16 @@ func (u *ui) siteDatabase(s api.SiteView) fyne.CanvasObject {
 		dbRows = append(dbRows, muted("pantheon.yml asks for MariaDB "+s.WantsMariaDB+". The shared server works for most sites; switch this one above if it doesn't."))
 	}
 
-	// The local config file SiteMan writes for WordPress sites.
+	// The local config file ForgeSites writes for WordPress sites.
 	var localRows []fyne.CanvasObject
 	if c := s.WPConfig; c != nil {
 		switch c.State {
 		case "written":
-			localRows = append(localRows, row(filepath.Base(c.File), "Written by SiteMan, kept out of git"))
+			localRows = append(localRows, row(filepath.Base(c.File), "Written by ForgeSites, kept out of git"))
 		case "theirs":
-			take := widget.NewButton("Let SiteMan manage it", func() {
+			take := widget.NewButton("Let ForgeSites manage it", func() {
 				dialog.ShowConfirm("Replace "+filepath.Base(c.File)+"?",
-					"SiteMan keeps your current file as "+filepath.Base(c.File)+".before-siteman and writes its own. Add your own settings below its END line.",
+					"ForgeSites keeps your current file as "+filepath.Base(c.File)+".before-siteman and writes its own. Add your own settings below its END line.",
 					func(ok bool) {
 						if ok {
 							u.call("POST", "/v1/sites/"+s.Name+"/wpconfig", map[string]bool{"replace": true})
@@ -539,8 +539,8 @@ func (u *ui) siteDatabase(s api.SiteView) fyne.CanvasObject {
 					}, u.win)
 			})
 			snippet := widget.NewButton("Copy Snippet", func() { u.app.Clipboard().SetContent(siteenv.Snippet) })
-			localRows = append(localRows, row(filepath.Base(c.File), "Yours, not SiteMan's", snippet, take),
-				muted("Paste the snippet into it to use SiteMan's database and address under SiteMan (your own values stay for elsewhere), or let SiteMan manage the file."))
+			localRows = append(localRows, row(filepath.Base(c.File), "Yours, not ForgeSites'", snippet, take),
+				muted("Paste the snippet into it to use ForgeSites' database and address under ForgeSites (your own values stay for elsewhere), or let ForgeSites manage the file."))
 		default:
 			localRows = append(localRows, row("No local file", ""), muted(c.Note))
 		}
@@ -809,7 +809,7 @@ func dbDetails(host, port, user, password, db string) string {
 		host, port, user, password, db, host, port, user, password, db)
 }
 
-// changeDBPassword sets the password of SiteMan's MariaDB user. SiteMan
+// changeDBPassword sets the password of ForgeSites' MariaDB user. ForgeSites
 // changes it on every server and rewrites every site's local config.
 func (u *ui) changeDBPassword() {
 	pw := widget.NewEntry()
@@ -821,9 +821,9 @@ func (u *ui) changeDBPassword() {
 		return nil
 	}
 	body := container.NewVBox(
-		muted("One password for SiteMan's database user, used by every site. Something easy to type is fine: MariaDB only takes connections from this computer."),
+		muted("One password for ForgeSites' database user, used by every site. Something easy to type is fine: MariaDB only takes connections from this computer."),
 		pw,
-		muted("SiteMan changes it in MariaDB and updates every site's local config and environment variables by itself."),
+		muted("ForgeSites changes it in MariaDB and updates every site's local config and environment variables by itself."),
 	)
 	d := dialog.NewCustomConfirm("Database password", "Change", "Cancel", body, func(ok bool) {
 		v := strings.TrimSpace(pw.Text)

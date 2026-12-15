@@ -1,6 +1,6 @@
 //go:build !windows
 
-// Command siteman-helper is the Windows side of SiteMan's .test names. It only
+// Command siteman-helper is the Windows side of ForgeSites' .test names. It only
 // builds for Windows; see main_windows.go.
 package main
 

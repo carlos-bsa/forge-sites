@@ -9,7 +9,7 @@ import (
 	"siteman/internal/api"
 )
 
-// otherWeb are web servers teams often have in WSL from before SiteMan.
+// otherWeb are web servers teams often have in WSL from before ForgeSites.
 var otherWeb = []struct{ unit, label string }{
 	{"apache2", "Apache"}, {"nginx", "nginx"}, {"lighttpd", "lighttpd"}, {"caddy", "Caddy (system)"},
 }

@@ -1,6 +1,6 @@
-// Package siteenv writes the environment variables SiteMan gives each site.
+// Package siteenv writes the environment variables ForgeSites gives each site.
 //
-// Every PHP site gets SITEMAN=1 and SiteMan's database, address and mail
+// Every PHP site gets SITEMAN=1 and ForgeSites' database, address and mail
 // settings as SITEMAN_* variables, so a site's own wp-config-local.php can
 // use them (if (getenv('SITEMAN')) { ... }). A Pantheon site can also get
 // Pantheon's variables (PANTHEON_ENVIRONMENT=lando, DB_NAME, keys...), as
@@ -26,7 +26,7 @@ import (
 
 // Values are what one site's environment is made from.
 type Values struct {
-	Site       string // SiteMan's name for it
+	Site       string // ForgeSites' name for it
 	DBName     string // "" when the site has no database
 	DBUser     string
 	DBPassword string
@@ -98,7 +98,7 @@ func Vars(v Values) map[string]string {
 		for _, k := range []string{"AUTH_KEY", "SECURE_AUTH_KEY", "LOGGED_IN_KEY", "NONCE_KEY",
 			"AUTH_SALT", "SECURE_AUTH_SALT", "LOGGED_IN_SALT", "NONCE_SALT"} {
 			h := hmac.New(sha256.New, v.Secret)
-			h.Write([]byte(v.DBName + "/" + k)) // the same keys SiteMan's own local config uses
+			h.Write([]byte(v.DBName + "/" + k)) // the same keys ForgeSites' own local config uses
 			m[k] = base64.RawStdEncoding.EncodeToString(h.Sum(nil))
 		}
 	}
@@ -113,7 +113,7 @@ func PHP(site string, vars map[string]string, consts ...map[string]string) strin
 	}
 	sort.Strings(keys)
 	var b strings.Builder
-	fmt.Fprintf(&b, "<?php\n// Written by SiteMan for %s, loaded before every request and `php`/`wp`\n// command (auto_prepend_file). Regenerated on every change; don't edit.\n", site)
+	fmt.Fprintf(&b, "<?php\n// Written by ForgeSites for %s, loaded before every request and `php`/`wp`\n// command (auto_prepend_file). Regenerated on every change; don't edit.\n", site)
 	b.WriteString("foreach ([\n")
 	for _, k := range keys {
 		fmt.Fprintf(&b, "\t%s => %s,\n", phpString(k), phpString(vars[k]))
@@ -160,8 +160,8 @@ func Write(file, site string, vars map[string]string, consts ...map[string]strin
 	return os.Rename(tmp, file)
 }
 
-// Snippet is what a site's own wp-config-local.php needs to use SiteMan's
-// settings when it runs under SiteMan, and its own elsewhere.
+// Snippet is what a site's own wp-config-local.php needs to use ForgeSites'
+// settings when it runs under ForgeSites, and its own elsewhere.
 const Snippet = `if (getenv('SITEMAN')) {
     define('DB_NAME', getenv('SITEMAN_DB_NAME'));
     define('DB_USER', getenv('SITEMAN_DB_USER'));
@@ -171,9 +171,9 @@ const Snippet = `if (getenv('SITEMAN')) {
     define('WP_SITEURL', getenv('SITEMAN_URL'));
 }`
 
-// UsesSiteMan reports whether a local config file already reads SiteMan's
+// UsesForgeSites reports whether a local config file already reads ForgeSites'
 // variables.
-func UsesSiteMan(file string) bool {
+func UsesForgeSites(file string) bool {
 	data, err := os.ReadFile(file)
 	return err == nil && strings.Contains(string(data), "SITEMAN")
 }

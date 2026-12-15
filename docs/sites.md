@@ -20,7 +20,7 @@ adds it:
 - **Repository:** paste the address from Bitbucket (or GitHub...), SSH
   (`git@bitbucket.org:team/site.git`) or HTTPS
   (`https://you@bitbucket.org/team/site.git`).
-- **Clone over:** SSH or HTTPS. SiteMan turns the address into the form you
+- **Clone over:** SSH or HTTPS. ForgeSites turns the address into the form you
   pick, so either one pasted works.
 - **Folder name:** the repository's name unless you type another; the site
   is named after it (`acme-site.test`).
@@ -34,15 +34,15 @@ adds it:
 The clone shows its progress in a window; a failed clone leaves no folder
 behind.
 
-**Remove from SiteMan** (on a site's Overview) only stops serving it. Nothing
+**Remove from ForgeSites** (on a site's Overview) only stops serving it. Nothing
 is deleted.
 
 ### When a site's folder is deleted
 
-SiteMan cleans up after a site whose folder is gone:
+ForgeSites cleans up after a site whose folder is gone:
 
 - **After an hour:** its logs, environment file, Pantheon job logs, its Redis
-  cache and Elasticsearch indexes, and its settings in SiteMan.
+  cache and Elasticsearch indexes, and its settings in ForgeSites.
 - **After a day:** its **database and snapshots**, with no undo. Until then
   Home says when they'll go, with **Delete Now**. Put the folder back (or
   re-clone it) before then and nothing is lost.
@@ -62,7 +62,7 @@ snapshots), **Hosting** (Pantheon and WP Engine) and **Logs**.
 
 - **PHP version.** The site uses the version in its `pantheon.yml`, or the one
   you pick here. Missing versions are installed from the **PHP** page.
-- **Serve over HTTPS.** Uses SiteMan's own certificate, which Windows already
+- **Serve over HTTPS.** Uses ForgeSites' own certificate, which Windows already
   trusts after Setup.
 - **Domains** the site answers on.
 
@@ -77,23 +77,23 @@ button. **Copy All** copies all of them at once (plus a ready `mysql`
 command) for HeidiSQL, TablePlus or DBeaver. **Open in Adminer** opens the
 site's database in the browser, already logged in (see below).
 
-**Change Password** sets an easier password for SiteMan's database user
-(letters, digits and `_`). It is one password for every site; SiteMan changes
+**Change Password** sets an easier password for ForgeSites' database user
+(letters, digits and `_`). It is one password for every site; ForgeSites changes
 it in MariaDB and updates every site's local config and environment
 variables by itself.
 
 **Import Database...** replaces the site's database with one from:
 
-- **This site's Lando app** (the folder has a `.lando.yml`). SiteMan reads
+- **This site's Lando app** (the folder has a `.lando.yml`). ForgeSites reads
   Lando's database container through Docker; Lando doesn't have to be
   running (a stopped database container is started for the import and
   stopped again).
 - **Another database on this computer**, for example from an nginx or Apache
-  setup you had before SiteMan.
+  setup you had before ForgeSites.
 - **A database on another server** (host:port, user, password, database).
 - **A .sql or .sql.gz file**, in WSL or on Windows.
 
-SiteMan saves a snapshot of the current database first (Database tab, under Database snapshots). For
+ForgeSites saves a snapshot of the current database first (Database tab, under Database snapshots). For
 WordPress it then moves the imported site's address (for example
 `acme.lndo.site`) and a multisite network's domains to the `.test` address.
 The import runs in the background like a Pantheon pull: closing the window
@@ -101,20 +101,20 @@ doesn't stop it.
 
 ### Adminer
 
-Adminer is a database tool in the browser, built into SiteMan: open
+Adminer is a database tool in the browser, built into ForgeSites: open
 `http://db.test` (or press a site's **Adminer** button) and you are logged
 in, no password to type. Browse and edit tables, run SQL, import and export.
 It only answers on your own computer, and needs the Web and PHP parts on.
 
-**Local config (WordPress).** SiteMan never edits `wp-config.php`, because on
+**Local config (WordPress).** ForgeSites never edits `wp-config.php`, because on
 Pantheon it is committed. It writes the local file `wp-config.php` loads
 (`wp-config-local.php`) with the database, the site's URL, keys and Mailpit
 settings, between `// BEGIN SiteMan` and `// END SiteMan`. Your own lines go
 below that block. The file is kept out of git through `.git/info/exclude`,
 which is never committed.
 
-If the site already has a `wp-config-local.php` that SiteMan didn't write,
-SiteMan leaves it alone. Press **Let SiteMan manage it** to replace it (a
+If the site already has a `wp-config-local.php` that ForgeSites didn't write,
+ForgeSites leaves it alone. Press **Let ForgeSites manage it** to replace it (a
 `.before-siteman` copy is kept), or use the environment variables below in
 your own file.
 
@@ -132,7 +132,7 @@ folder:
 | `SITEMAN_REDIS_HOST`, `_PORT`, `_DB`, `_PREFIX` | the site's Redis database and key prefix, while Redis is on |
 | `SITEMAN_ELASTICSEARCH_URL`, `_PREFIX` | Elasticsearch and the site's index prefix, while it is on |
 
-So a team's own `wp-config-local.php` can work on SiteMan and elsewhere:
+So a team's own `wp-config-local.php` can work on ForgeSites and elsewhere:
 
 ```php
 if (getenv('SITEMAN')) {
@@ -163,18 +163,18 @@ with a filter. Picking a remote branch creates the local branch that tracks
 it. **New Branch** asks for a name and which branch to start from (local or
 remote, so you can start from the latest `origin/develop`), then switches to
 it. Either way uncommitted changes come along; if they clash with the other
-branch, git refuses and SiteMan says which files are in the way.
+branch, git refuses and ForgeSites says which files are in the way.
 
 **Fetch** (in both windows) updates the list of remote branches. It never
 changes your files or branches. Commit, pull and push stay in your editor or
-terminal: SiteMan never does them.
+terminal: ForgeSites never does them.
 
 ### Share a site with people outside the team
 
 **Share** (in the site's header) puts the site on the internet so a client,
 designer or anyone else can open it from anywhere, with nothing to install on
 their side. It goes through a free Cloudflare tunnel (no account needed; the
-first time, SiteMan downloads Cloudflare's small `cloudflared` program by
+first time, ForgeSites downloads Cloudflare's small `cloudflared` program by
 itself).
 
 - Pick whether visitors need a password (one is suggested; they type any user
@@ -189,12 +189,12 @@ itself).
   stops). Details (on the Overview) shows the window and the code again.
 - The site's Overview shows it while it's shared, with **Stop Sharing**; Home
   lists every shared site under Connections.
-- Nothing in the database or files changes: SiteMan swaps the `.test` address
+- Nothing in the database or files changes: ForgeSites swaps the `.test` address
   for the public one on the way out (pages, CSS, JS, redirects, cookies) and
   back on the way in. Logging in to WP Admin through the link works.
 - Only that site is reachable: not your other sites, Adminer or Mailpit.
   Search engines are told not to index it.
-- Sharing needs the web server on, and stops when SiteMan's service stops
+- Sharing needs the web server on, and stops when ForgeSites' service stops
   (for example when WSL shuts down). Multisite: the main site and
   subdirectory subsites work; subdomain subsites stay local.
 
@@ -207,7 +207,7 @@ WordPress multisite networks work, with **subdomains** or **subdirectories**
   answers on `<sub>.sandridge.test`; in a subdirectory network on
   `sandridge.test/<sub>/` (its admin at `sandridge.test/<sub>/wp-admin/`).
   Neither needs any setup.
-- SiteMan sets `DOMAIN_CURRENT_SITE` to the `.test` domain before
+- ForgeSites sets `DOMAIN_CURRENT_SITE` to the `.test` domain before
   `wp-config.php` loads, so a committed live domain doesn't break local, and
   it doesn't set `WP_HOME`/`WP_SITEURL` (each subsite keeps its own).
 - A subsite with its own domain (`brand.com`) becomes a subdomain of the site:
@@ -223,7 +223,7 @@ local config and logs errors instead of printing them on the page.
 
 ### Snapshots
 
-**Take Snapshot** saves the database; **Restore** puts it back. SiteMan also
+**Take Snapshot** saves the database; **Restore** puts it back. ForgeSites also
 takes one by itself before every Pantheon pull and keeps the last 5 of those.
 
 ### Pantheon

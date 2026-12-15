@@ -45,7 +45,7 @@ func Node(cfg config.Config, site config.Site, info project.Info) Choice {
 }
 
 // MariaDB resolves the MariaDB version a site uses: the one every site
-// shares, unless the site was moved to another version in SiteMan.
+// shares, unless the site was moved to another version in ForgeSites.
 // pantheon.yml's database version is only shown, never followed.
 func MariaDB(cfg config.Config, site config.Site) Choice {
 	if site.MariaDB != "" && site.MariaDB != cfg.MariaDB {

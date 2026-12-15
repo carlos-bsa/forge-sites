@@ -30,7 +30,7 @@ func Local(root string) (*Client, error) {
 	}
 	data, err := os.ReadFile(paths.Token(root))
 	if err != nil {
-		return nil, fmt.Errorf("SiteMan isn't set up or hasn't started yet (%v). Run `siteman setup`, or `siteman daemon` to run it in this terminal", err)
+		return nil, fmt.Errorf("ForgeSites isn't set up or hasn't started yet (%v). Run `siteman setup`, or `siteman daemon` to run it in this terminal", err)
 	}
 	return &Client{
 		Base:  fmt.Sprintf("http://127.0.0.1:%d", store.Get().Ports.API),
@@ -57,7 +57,7 @@ func (c *Client) Do(method, path string, in, out any) error {
 	req.Header.Set("Content-Type", "application/json")
 	resp, err := c.HTTP.Do(req)
 	if err != nil {
-		return fmt.Errorf("SiteMan's daemon isn't running (%v). Start it with `siteman start`", err)
+		return fmt.Errorf("ForgeSites' daemon isn't running (%v). Start it with `siteman start`", err)
 	}
 	defer resp.Body.Close()
 	data, err := io.ReadAll(resp.Body)

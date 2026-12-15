@@ -108,11 +108,11 @@ func (u *ui) drawRail() {
 	u.rail.Refresh()
 }
 
-// railLogo is SiteMan's gold mark at the top of the rail.
+// railLogo is ForgeSites' gold mark at the top of the rail.
 func railLogo() fyne.CanvasObject {
 	bg := canvas.NewRectangle(colGold)
 	bg.CornerRadius = 9
-	s := canvas.NewText("S", colBackground)
+	s := canvas.NewText("F", colBackground)
 	s.TextSize = 16
 	s.TextStyle = fyne.TextStyle{Bold: true}
 	return container.NewCenter(container.NewGridWrap(fyne.NewSize(34, 34), container.NewStack(bg, container.NewCenter(s))))

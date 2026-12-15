@@ -144,7 +144,7 @@ func (u *ui) afterPantheon() {
 
 // pantheonPage is Terminus: install, log in, the SSH key, and commands.
 func (u *ui) pantheonPage() fyne.CanvasObject {
-	intro := "Terminus is Pantheon's command line. SiteMan installs it, keeps your login, and uses it to pull and push each site's database and files (see the Pantheon part of a site on the Sites page)."
+	intro := "Terminus is Pantheon's command line. ForgeSites installs it, keeps your login, and uses it to pull and push each site's database and files (see the Pantheon part of a site on the Sites page)."
 	st := u.pan.status
 	if st == nil {
 		if u.pan.err != "" {
@@ -159,7 +159,7 @@ func (u *ui) pantheonPage() fyne.CanvasObject {
 	if !st.Installed {
 		install.Importance = widget.HighImportance
 		rows := []fyne.CanvasObject{row("Terminus isn't installed", "", install),
-			muted("SiteMan downloads Terminus and wp-cli (a few MB each) and installs rsync and the PHP extensions they need. A Terminus you installed yourself is used instead when it's on PATH or in ~/.composer, ~/vendor/bin, ~/terminus, ~/.local/bin or /usr/local/bin.")}
+			muted("ForgeSites downloads Terminus and wp-cli (a few MB each) and installs rsync and the PHP extensions they need. A Terminus you installed yourself is used instead when it's on PATH or in ~/.composer, ~/vendor/bin, ~/terminus, ~/.local/bin or /usr/local/bin.")}
 		if st.Error != "" {
 			rows = append(rows, danger(st.Error))
 		}
@@ -207,7 +207,7 @@ func (u *ui) pantheonPage() fyne.CanvasObject {
 			if a.KeyAdded {
 				detail += ", added to this account"
 			} else {
-				detail += ", not added by SiteMan yet"
+				detail += ", not added by ForgeSites yet"
 			}
 		}
 		if a.Active {
@@ -318,7 +318,7 @@ func (u *ui) pantheonPage() fyne.CanvasObject {
 			muted("Pulls and pushes switch by themselves to the account a site was linked with.")))
 	}
 
-	loginRows = append(loginRows, muted("Each account's SSH key is what file pulls and pushes (Pantheon's SFTP) and remote commands use. SSH Key... picks or creates it and adds it to that account; SiteMan also adds it by itself before the first file pull or push."))
+	loginRows = append(loginRows, muted("Each account's SSH key is what file pulls and pushes (Pantheon's SFTP) and remote commands use. SSH Key... picks or creates it and adds it to that account; ForgeSites also adds it by itself before the first file pull or push."))
 
 	// Commands.
 	if st.LoggedIn && u.pan.sites == nil && u.pan.sitesErr == "" && !u.pan.loadingS {
@@ -392,7 +392,7 @@ func (u *ui) showKeyDialog(a panAccount, keys []string) {
 	}
 	text := "Each Pantheon account has its own SSH key, used for its file pulls and pushes and its remote commands. Pick the key that belongs to " + a.Email + "."
 	if !a.Active {
-		text += " SiteMan switches to this account to add the key to it."
+		text += " ForgeSites switches to this account to add the key to it."
 	}
 	d := dialog.NewCustomConfirm("SSH key for "+a.Email, "Use and Add", "Cancel",
 		container.NewVBox(muted(text), pick), func(ok bool) {
@@ -512,7 +512,7 @@ func (u *ui) syncDialog(s api.SiteView, verb, env string) {
 		return
 	}
 	if verb == "push" && env == "live" {
-		dialog.ShowInformation("Not to live", "SiteMan never pushes to live. Push to dev, test or a multidev, then deploy from Pantheon.", u.win)
+		dialog.ShowInformation("Not to live", "ForgeSites never pushes to live. Push to dev, test or a multidev, then deploy from Pantheon.", u.win)
 		return
 	}
 	db := widget.NewCheck("Database", nil)

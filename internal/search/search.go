@@ -1,7 +1,7 @@
 // Package search runs one Elasticsearch server for every site, when
 // switched on (ElasticPress and the like). It is Elastic's own Linux build
 // (a tarball with its Java inside), downloaded on the user's click into
-// <root>/elasticsearch/<version>, and run by SiteMan's daemon as the user
+// <root>/elasticsearch/<version>, and run by ForgeSites' daemon as the user
 // on 127.0.0.1, single node, security off (it is only reachable from this
 // computer), with a small memory limit. Each site uses its own index prefix.
 package search
@@ -348,7 +348,7 @@ var isRoot = func() bool { return os.Geteuid() == 0 }
 // way round) and returns the process to run.
 func Prepare(root, version string, port int) (supervisor.Spec, error) {
 	if isRoot() {
-		return supervisor.Spec{}, errors.New("Elasticsearch won't run as root; SiteMan's service runs as your user after Setup")
+		return supervisor.Spec{}, errors.New("Elasticsearch won't run as root; ForgeSites' service runs as your user after Setup")
 	}
 	h := home(root, version)
 	bin := filepath.Join(h, "bin", "elasticsearch")
@@ -396,7 +396,7 @@ func Prepare(root, version string, port int) (supervisor.Spec, error) {
 // learning or GeoIP downloads (memory and network a dev box doesn't need),
 // and no read-only switch when the disk gets full-ish.
 func Config(version string, port int, data, logs string) string {
-	return fmt.Sprintf(`# Written by SiteMan (Elasticsearch %s); rewritten on every start.
+	return fmt.Sprintf(`# Written by ForgeSites (Elasticsearch %s); rewritten on every start.
 cluster.name: siteman
 node.name: siteman
 path.data: %s

@@ -102,7 +102,7 @@ func (p *Proxy) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		c, err := r.Cookie(cookieName)
 		_, pass, ok := r.BasicAuth()
 		if !(err == nil && same(c.Value, p.token)) && !(ok && same(pass, p.password)) {
-			w.Header().Set("WWW-Authenticate", `Basic realm="Shared from SiteMan (any user name)"`)
+			w.Header().Set("WWW-Authenticate", `Basic realm="Shared from ForgeSites (any user name)"`)
 			http.Error(w, "This site needs the password it was shared with.", http.StatusUnauthorized)
 			return
 		}

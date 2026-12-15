@@ -1,8 +1,8 @@
 // Package adminer serves Adminer (https://www.adminer.org, one PHP file,
-// Apache 2.0 / GPL 2) at db.<tld> with SiteMan's MariaDB login, so nobody
+// Apache 2.0 / GPL 2) at db.<tld> with ForgeSites' MariaDB login, so nobody
 // types a password. The file is embedded in siteman: no download.
 //
-// <data>/adminer/ holds adminer.php (Adminer itself), index.php (SiteMan's
+// <data>/adminer/ holds adminer.php (Adminer itself), index.php (ForgeSites'
 // wrapper: logs in on the first visit, ?db=acme opens that database, ?port=
 // picks a site's own MariaDB version) and login.json (the login it uses).
 package adminer
@@ -41,7 +41,7 @@ func Write(root string, l Login) error {
 	dir := Dir(root)
 	dirMode, mode := os.FileMode(0o700), os.FileMode(0o600)
 	if os.Geteuid() == 0 {
-		// PHP-FPM runs as nobody when SiteMan runs as root (containers).
+		// PHP-FPM runs as nobody when ForgeSites runs as root (containers).
 		dirMode, mode = 0o755, 0o644
 	}
 	if err := os.MkdirAll(dir, dirMode); err != nil {
@@ -68,7 +68,7 @@ func Write(root string, l Login) error {
 // wrapper logs in with login.json. Adminer is only reachable from this
 // computer (the web server refuses other addresses).
 const wrapper = `<?php
-// Managed by SiteMan: Adminer with SiteMan's database login.
+// Managed by ForgeSites: Adminer with ForgeSites' database login.
 $siteman = json_decode((string) @file_get_contents(__DIR__ . '/login.json'), true) ?: [];
 $siteman_port = isset($_GET['port']) && ctype_digit((string) $_GET['port']) ? (int) $_GET['port'] : (int) ($siteman['port'] ?? 3306);
 $siteman_server = ($siteman['host'] ?? '127.0.0.1') . ':' . $siteman_port;
@@ -85,9 +85,9 @@ if (!isset($_GET['username']) && !isset($_GET['file']) && empty($_POST)) {
 }
 
 function adminer_object() {
-	class SiteManAdminer extends Adminer\Adminer {
+	class ForgeSitesAdminer extends Adminer\Adminer {
 		function name() {
-			return 'SiteMan';
+			return 'ForgeSites';
 		}
 		function credentials() {
 			global $siteman;
@@ -117,7 +117,7 @@ function adminer_object() {
 			parent::loginForm();
 		}
 	}
-	return new SiteManAdminer;
+	return new ForgeSitesAdminer;
 }
 
 include __DIR__ . '/adminer.php';

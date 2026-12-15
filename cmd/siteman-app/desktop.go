@@ -9,7 +9,7 @@ import (
 )
 
 // Claude Desktop (the Windows app) reads MCP servers from
-// claude_desktop_config.json. SiteMan's entry runs `siteman mcp` in WSL.
+// claude_desktop_config.json. ForgeSites' entry runs `siteman mcp` in WSL.
 
 const desktopServer = "siteman"
 
@@ -56,13 +56,13 @@ func readDesktop(file string) (map[string]any, error) {
 		return nil, err
 	}
 	if err := json.Unmarshal(data, &cfg); err != nil {
-		return nil, errors.New(file + " isn't valid JSON, so SiteMan won't change it")
+		return nil, errors.New(file + " isn't valid JSON, so ForgeSites won't change it")
 	}
 	return cfg, nil
 }
 
 // desktopInstalled reports whether Claude Desktop was found, and whether
-// SiteMan is in its config.
+// ForgeSites is in its config.
 func desktopState() (found, connected bool) {
 	files := desktopConfigs()
 	for _, f := range files {
@@ -77,7 +77,7 @@ func desktopState() (found, connected bool) {
 	return len(files) > 0, false
 }
 
-// setDesktop adds or removes SiteMan in every Claude Desktop config found,
+// setDesktop adds or removes ForgeSites in every Claude Desktop config found,
 // keeping everything else in the file.
 func setDesktop(on bool) error {
 	files := desktopConfigs()

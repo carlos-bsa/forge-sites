@@ -1,6 +1,6 @@
 // Package wpconfig writes a WordPress site's local config file, the one
 // Pantheon's wp-config.php loads when it isn't running on Pantheon
-// (wp-config-local.php). SiteMan never edits wp-config.php itself: it reads
+// (wp-config-local.php). ForgeSites never edits wp-config.php itself: it reads
 // it to learn the local file's name, writes that file with the database,
 // URLs, keys and mail settings, and keeps it out of git through the
 // repository's own .git/info/exclude, which is never committed.
@@ -38,12 +38,12 @@ type Values struct {
 	RedisPrefix string
 }
 
-// State says what SiteMan did with a site's local file.
+// State says what ForgeSites did with a site's local file.
 type State string
 
 const (
-	Written  State = "written"  // SiteMan's file is in place
-	Theirs   State = "theirs"   // a local file exists that SiteMan didn't write
+	Written  State = "written"  // ForgeSites' file is in place
+	Theirs   State = "theirs"   // a local file exists that ForgeSites didn't write
 	NoLocal  State = "no-local" // wp-config.php loads no local file
 	NoConfig State = "none"     // no wp-config.php
 )
@@ -94,7 +94,7 @@ func LocalName(wpConfig []byte) (string, bool) {
 }
 
 // Ensure writes the local file for a site whose wp-config.php is in dir.
-// With replace, a local file SiteMan didn't write is kept as
+// With replace, a local file ForgeSites didn't write is kept as
 // <name>.before-siteman and replaced.
 func Ensure(dir string, v Values, replace bool) (Result, error) {
 	main, err := os.ReadFile(filepath.Join(dir, "wp-config.php"))
@@ -103,7 +103,7 @@ func Ensure(dir string, v Values, replace bool) (Result, error) {
 	}
 	name, ok := LocalName(main)
 	if !ok {
-		return Result{State: NoLocal, Note: "wp-config.php doesn't load a local file, so SiteMan leaves it alone; set the database there"}, nil
+		return Result{State: NoLocal, Note: "wp-config.php doesn't load a local file, so ForgeSites leaves it alone; set the database there"}, nil
 	}
 	file := filepath.Join(dir, name)
 	old, err := os.ReadFile(file)
@@ -114,7 +114,7 @@ func Ensure(dir string, v Values, replace bool) (Result, error) {
 		return Result{}, err
 	case !bytes.Contains(old, []byte(begin)):
 		if !replace {
-			return Result{State: Theirs, File: file, Note: name + " exists and wasn't written by SiteMan"}, nil
+			return Result{State: Theirs, File: file, Note: name + " exists and wasn't written by ForgeSites"}, nil
 		}
 		if err := os.WriteFile(file+".before-siteman", old, 0o644); err != nil {
 			return Result{}, err
@@ -133,7 +133,7 @@ func Ensure(dir string, v Values, replace bool) (Result, error) {
 			return Result{State: Written, File: file, Note: "written, but not kept out of git: " + err.Error()}, nil
 		}
 	}
-	return Result{State: Written, File: file, Note: name + " written by SiteMan (not committed)"}, nil
+	return Result{State: Written, File: file, Note: name + " written by ForgeSites (not committed)"}, nil
 }
 
 // Render returns the file with the managed block replaced, keeping anything
@@ -141,7 +141,7 @@ func Ensure(dir string, v Values, replace bool) (Result, error) {
 func Render(old []byte, v Values) []byte {
 	block := managed(v)
 	if old == nil {
-		return []byte("<?php\n" + block + "\n// Your own local settings can go below; SiteMan keeps them.\n")
+		return []byte("<?php\n" + block + "\n// Your own local settings can go below; ForgeSites keeps them.\n")
 	}
 	s := string(old)
 	i, j := strings.Index(s, begin), strings.Index(s, end)
@@ -192,7 +192,7 @@ func managed(v Values) string {
 		def(k, base64.RawStdEncoding.EncodeToString(m.Sum(nil)))
 	}
 	if v.SMTPPort > 0 {
-		b.WriteString("\n// Mail goes to Mailpit (mailpit.test), never out. PHP's mail() is sent\n// there by SiteMan; these WP Mail SMTP constants send the plugin there too,\n// whatever its settings in the database say (Other SMTP mailer, no login).\n")
+		b.WriteString("\n// Mail goes to Mailpit (mailpit.test), never out. PHP's mail() is sent\n// there by ForgeSites; these WP Mail SMTP constants send the plugin there too,\n// whatever its settings in the database say (Other SMTP mailer, no login).\n")
 		def("WPMS_ON", true)
 		def("WPMS_MAILER", "smtp")
 		def("WPMS_SMTP_HOST", "127.0.0.1")
@@ -206,7 +206,7 @@ func managed(v Values) string {
 		def("WPMS_LOGS_LOG_EMAIL_CONTENT", true)
 	}
 	if v.RedisPort > 0 {
-		b.WriteString("\n// Redis (switched on in SiteMan): this site's own database number and key\n// prefix, for Redis Object Cache and Pantheon's WP Redis.\n")
+		b.WriteString("\n// Redis (switched on in ForgeSites): this site's own database number and key\n// prefix, for Redis Object Cache and Pantheon's WP Redis.\n")
 		def("WP_REDIS_HOST", "127.0.0.1")
 		def("WP_REDIS_PORT", v.RedisPort)
 		def("WP_REDIS_DATABASE", v.RedisDB)
@@ -214,7 +214,7 @@ func managed(v Values) string {
 		def("WP_CACHE_KEY_SALT", v.RedisPrefix)
 	}
 	if v.Debug {
-		b.WriteString("\n// Debug mode (switched on in SiteMan): notices and warnings go to the site's log,\n// which SiteMan shows; nothing is printed on the page.\n")
+		b.WriteString("\n// Debug mode (switched on in ForgeSites): notices and warnings go to the site's log,\n// which ForgeSites shows; nothing is printed on the page.\n")
 		def("WP_DEBUG", true)
 		if v.DebugLog != "" {
 			def("WP_DEBUG_LOG", v.DebugLog)
@@ -261,7 +261,7 @@ func Exclude(dir, name string) error {
 		return err
 	}
 	defer f.Close()
-	_, err = fmt.Fprintf(f, "\n# Local config written by SiteMan\n/%s\n", filepath.ToSlash(rel))
+	_, err = fmt.Fprintf(f, "\n# Local config written by ForgeSites\n/%s\n", filepath.ToSlash(rel))
 	return err
 }
 

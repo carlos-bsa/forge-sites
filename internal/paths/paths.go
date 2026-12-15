@@ -1,4 +1,4 @@
-// Package paths names the folders SiteMan keeps its state in.
+// Package paths names the folders ForgeSites keeps its state in.
 //
 // Everything lives under one data directory, by default ~/.local/share/siteman
 // (or $XDG_DATA_HOME/siteman). Tests and power users can move it with

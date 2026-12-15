@@ -8,7 +8,7 @@ On the **Pantheon** page:
 2. **Log In** with a Pantheon machine token
    (Pantheon dashboard > Personal Settings > Machine Tokens).
 3. Your SSH key (needed to copy files) is shown on your account's row;
-   **SSH Key...** picks or creates it and adds it to Pantheon. SiteMan also
+   **SSH Key...** picks or creates it and adds it to Pantheon. ForgeSites also
    adds it by itself before the first file pull or push.
 
 ## Run a command
@@ -30,7 +30,7 @@ client's), log in to each one: paste the other account's machine token under
   to another one.
 - **SSH Key...** picks the key that belongs to that account: one of the keys
   in `~/.ssh`, or **Create a new key for this account**
-  (`~/.ssh/id_ed25519_pantheon_<email>`). SiteMan adds it to that account
+  (`~/.ssh/id_ed25519_pantheon_<email>`). ForgeSites adds it to that account
   (switching to it first). From then on, file pulls and pushes and Terminus's
   remote commands use that key while the account is in use.
 - **Log Out** forgets only that account's token; **Log Out of All** forgets
@@ -63,7 +63,7 @@ subsite's tables get the same search-replace.
 
 ## It keeps running
 
-A pull or push runs inside SiteMan, not in the window. You can close the
+A pull or push runs inside ForgeSites, not in the window. You can close the
 window, or even the app, and it carries on. The site's **Hosting** tab shows
 it as running (or finished, or failed) with **Show Progress** / **Show Log**,
 which opens the full output again. Home's Pull button says "Running..."
@@ -76,8 +76,8 @@ site runs at a time.
 replaces the `.test` domain with the environment's, and clears its cache.
 Files can go up too.
 
-**SiteMan never pushes to live:** live isn't even in Push's list of
-environments, and SiteMan refuses it anyway. Code is not pulled or pushed; that goes
+**ForgeSites never pushes to live:** live isn't even in Push's list of
+environments, and ForgeSites refuses it anyway. Code is not pulled or pushed; that goes
 through git.
 
 For a multisite network, push does the reverse: `sub.<site>.test` becomes

@@ -19,7 +19,7 @@ var codeSVG []byte
 // codeIcon is "<>", for the button that opens a site in your editor.
 var codeIcon = fyne.NewStaticResource("code.svg", codeSVG)
 
-// editors are the code editors SiteMan can open a site in.
+// editors are the code editors ForgeSites can open a site in.
 var editors = []string{"VS Code", "PhpStorm", "Cursor"}
 
 const editorKey = "editor"

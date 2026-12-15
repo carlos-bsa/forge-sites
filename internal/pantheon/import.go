@@ -264,7 +264,7 @@ MYSQL_PWD="$p" exec "$dump" -u"$u" --single-transaction --quick "$d"`
 
 // definerRe matches DEFINER=`user`@`host` in a dump. Importing a view,
 // trigger or routine owned by a user that doesn't exist here needs SUPER,
-// which SiteMan's user doesn't have, so imports drop it.
+// which ForgeSites' user doesn't have, so imports drop it.
 var definerRe = regexp.MustCompile("DEFINER=(`[^`]*`|'[^']*'|[^@ ]+)@(`[^`]*`|'[^']*'|[^ */]+)\\s*")
 
 // stripDefiners removes DEFINER clauses from a dump as it streams.

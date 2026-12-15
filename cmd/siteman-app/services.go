@@ -70,7 +70,7 @@ func (u *ui) turnOnService(s extraService) {
 	}
 	switch s.key {
 	case "redis":
-		dialog.ShowConfirm("Install Redis?", "SiteMan installs Ubuntu's Redis in WSL (about 2 MB) with the phpredis extension for your PHP versions, and then turns it on. Ubuntu's own Redis service is switched off so SiteMan can run it.", func(ok bool) {
+		dialog.ShowConfirm("Install Redis?", "ForgeSites installs Ubuntu's Redis in WSL (about 2 MB) with the phpredis extension for your PHP versions, and then turns it on. Ubuntu's own Redis service is switched off so ForgeSites can run it.", func(ok bool) {
 			if ok {
 				u.runLive("Installing Redis", true, "siteman redis install", func() {
 					u.reloadPHP() // loads the phpredis extension just installed
@@ -99,7 +99,7 @@ func (u *ui) installSearch(on bool) {
 	radio.Required = true
 	radio.SetSelected(labels[0])
 	body := container.NewVBox(
-		muted("SiteMan downloads Elastic's own build into WSL (about 600 MB, with its Java). It runs only while it's on, using about 1 GB of memory."),
+		muted("ForgeSites downloads Elastic's own build into WSL (about 600 MB, with its Java). It runs only while it's on, using about 1 GB of memory."),
 		radio,
 		muted("Pick the version your host uses. ElasticPress works with both."),
 	)
@@ -137,7 +137,7 @@ func (u *ui) serviceProblems() []problem {
 		case !s.st.Installed:
 			b := widget.NewButtonWithIcon("Install", theme.DownloadIcon(), func() { u.turnOnService(s) })
 			b.Importance = widget.HighImportance
-			out = append(out, problem{s.name + " isn't installed", "It's turned on, but SiteMan has nothing to run yet.", b})
+			out = append(out, problem{s.name + " isn't installed", "It's turned on, but ForgeSites has nothing to run yet.", b})
 		case !s.st.Running && s.st.Error != "":
 			action := open(s.key)
 			if s.key == "redis" && strings.Contains(s.st.Error, "taken by another Redis") {
@@ -295,7 +295,7 @@ func (u *ui) leftoverProblems() []problem {
 			}, u.win)
 		})
 		out = append(out, problem{l.Site + "'s folder is gone",
-			"SiteMan deletes " + strings.Join(what, " and ") + " on " + when + ". Put the folder back before then to keep them.", b})
+			"ForgeSites deletes " + strings.Join(what, " and ") + " on " + when + ". Put the folder back before then to keep them.", b})
 	}
 	return out
 }

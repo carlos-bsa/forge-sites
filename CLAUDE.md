@@ -1,6 +1,6 @@
-# SiteMan: project notes
+# ForgeSites (formerly SiteMan): project notes
 
-Read this before changing anything. It records **what SiteMan is, the
+Read this before changing anything. It records **what ForgeSites is, the
 decisions behind it and the rules the code must keep**, so the reasoning
 isn't lost between people or AI sessions. When a decision changes, update
 this file in the same commit. User docs are in `docs/`; how to build and
@@ -8,7 +8,7 @@ release is in `docs/development.md`.
 
 ## What it is and who it's for
 
-SiteMan is a local dev tool for the Blacksmith (BSA) team: WordPress and PHP
+ForgeSites is a local dev tool for the Blacksmith (BSA) team: WordPress and PHP
 sites served natively inside WSL Ubuntu, **without Lando**. It is a sibling of
 LandoMan (Carlos's Lando GUI); it shares code ideas, not the app.
 
@@ -17,11 +17,11 @@ LandoMan (Carlos's Lando GUI); it shares code ideas, not the app.
 - Sites live in `/var/www/websites/<folder>` and open as `<folder>.test`.
 - Staging/hosting is mostly **Pantheon**, plus many **WP Engine** sites.
 - Code lives in **Bitbucket**; the team clones into WSL and pushes there.
-  SiteMan's own repo is `carlos-bsa/siteman` on GitHub (private).
+  ForgeSites' own repo is `carlos-bsa/siteman` on GitHub (private).
 
 ## Shape
 
-- **Windows app** `SiteMan.exe` (Go + Fyne): the control panel, shipped as a
+- **Windows app** `ForgeSites.exe` (Go + Fyne): the control panel, shipped as a
   zip. All sites and services run inside WSL.
 - **`siteman`** (Linux, Go): CLI + daemon, run as **`siteman.service`**
   (plain system unit, not `siteman@user`).
@@ -36,13 +36,13 @@ LandoMan (Carlos's Lando GUI); it shares code ideas, not the app.
 
 1. **The app does every install, update and repair itself.** Never make
    "open a terminal and run X" or "run Setup again" the fix. Fix the cause so
-   SiteMan self-heals. On open, the app copies its bundled `siteman` into WSL
+   ForgeSites self-heals. On open, the app copies its bundled `siteman` into WSL
    when the hash differs (and re-runs root setup), and installs Mailpit if
    missing, so an update is just a new zip.
-2. **Never edit `wp-config.php`** (Pantheon commits it). SiteMan writes the
+2. **Never edit `wp-config.php`** (Pantheon commits it). ForgeSites writes the
    local file it loads (`wp-config-local.php`) between `// BEGIN SiteMan` and
    `// END SiteMan`, kept out of git via `.git/info/exclude`. A local file
-   SiteMan didn't write is left alone until the user picks "Let SiteMan manage
+   ForgeSites didn't write is left alone until the user picks "Let ForgeSites manage
    it" (keeps a `.before-siteman` copy).
 3. **Never touch the developer's own Apache/nginx configs** (no vhosts, no
    edits). Choosing them on the Web card only stops Caddy and frees the ports.
@@ -53,6 +53,28 @@ LandoMan (Carlos's Lando GUI); it shares code ideas, not the app.
 
 ## Decisions, by area
 
+**Name: ForgeSites (2026-12-15).** Carlos renamed the app from SiteMan to
+ForgeSites, and chose to rename **everything, inside WSL too**. Done in two
+steps. **0.21.0** renamed what people see: window, `ForgeSites.exe`,
+installer (`ForgeSites-Setup-<v>.exe`, Start menu and desktop shortcuts,
+Apps entry), every page, CLI and daemon messages, docs. What 0.21.0 kept
+from SiteMan, on purpose: the `siteman` command, `siteman.service`, data
+folders, `siteman-helper.exe` and its `SiteManHelper` service and NRPT rule,
+`%LOCALAPPDATA%\SiteMan` (crash.log, last.json), `%ProgramData%\SiteMan`,
+the `// BEGIN SiteMan` / `# BEGIN SiteMan` markers, the "Added by SiteMan"
+Terminus wrapper marker, the HKCU `Run` value `SiteMan` (its path is
+refreshed on every start, `refreshStartup`), the installer's Uninstall key
+`...\Uninstall\SiteMan` (so an old install is upgraded where it is), the
+Fyne app id `agency.blacksmith.siteman`, the Go module name. **Updating from
+SiteMan:** 0.20.1 and older only look for `SiteMan-Setup-<v>.exe` /
+`SiteMan-windows-<v>.zip`, so every release also carries those (the same
+installer; a zip whose exe is named `SiteMan.exe`). The new installer deletes
+`SiteMan.exe` and SiteMan shortcuts and keeps a desktop shortcut if either
+existed. The app's updater takes ForgeSites-* assets first, SiteMan-* as a
+fallback, and a portable copy keeps its own exe name (`swapFiles`). The
+`.test` 404 page text changed; `webcheck` accepts both. **0.22.0** renames the
+inside with a migration the app runs itself (see ROADMAP).
+
 **Startup and parts (0.8.0).** One `siteman.service` with a toggle per part,
 not separate units. The light agent (API, sites, settings, logs, snapshots,
 Pantheon; holds **no ports**) starts when the app opens. The heavy parts wait
@@ -60,7 +82,7 @@ for their toggle: web (Caddy / user's Apache or nginx / off), `.test` DNS,
 PHP-FPM, Mailpit. State in `config.json` (`web_off`, `dns_off`, `php_off`,
 `mail_off`), `POST /v1/parts`, `siteman parts`. Home has an on/off switch per
 card (0.20.0; was Turn On/Off) plus Start All / Stop All. General has per-part "Start when the app
-opens" ticks, **all off by default**. "Start SiteMan with WSL" is opt-in.
+opens" ticks, **all off by default**. "Start ForgeSites with WSL" is opt-in.
 HTTP/HTTPS ports are configurable (URLs then carry the port).
 
 **Redis and Elasticsearch (0.16.0).** Two more parts, **off by default**
@@ -74,7 +96,7 @@ the user's Turn On runs `siteman redis install` as root, which also installs
 service), run by the daemon with `--databases 256`, data in `<root>/redis`.
 Each site gets a database number kept in `config.RedisDBs` (lowest free from
 1, never reshuffled) and prefix `<site>:`, written as `WP_REDIS_*` and
-`WP_CACHE_KEY_SALT` in SiteMan's local config, `SITEMAN_REDIS_*` env vars,
+`WP_CACHE_KEY_SALT` in ForgeSites' local config, `SITEMAN_REDIS_*` env vars,
 and `CACHE_HOST/PORT/PASSWORD/DB` for Pantheon-env sites (WP Redis).
 Per-site Flush (`POST /v1/sites/{name}/redis/flush`, FLUSHDB on its number).
 **Elasticsearch:** Elastic's own tarball (bundled Java), downloaded on the
@@ -140,7 +162,7 @@ with `SITEMAN_TEST_PHPFPM=/usr/sbin/php-fpm8.3`). Pull/push/import need
 nothing extra: paths stay, only domains change.
 
 **Git (0.10.0).** Per site: branch, changed-file count, ahead/behind the
-upstream (as of the last fetch; SiteMan never fetches). `internal/gitstat`
+upstream (as of the last fetch; ForgeSites never fetches). `internal/gitstat`
 runs `git --no-optional-locks status --porcelain=v2 --branch` **as the
 folder's owner** (the daemon is root: avoids "dubious ownership" and keeps
 `.git` files theirs), cached 8s, filled in `GET /v1/sites`. Only write:
@@ -149,7 +171,7 @@ folder's owner** (the daemon is root: avoids "dubious ownership" and keeps
 `POST .../git/branch` (`git switch --no-track -c <name> <base>`, base picked
 by the user, local or remote) and `POST .../git/fetch` (`fetch --all --prune`,
 ssh BatchMode so it fails instead of prompting). Changes come along; a clash
-is reported with the files. SiteMan never commits, pulls or pushes.
+is reported with the files. ForgeSites never commits, pulls or pushes.
 
 **Database import and Lando (0.12.0).** Database tab > Import Database:
 from the site's Lando app, another database on this computer's MariaDB
@@ -157,7 +179,7 @@ from the site's Lando app, another database on this computer's MariaDB
 .sql/.sql.gz file. Runs as a job (`siteman db import`, kind "import";
 password passed in `SITEMAN_IMPORT_PASSWORD`, never in args). Shares the
 pull's `replaceDB` (snapshot first, recreate, import) and drops `DEFINER=`
-clauses while streaming (SiteMan's user has no SUPER; pulls get this too).
+clauses while streaming (ForgeSites' user has no SUPER; pulls get this too).
 WordPress: multisite domains via `pullNetwork`, else the old `home` host ->
 `.test`, then wp search-replace. **Lando is reached through Docker as root**
 (`internal/lando`; the lando CLI refuses root): containers labelled
@@ -204,7 +226,7 @@ adds the site (or just syncs). The app runs it through `runuser -l <user>`
 as root after making sure the sites folder exists and is writable by the
 user (chown only when it isn't). `siteman ssh-key --create` gives the
 user's public key (makes `~/.ssh/id_ed25519` if none) for Copy My SSH Key.
-SiteMan still never commits, pulls or pushes.
+ForgeSites still never commits, pulls or pushes.
 
 **Cleanup of gone sites (0.18.0).** `internal/daemon/cleanup.go`, a pass
 at most every 5 minutes after a sync. A site is alive while its folder
@@ -348,19 +370,19 @@ now.
 - Startup: one WSL probe, cached last state shown at once, then the agent.
 
 **Releases.** Bump `Version` in `internal/api/api.go`, push to main; the
-Release workflow publishes `v<version>` with `SiteMan-Setup-<version>.exe`,
+Release workflow publishes `v<version>` with `ForgeSites-Setup-<version>.exe`,
 the same in a zip (Carlos can't download bare .exe files) and the portable
-`SiteMan-windows-<version>.zip`. **Versions stay 0.x** (0.9 -> 0.10 -> 0.11...):
+`ForgeSites-windows-<version>.zip`. **Versions stay 0.x** (0.9 -> 0.10 -> 0.11...):
 1.0 was kept for the redesign (Carlos, 2026-12-10); the redesign shipped as
 0.20.0, and 1.0 waits until Carlos says so. Builds are also
 kept in the project files under `siteman/`, with versioned names.
 
 **Installer (0.10.0).** NSIS (`installer/siteman.nsi`, built on Linux CI).
-Per user, no admin: `%LOCALAPPDATA%\Programs\SiteMan`, Start menu + optional
-desktop shortcut, HKCU Apps entry; a newer installer closes SiteMan.exe and
+Per user, no admin: `%LOCALAPPDATA%\Programs\ForgeSites`, Start menu + optional
+desktop shortcut, HKCU Apps entry; a newer installer closes ForgeSites.exe and
 upgrades in place. **Unsigned** for now (SmartScreen warning); signing is on
-the roadmap. Its uninstaller asks whether to also remove SiteMan from WSL and
-then runs `SiteMan.exe --uninstall` (the app's own Uninstall dialog, then it
+the roadmap. Its uninstaller asks whether to also remove ForgeSites from WSL and
+then runs `ForgeSites.exe --uninstall` (the app's own Uninstall dialog, then it
 quits). The app knows it was installed by `uninstall.exe` next to it.
 
 **App updates (2026-12-11).** Carlos chose a **private releases-only repo**
@@ -371,8 +393,8 @@ can only download builds. The Release workflow also publishes each release
 there with `RELEASES_TOKEN`, plus `SHA256SUMS.txt` (release notes come from
 the version's line in ROADMAP.md). `cmd/siteman-app/update.go`: GitHub
 `releases/latest`, newer than `api.Version` -> Home banner + About "Check for
-Updates"; installed copies run `SiteMan-Setup-<v>.exe /S /RELAUNCH` (silent,
-keeps the desktop shortcut only if it exists, reopens SiteMan); portable
+Updates"; installed copies run `ForgeSites-Setup-<v>.exe /S /RELAUNCH` (silent,
+keeps the desktop shortcut only if it exists, reopens ForgeSites); portable
 copies swap files (`.old`, removed next start). A refused token (expired)
 says so; then the next version is installed by hand once.
 

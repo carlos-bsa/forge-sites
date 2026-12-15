@@ -1,7 +1,7 @@
 # Command line
 
 The app runs all of these for you; they're here for people working on
-SiteMan or who prefer a terminal. Run them inside WSL.
+ForgeSites or who prefer a terminal. Run them inside WSL.
 
 ```text
 siteman sites                         list every site

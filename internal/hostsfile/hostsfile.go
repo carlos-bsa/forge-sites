@@ -54,7 +54,7 @@ func Names(list, tld string) []string {
 	return out
 }
 
-// Apply returns hosts with the SiteMan block replaced by one for names (or
+// Apply returns hosts with the ForgeSites block replaced by one for names (or
 // removed when names is empty). Line endings follow the original file.
 func Apply(hosts string, names []string) string {
 	nl := "\n"

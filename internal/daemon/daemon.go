@@ -327,7 +327,7 @@ func (d *Daemon) databasePass(version string, st *dbState, missing []string, log
 		if !booted {
 			port, err := c.ServerPort(ctx)
 			if err != nil {
-				return errors.New("SiteMan can't log in yet; run Setup again (it creates SiteMan's MariaDB user)")
+				return errors.New("ForgeSites can't log in yet; run Setup again (it creates ForgeSites' MariaDB user)")
 			}
 			if cfg := d.Store.Get(); port > 0 && port != cfg.Ports.MariaDB {
 				_ = d.Store.Update(func(c *config.Config) error { c.Ports.MariaDB = port; return nil })

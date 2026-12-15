@@ -5,14 +5,14 @@ the services are under **Services**.
 
 ## General
 
-- **Open SiteMan at sign-in.**
+- **Open ForgeSites at sign-in.**
 - **Start when the app opens:** which parts (web, DNS, PHP, Mailpit, Redis,
   Elasticsearch) start
-  with the app. SiteMan itself always starts.
-- **Start SiteMan with WSL:** brings SiteMan back by itself after WSL or
+  with the app. ForgeSites itself always starts.
+- **Start ForgeSites with WSL:** brings ForgeSites back by itself after WSL or
   Windows restarts.
 - **Code editor:** VS Code, PhpStorm or Cursor, used by a site's Code button.
-- **SiteMan in WSL:** its state, Restart, Start/Stop.
+- **ForgeSites in WSL:** its state, Restart, Start/Stop.
 - **Project folders:** the folders scanned for sites (`/var/www/websites` by default).
 
 ## PHP

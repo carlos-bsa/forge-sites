@@ -13,7 +13,7 @@ import (
 	"siteman/internal/api"
 )
 
-// Pantheon pulls and pushes run as jobs inside SiteMan in WSL. The window
+// Pantheon pulls and pushes run as jobs inside ForgeSites in WSL. The window
 // only shows a job's output: closing it (or the app) leaves the job running,
 // and opening it again shows everything from the start.
 
@@ -23,7 +23,7 @@ func (u *ui) apiDo(method, path string, body, out any) error {
 	c := u.client
 	u.mu.Unlock()
 	if c == nil {
-		return fmt.Errorf("SiteMan isn't running in WSL")
+		return fmt.Errorf("ForgeSites isn't running in WSL")
 	}
 	return c.Do(method, path, body, out)
 }
@@ -109,7 +109,7 @@ func (u *ui) showJob(job api.Job) {
 	out.SetMinRowsVisible(14)
 	status := widget.NewLabel("Running... this can take a few minutes.")
 	bar := widget.NewProgressBarInfinite()
-	note := muted("You can close this window: it keeps running in SiteMan, and the site's Pantheon tab opens it again.")
+	note := muted("You can close this window: it keeps running in ForgeSites, and the site's Pantheon tab opens it again.")
 	d := dialog.NewCustom(job.Title, "Close", container.NewBorder(container.NewVBox(status, bar, note), nil, nil, nil, out), u.win)
 	d.Resize(fyne.NewSize(820, 500))
 	closed := make(chan struct{})
@@ -192,7 +192,7 @@ func (u *ui) watchJobs() {
 			if j.State != "done" {
 				msg = j.Title + ": failed"
 			}
-			u.app.SendNotification(fyne.NewNotification("SiteMan", msg))
+			u.app.SendNotification(fyne.NewNotification("ForgeSites", msg))
 		}
 		u.noteJob(j)
 	}

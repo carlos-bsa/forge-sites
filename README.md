@@ -1,10 +1,10 @@
-# SiteMan
+# ForgeSites
 
 Local WordPress and PHP sites in WSL, without Lando. A sibling of LandoMan.
 
 **Docs:** [user guide](docs/README.md) · [project notes and decisions](CLAUDE.md) · [roadmap](ROADMAP.md) · [development](docs/development.md)
 
-![SiteMan's Home page: service cards with on/off switches, recent sites, connections and latest mail](docs/img/home.png)
+![ForgeSites' Home page: service cards with on/off switches, recent sites, connections and latest mail](docs/img/home.png)
 
 - **Web server:** Caddy, built into the `siteman` daemon. Every folder in
   `/var/www/websites` becomes `<folder>.test` (subdomains too), and a site can
@@ -14,18 +14,18 @@ Local WordPress and PHP sites in WSL, without Lando. A sibling of LandoMan.
   itself, so Ubuntu's `phpX.Y-fpm` services stay off.
 - **MariaDB:** one server for every site: Ubuntu's own (apt) when it is
   installed, otherwise a version you pick, downloaded from mariadb.org
-  (`siteman db install 10.6`). SiteMan logs in with its own `siteman` user
+  (`siteman db install 10.6`). ForgeSites logs in with its own `siteman` user
   (password in `mariadb-login.json`) and gives each site a database named
   after it (`my-site` → `my_site`). A site can move to another version
   (`siteman db use 10.4 my-site`), which then runs next to the shared one on
   its own port. Nothing downloads by itself.
-- **wp-config-local.php:** SiteMan never edits `wp-config.php`. It reads it to
+- **wp-config-local.php:** ForgeSites never edits `wp-config.php`. It reads it to
   find the local file it loads (Pantheon's `wp-config-local.php`) and writes
   that file with the database, the site's URL, keys and Mailpit settings,
   between `// BEGIN SiteMan` and `// END SiteMan` (your own lines go below).
   If git doesn't ignore the file already, it is added to the repository's
-  `.git/info/exclude`, which is never committed. A local file SiteMan didn't
-  write is left alone until you choose "Let SiteMan manage it"
+  `.git/info/exclude`, which is never committed. A local file ForgeSites didn't
+  write is left alone until you choose "Let ForgeSites manage it"
   (`siteman wpconfig my-site --replace`, which keeps a `.before-siteman` copy).
 - **Database tool:** Adminer, built in, at `db.test`, logged in already
   (a site's Database button opens its own database).
@@ -37,18 +37,18 @@ Local WordPress and PHP sites in WSL, without Lando. A sibling of LandoMan.
   on 127.0.0.1:53 and an NRPT rule sends only `.test` lookups to it, so no
   hosts-file editing per site. If port 53 is taken it keeps a hosts-file block
   instead.
-- **Windows app:** `SiteMan.exe` lists the sites, adds folders, switches PHP and
+- **Windows app:** `ForgeSites.exe` lists the sites, adds folders, switches PHP and
   HTTPS, and does the Windows setup.
 
 ## Set up (once per computer)
 
-Unzip `SiteMan-windows.zip` anywhere on Windows and open `SiteMan.exe`. On first
+Unzip `ForgeSites-windows.zip` anywhere on Windows and open `ForgeSites.exe`. On first
 run it shows **Set up this computer**; press Start. It:
 
 1. checks WSL has Ubuntu,
 2. installs the bundled `siteman` into WSL (`/usr/local/bin`),
 3. turns on systemd in WSL if needed (restarts WSL once),
-4. runs SiteMan in WSL as a service for your user,
+4. runs ForgeSites in WSL as a service for your user,
 5. installs PHP (your current default, or 8.3) and uses Ubuntu's MariaDB, or
    asks which version to install when there is none,
 6. installs Mailpit,
@@ -92,15 +92,15 @@ and Open, Logs and Pull), your connections (Pantheon, Claude Code, Claude
 Desktop, Node) and the newest mail. PHP errors count the last 24 hours of
 the site's error log, without notices and deprecations.
 
-## SiteMan and its parts
+## ForgeSites and its parts
 
-SiteMan is one service in WSL (`siteman.service`) in two layers. The agent
+ForgeSites is one service in WSL (`siteman.service`) in two layers. The agent
 (API, sites, settings, logs, snapshots, Pantheon) holds no ports and starts
 when the app opens, so the app always shows everything. The parts each have
 a switch on Home, remembered across restarts:
 
 - Web: Caddy, your own Apache or nginx, or Off. Picking Apache or nginx only
-  stops Caddy and starts theirs; SiteMan never writes or edits their configs.
+  stops Caddy and starts theirs; ForgeSites never writes or edits their configs.
 - .test DNS, PHP (the PHP-FPM pools) and Mailpit: Turn On / Turn Off.
 
 Start All / Stop All switch every part at once (Stop All frees the ports for
@@ -137,7 +137,7 @@ Each site's details have:
 
 ## AI
 
-The app's AI page installs or updates Claude Code in WSL and connects SiteMan
+The app's AI page installs or updates Claude Code in WSL and connects ForgeSites
 to it as an MCP server (`claude mcp add --scope user siteman -- siteman mcp`).
 Claude can then list the sites, read their logs and caught mail, take and
 restore snapshots, run wp-cli and Terminus, switch PHP and pull from Pantheon
@@ -161,14 +161,14 @@ its database and files (wp-content/uploads, or sites/default/files).
   replaces the local database and, for WordPress, runs wp-cli search-replace
   from every Pantheon domain to the .test one. Files come down with rsync.
 - Push backs up the environment's database, copies the local database to it,
-  runs search-replace there and clears its cache. SiteMan never pushes to live.
+  runs search-replace there and clears its cache. ForgeSites never pushes to live.
 
 `siteman pantheon help`, `siteman terminus ...` and `siteman wp ...` do the
 same from a terminal.
 
 ## Build
 
-`./build.sh` writes `dist/siteman` (Linux) and `dist/SiteMan-windows.zip`.
+`./build.sh` writes `dist/siteman` (Linux) and `dist/ForgeSites-windows.zip`.
 The Windows app uses cgo (Fyne): `sudo apt install gcc-mingw-w64-x86-64`.
 
 ## Layout

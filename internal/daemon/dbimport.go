@@ -34,7 +34,7 @@ func (d *Daemon) handleImport(w http.ResponseWriter, r *http.Request) {
 
 func (d *Daemon) startImport(site string, req api.ImportRequest) (jobs.Job, error) {
 	if d.Jobs == nil {
-		return jobs.Job{}, errors.New("SiteMan is still starting; try again in a moment")
+		return jobs.Job{}, errors.New("ForgeSites is still starting; try again in a moment")
 	}
 	if _, err := d.siteDir(site); err != nil {
 		return jobs.Job{}, err

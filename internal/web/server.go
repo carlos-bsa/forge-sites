@@ -50,7 +50,7 @@ func Adapt(caddyfile string) ([]byte, error) {
 	if adapter == nil {
 		return nil, fmt.Errorf("caddyfile adapter missing")
 	}
-	out, _, err := adapter.Adapt([]byte(caddyfile), map[string]any{"filename": "SiteMan"})
+	out, _, err := adapter.Adapt([]byte(caddyfile), map[string]any{"filename": "ForgeSites"})
 	if err != nil {
 		return nil, fmt.Errorf("web server config: %w", err)
 	}

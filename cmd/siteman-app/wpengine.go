@@ -15,7 +15,7 @@ import (
 	"siteman/internal/api"
 )
 
-// WP Engine is pull only: the tab links installs (SiteMan finds which of
+// WP Engine is pull only: the tab links installs (ForgeSites finds which of
 // the user's SSH keys gets in) and pulls from them as jobs. Nothing is ever
 // sent to WP Engine.
 
@@ -72,7 +72,7 @@ func (u *ui) siteWPEngine(s api.SiteView) fyne.CanvasObject {
 	rows = append(rows,
 		container.NewBorder(nil, nil, widget.NewLabel("Install"), link, install),
 		status,
-		muted("Type the install's name as the User Portal shows it (production, staging and development are separate installs). SiteMan tries every SSH key in WSL and remembers the one that gets in."))
+		muted("Type the install's name as the User Portal shows it (production, staging and development are separate installs). ForgeSites tries every SSH key in WSL and remembers the one that gets in."))
 	if r := u.jobRow(s.Name); r != nil {
 		rows = append(rows, r)
 	}
@@ -132,7 +132,7 @@ func (u *ui) wpenginePage() fyne.CanvasObject {
 	if len(rows) == 0 {
 		rows = append(rows, muted("No installs linked yet. Open a site, then its Hosting tab, and type the install's name."))
 	}
-	return pageLayout("WP Engine", "Pull only: SiteMan copies the database and files from WP Engine and never sends anything back.", nil,
+	return pageLayout("WP Engine", "Pull only: ForgeSites copies the database and files from WP Engine and never sends anything back.", nil,
 		section("Linked installs", rows...),
 		u.wpeKeys(),
 	)

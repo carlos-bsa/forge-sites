@@ -26,7 +26,7 @@ var phpSVG []byte
 //go:embed icons/sliders.svg
 var slidersSVG []byte
 
-// Menu icons drawn for SiteMan; themed, so they take the menu's text color.
+// Menu icons drawn for ForgeSites; themed, so they take the menu's text color.
 var (
 	phpIcon     = fyne.NewStaticResource("php.svg", phpSVG) // drawn white: Fyne only recolors fills
 	slidersIcon = theme.NewThemedResource(fyne.NewStaticResource("sliders.svg", slidersSVG))
@@ -35,7 +35,7 @@ var (
 //go:embed icon.png
 var iconPNG []byte
 
-// appIcon is SiteMan's window/taskbar icon. The .exe carries the same icon as resource GLFW_ICON
+// appIcon is ForgeSites' window/taskbar icon. The .exe carries the same icon as resource GLFW_ICON
 // (rsrc_windows_amd64.syso), which GLFW also uses as the window class icon.
 var appIcon = fyne.NewStaticResource("icon.png", iconPNG)
 
@@ -219,7 +219,7 @@ func (u *ui) code(text string) fyne.CanvasObject {
 func (u *ui) notConnected(title string) fyne.CanvasObject {
 	msg := u.connErr
 	if msg == "" {
-		msg = "Connecting to SiteMan in WSL..."
+		msg = "Connecting to ForgeSites in WSL..."
 	}
 	var action fyne.CanvasObject
 	if u.stopped {

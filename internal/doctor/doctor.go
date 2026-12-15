@@ -1,4 +1,4 @@
-// Package doctor checks what SiteMan depends on and prints the fix for each
+// Package doctor checks what ForgeSites depends on and prints the fix for each
 // problem.
 package doctor
 
@@ -52,7 +52,7 @@ func Checks(root string) []Check {
 	} else if _, err := mariadb.Find(root, cfg.MariaDB); err != nil {
 		out = append(out, Check{"mariadb", false, err.Error()})
 	} else {
-		out = append(out, Check{"mariadb", true, cfg.MariaDB + " (run by SiteMan), port " + fmt.Sprint(cfg.Ports.MariaDB)})
+		out = append(out, Check{"mariadb", true, cfg.MariaDB + " (run by ForgeSites), port " + fmt.Sprint(cfg.Ports.MariaDB)})
 	}
 	if _, err := mailpit.Find(root); err != nil {
 		out = append(out, Check{"mailpit", false, "not installed; `siteman mail install` (until then PHP mail fails instead of sending)"})

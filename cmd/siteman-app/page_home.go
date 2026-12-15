@@ -158,7 +158,7 @@ func (u *ui) problems() []problem {
 		if b := u.stopLandoButton(); b != nil {
 			action = b
 		}
-		out = append(out, problem{"Your browser can't reach SiteMan", u.webProblem, action})
+		out = append(out, problem{"Your browser can't reach ForgeSites", u.webProblem, action})
 	}
 	switch {
 	case st.MariaDBSource == "":
@@ -197,7 +197,7 @@ func (u *ui) problems() []problem {
 	out = append(out, u.serviceProblems()...)
 	out = append(out, u.leftoverProblems()...)
 	if st.LastErr != "" {
-		out = append(out, problem{"SiteMan couldn't update your sites", shorten(st.LastErr, 160), nil})
+		out = append(out, problem{"ForgeSites couldn't update your sites", shorten(st.LastErr, 160), nil})
 	}
 	bad := 0
 	for _, s := range u.sites {
@@ -299,7 +299,7 @@ func (u *ui) serviceCards() fyne.CanvasObject {
 	case webOff:
 		web = stateCard("Web", "Off · sites aren't served", cardOff, webSwitch, picker)
 	default:
-		web = stateCard("Web", choice+" (yours) · SiteMan's sites aren't served", cardOff, webSwitch, picker)
+		web = stateCard("Web", choice+" (yours) · ForgeSites' sites aren't served", cardOff, webSwitch, picker)
 	}
 
 	var running, failed []string
@@ -540,7 +540,7 @@ func (u *ui) connections() fyne.CanvasObject {
 					dialog.ShowError(err, u.win)
 					return
 				}
-				dialog.ShowInformation("Claude Desktop", "SiteMan is added. Quit Claude Desktop from its tray icon and open it again to load SiteMan's tools.", u.win)
+				dialog.ShowInformation("Claude Desktop", "ForgeSites is added. Quit Claude Desktop from its tray icon and open it again to load ForgeSites' tools.", u.win)
 				u.redraw()
 			})
 			b.Importance = widget.LowImportance
@@ -663,7 +663,7 @@ func (u *ui) homePage() fyne.CanvasObject {
 	if r := u.update; r != nil {
 		b := widget.NewButton("Update", func() { u.updateNow(r) })
 		b.Importance = widget.HighImportance
-		body = append(body, group(row("SiteMan "+r.Version+" is available", "You have "+api.Version+". Updating takes a minute and keeps your sites running.", b)))
+		body = append(body, group(row("ForgeSites "+r.Version+" is available", "You have "+api.Version+". Updating takes a minute and keeps your sites running.", b)))
 	}
 	for _, p := range probs {
 		body = append(body, alert(p))

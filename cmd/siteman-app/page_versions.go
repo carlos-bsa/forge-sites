@@ -136,15 +136,15 @@ func (u *ui) serviceDetail(key string) fyne.CanvasObject {
 	case "web":
 		body = []fyne.CanvasObject{
 			widget.NewLabelWithStyle("Web server (Caddy)", fyne.TextAlignLeading, fyne.TextStyle{Bold: true}),
-			muted("Built into SiteMan. Serves every site at <name>." + set.TLD + " and its subdomains, with HTTPS from a local certificate authority."),
+			muted("Built into ForgeSites. Serves every site at <name>." + set.TLD + " and its subdomains, with HTTPS from a local certificate authority."),
 			group(kv("HTTP port", widget.NewLabel(fmt.Sprint(set.HTTPPort))), kv("HTTPS port", widget.NewLabel(fmt.Sprint(set.HTTPSPort))),
 				kv("Sites", widget.NewLabel(fmt.Sprint(len(u.sites))))),
 		}
 	case "dns":
 		body = []fyne.CanvasObject{
 			widget.NewLabelWithStyle("DNS (*."+set.TLD+")", fyne.TextAlignLeading, fyne.TextStyle{Bold: true}),
-			muted("Answers every ." + set.TLD + " name with 127.0.0.1. On Windows, the SiteMan helper answers ." + set.TLD + " for your browsers (Setup)."),
-			group(kv("Port in WSL", widget.NewLabel(fmt.Sprint(set.DNSPort))), kv("Windows", widget.NewLabel("127.0.0.1:53 via the SiteMan helper"))),
+			muted("Answers every ." + set.TLD + " name with 127.0.0.1. On Windows, the ForgeSites helper answers ." + set.TLD + " for your browsers (Setup)."),
+			group(kv("Port in WSL", widget.NewLabel(fmt.Sprint(set.DNSPort))), kv("Windows", widget.NewLabel("127.0.0.1:53 via the ForgeSites helper"))),
 		}
 	default:
 		status := map[string]api.DBStatus{}
@@ -268,7 +268,7 @@ func lessVersion(a, b string) bool {
 func phpWhy(source string) string {
 	switch source {
 	case "isolated":
-		return "picked in SiteMan"
+		return "picked in ForgeSites"
 	case "default":
 		return "the default"
 	}
@@ -281,9 +281,9 @@ func (u *ui) mariadbIntro() string {
 	var b strings.Builder
 	switch st.MariaDBSource {
 	case "system":
-		fmt.Fprintf(&b, "Every site uses Ubuntu's MariaDB %s on port %d. systemd runs it; SiteMan only creates each site's database. ", st.Settings.MariaDB, u.dbPort())
+		fmt.Fprintf(&b, "Every site uses Ubuntu's MariaDB %s on port %d. systemd runs it; ForgeSites only creates each site's database. ", st.Settings.MariaDB, u.dbPort())
 	case "siteman":
-		fmt.Fprintf(&b, "Every site uses MariaDB %s, run by SiteMan on port %d. ", st.Settings.MariaDB, u.dbPort())
+		fmt.Fprintf(&b, "Every site uses MariaDB %s, run by ForgeSites on port %d. ", st.Settings.MariaDB, u.dbPort())
 	default:
 		b.WriteString("No MariaDB yet. Install one below (or run Setup), and every site uses it. ")
 	}
@@ -304,7 +304,7 @@ func (u *ui) dbPort() int {
 }
 
 // mariadbPowerButton stops or starts MariaDB. Ubuntu's server is switched
-// with systemd (and stays that way after a restart); the ones SiteMan runs
+// with systemd (and stays that way after a restart); the ones ForgeSites runs
 // are switched in the daemon.
 func (u *ui) mariadbPowerButton() fyne.CanvasObject {
 	if u.st.Settings.MariaDB == "" {
@@ -330,7 +330,7 @@ func (u *ui) mariadbPowerButton() fyne.CanvasObject {
 			c := u.client
 			u.mu.Unlock()
 			if c == nil {
-				return out, fmt.Errorf("SiteMan isn't running in WSL")
+				return out, fmt.Errorf("ForgeSites isn't running in WSL")
 			}
 			if err := c.Do("POST", "/v1/mariadb/power", map[string]bool{"on": on}, nil); err != nil {
 				return out, err

@@ -23,7 +23,7 @@ import (
 	"siteman/internal/search"
 )
 
-// When a site's folder is gone, SiteMan clears what it kept for it: logs,
+// When a site's folder is gone, ForgeSites clears what it kept for it: logs,
 // the env file, finished jobs, its Redis database and search indexes, and
 // its entry in config.json. That waits until the folder has been missing for
 // GoneAfter (a folder being renamed, re-cloned or on a drive that isn't
@@ -102,7 +102,7 @@ var (
 	siteLog   = regexp.MustCompile(`^(php|site|share)-(.+)\.log$`)
 )
 
-// siteNamesOnDisk finds every site name SiteMan keeps something for.
+// siteNamesOnDisk finds every site name ForgeSites keeps something for.
 func (d *Daemon) siteNamesOnDisk(cfg config.Config) map[string]bool {
 	names := map[string]bool{}
 	ok := func(n string) {
@@ -325,7 +325,7 @@ func countFiles(dir string) int {
 	return n
 }
 
-// dbClient reaches one MariaDB version as SiteMan's user.
+// dbClient reaches one MariaDB version as ForgeSites' user.
 func (d *Daemon) dbClient(cfg config.Config, version string) (mariadb.Client, error) {
 	login, err := mariadb.EnsureLogin(d.Root)
 	if err != nil {

@@ -8,7 +8,7 @@ that fixes them. **Setup > Check everything** runs a full health check.
 | `acme.test` doesn't open | On Home, make sure **Web**, **.test DNS** and **PHP** are on. |
 | "Another program is using port 80/443" | Press **Stop Lando**, or stop the WSL Apache/nginx from the banner, or pick other ports on **Services**. |
 | Browser warns about the certificate | **Setup > Trust HTTPS certificate again**, then restart the browser. |
-| "Error establishing a database connection" | Check MariaDB on **Services**. If the site has its own `wp-config-local.php`, use **Let SiteMan manage it** or the [environment variables](sites.md#environment-variables). |
+| "Error establishing a database connection" | Check MariaDB on **Services**. If the site has its own `wp-config-local.php`, use **Let ForgeSites manage it** or the [environment variables](sites.md#environment-variables). |
 | Site needs a PHP version that isn't installed | Install it on the **PHP** page (or from the banner). |
 | Mail isn't showing up | Turn on **Mailpit** on Home. |
 | Closed the pull/push window and don't know if it finished | The site's **Hosting** tab shows it; **Show Log** opens the output again. |

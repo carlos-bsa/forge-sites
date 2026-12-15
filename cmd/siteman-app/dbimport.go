@@ -55,7 +55,7 @@ func (u *ui) showImport(s api.SiteView, info api.LandoInfo, dbs []string) {
 	case info.Running:
 		landoNote.SetText("Lando app " + info.App + ": its database (" + info.Container + ") is running.")
 	default:
-		landoNote.SetText("Lando app " + info.App + ": its database is stopped. SiteMan starts it for the import and stops it again; Lando doesn't need to be running.")
+		landoNote.SetText("Lando app " + info.App + ": its database is stopped. ForgeSites starts it for the import and stops it again; Lando doesn't need to be running.")
 	}
 	// Another database here
 	localSel := widget.NewSelect(others, nil)
@@ -90,7 +90,7 @@ func (u *ui) showImport(s api.SiteView, info api.LandoInfo, dbs []string) {
 
 	panes := map[string]fyne.CanvasObject{
 		fromLando:  landoNote,
-		fromLocal:  container.NewVBox(localSel, muted("Databases on this computer's MariaDB, for example from an nginx or Apache setup you had before SiteMan.")),
+		fromLocal:  container.NewVBox(localSel, muted("Databases on this computer's MariaDB, for example from an nginx or Apache setup you had before ForgeSites.")),
 		fromServer: container.NewVBox(container.NewGridWithColumns(2, server, dbName), container.NewGridWithColumns(2, user, pass)),
 		fromFile:   container.NewVBox(container.NewBorder(nil, nil, nil, browse, file), muted("A path in WSL or on Windows. .gz files are unpacked as they import.")),
 	}
@@ -109,7 +109,7 @@ func (u *ui) showImport(s api.SiteView, info api.LandoInfo, dbs []string) {
 	} else {
 		pick.SetSelected(fromFile)
 	}
-	warn := muted("This replaces " + s.DB + ". SiteMan saves a snapshot of it first (site > Snapshots), and for WordPress moves the imported site's address to " + s.Domains[0] + ".")
+	warn := muted("This replaces " + s.DB + ". ForgeSites saves a snapshot of it first (site > Snapshots), and for WordPress moves the imported site's address to " + s.Domains[0] + ".")
 	body := container.NewVBox(pick, widget.NewSeparator(), detail, widget.NewSeparator(), warn)
 
 	d := dialog.NewCustomConfirm("Import a database into "+s.Name, "Import", "Cancel", body, func(ok bool) {

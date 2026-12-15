@@ -42,7 +42,7 @@ func runHelper(verb string) error {
 	}
 	helper := filepath.Join(filepath.Dir(self), "siteman-helper.exe")
 	if _, err := os.Stat(helper); err != nil {
-		return fmt.Errorf("siteman-helper.exe should be next to SiteMan.exe (%s)", helper)
+		return fmt.Errorf("siteman-helper.exe should be next to ForgeSites.exe (%s)", helper)
 	}
 	ps := fmt.Sprintf(`$p = Start-Process -FilePath '%s' -ArgumentList '%s' -Verb RunAs -Wait -PassThru; exit $p.ExitCode`,
 		strings.ReplaceAll(helper, "'", "''"), verb)
@@ -80,7 +80,7 @@ func writeSitesFile(names []string) {
 	if _, err := os.Stat(filepath.Dir(path)); err != nil {
 		return // helper not installed
 	}
-	body := "# Site names for the hosts fallback, written by SiteMan.\r\n" + strings.Join(names, "\r\n") + "\r\n"
+	body := "# Site names for the hosts fallback, written by ForgeSites.\r\n" + strings.Join(names, "\r\n") + "\r\n"
 	if old, err := os.ReadFile(path); err == nil && string(old) == body {
 		return
 	}
@@ -125,13 +125,17 @@ func openTerminal(dir string) error {
 
 const runKey = `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`
 
+// runValue keeps its old name: the rebrand to ForgeSites renamed the .exe,
+// not this value, so a sign-in start set up before still counts.
+const runValue = "SiteMan"
+
 func startupEnabled() bool {
-	cmd := exec.Command("reg", "query", runKey, "/v", "SiteMan")
+	cmd := exec.Command("reg", "query", runKey, "/v", runValue)
 	hideWindow(cmd)
 	return cmd.Run() == nil
 }
 
-// setStartup opens SiteMan at sign-in, or stops doing so.
+// setStartup opens ForgeSites at sign-in, or stops doing so.
 func setStartup(on bool) error {
 	var cmd *exec.Cmd
 	if on {
@@ -139,16 +143,24 @@ func setStartup(on bool) error {
 		if err != nil {
 			return err
 		}
-		cmd = exec.Command("reg", "add", runKey, "/v", "SiteMan", "/t", "REG_SZ", "/d", `"`+self+`"`, "/f")
+		cmd = exec.Command("reg", "add", runKey, "/v", runValue, "/t", "REG_SZ", "/d", `"`+self+`"`, "/f")
 	} else {
 		if !startupEnabled() {
 			return nil
 		}
-		cmd = exec.Command("reg", "delete", runKey, "/v", "SiteMan", "/f")
+		cmd = exec.Command("reg", "delete", runKey, "/v", runValue, "/f")
 	}
 	hideWindow(cmd)
 	if out, err := cmd.CombinedOutput(); err != nil {
 		return fmt.Errorf("reg: %v %s", err, strings.TrimSpace(string(out)))
 	}
 	return nil
+}
+
+// refreshStartup points the sign-in start at this .exe. It ran SiteMan.exe
+// before the rebrand; the installer then removes that file.
+func refreshStartup() {
+	if startupEnabled() {
+		_ = setStartup(true)
+	}
 }

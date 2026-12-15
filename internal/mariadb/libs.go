@@ -12,7 +12,7 @@ import (
 // Older MariaDB tarballs (10.4, 10.5) were built against library names that
 // Ubuntu 24.04 renamed: libaio.so.1 is now libaio.so.1t64, and
 // libncurses.so.5 / libtinfo.so.5 are gone in favour of .6. For a release
-// that needs them, SiteMan keeps a private folder of symlinks to the new
+// that needs them, ForgeSites keeps a private folder of symlinks to the new
 // names and puts it on LD_LIBRARY_PATH for that version only.
 
 // LibDirs are where the system's libraries are looked up. Tests move it.

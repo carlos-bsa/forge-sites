@@ -1,9 +1,9 @@
 // Package php runs the PHP versions installed from the ondrej/php PPA.
 //
-// apt installs /usr/sbin/php-fpmX.Y and /usr/bin/phpX.Y. SiteMan does not use
+// apt installs /usr/sbin/php-fpmX.Y and /usr/bin/phpX.Y. ForgeSites does not use
 // Ubuntu's phpX.Y-fpm services: its daemon starts php-fpm itself, as the
 // user, with a config generated under the data directory. The system php.ini
-// and conf.d (extensions) still load; SiteMan's own overrides are added
+// and conf.d (extensions) still load; ForgeSites' own overrides are added
 // through PHP_INI_SCAN_DIR, so nothing under /etc/php is changed.
 package php
 
@@ -101,10 +101,10 @@ type Options struct {
 	Sendmail string // sendmail_path for Mailpit, "" to leave PHP's default
 }
 
-// devIni holds SiteMan's development defaults, loaded after the system files.
+// devIni holds ForgeSites' development defaults, loaded after the system files.
 func devIni(opts Options) string {
 	var b strings.Builder
-	b.WriteString("; Managed by SiteMan. Overrides for local development; the system php.ini still loads first.\n")
+	b.WriteString("; Managed by ForgeSites. Overrides for local development; the system php.ini still loads first.\n")
 	b.WriteString("memory_limit = 512M\nupload_max_filesize = 128M\npost_max_size = 128M\n")
 	b.WriteString("max_execution_time = 300\ndisplay_errors = On\nerror_reporting = E_ALL\n")
 	if opts.Sendmail != "" {
@@ -116,7 +116,7 @@ func devIni(opts Options) string {
 // fpmConf is the whole php-fpm config: no includes from /etc, one pool.
 func fpmConf(root, version string) string {
 	run, logs := paths.Run(root), paths.Logs(root)
-	return fmt.Sprintf(`; Managed by SiteMan. Regenerated on every start.
+	return fmt.Sprintf(`; Managed by ForgeSites. Regenerated on every start.
 [global]
 pid = %s
 error_log = %s

@@ -2,7 +2,7 @@
 
 ## How it fits together
 
-- **`SiteMan.exe`** (Windows, Fyne): the app. It talks to SiteMan in WSL over
+- **`ForgeSites.exe`** (Windows, Fyne): the app. It talks to ForgeSites in WSL over
   a local API (127.0.0.1:53581, token in `api-token`) and runs WSL commands
   with `wsl.exe`. On open it copies its bundled `siteman` into WSL when the
   hash differs, so a new zip is all an update needs.
@@ -41,7 +41,7 @@ app logs and `crash.log` in `%LOCALAPPDATA%\SiteMan`.
 
 ```sh
 sudo apt install gcc-mingw-w64-x86-64 zip nsis
-./build.sh          # dist/siteman, dist/SiteMan-windows.zip, dist/SiteMan-Setup.exe (+ .zip)
+./build.sh          # dist/siteman, dist/ForgeSites-windows.zip, dist/ForgeSites-Setup.exe (+ .zip)
 go test ./...
 ```
 
@@ -53,9 +53,9 @@ window for 20 seconds or more. Keep it.
 
 Bump `const Version` in `internal/api/api.go` and push to `main`. The
 `Release` workflow (`.github/workflows/release.yml`) builds the Windows zip and
-publishes release `v<version>` with `SiteMan-Setup-<version>.exe` (the NSIS
+publishes release `v<version>` with `ForgeSites-Setup-<version>.exe` (the NSIS
 installer from `installer/siteman.nsi`), the same zipped, and
-`SiteMan-windows-<version>.zip`. A version
+`ForgeSites-windows-<version>.zip`. A version
 that already has a release is skipped.
 
 ## Rules the code follows

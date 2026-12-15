@@ -6,7 +6,7 @@
 // run with an installed PHP CLI (it needs 8.1 or later). Its login (a machine
 // token) is Terminus's own, in ~/.terminus. wp-cli sits beside it in
 // <root>/wp-cli for the search-replace after a WordPress pull. Files move with
-// rsync over Pantheon's SFTP (port 2222), with an SSH key SiteMan creates and
+// rsync over Pantheon's SFTP (port 2222), with an SSH key ForgeSites creates and
 // adds to the Pantheon account through Terminus.
 package pantheon
 
@@ -35,10 +35,10 @@ var (
 	WPCLIURL    = "https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar"
 )
 
-// Phar is SiteMan's copy of Terminus.
+// Phar is ForgeSites' copy of Terminus.
 func Phar(root string) string { return filepath.Join(root, "terminus", "terminus.phar") }
 
-// WPCLI is SiteMan's copy of wp-cli.
+// WPCLI is ForgeSites' copy of wp-cli.
 func WPCLI(root string) string { return filepath.Join(root, "wp-cli", "wp-cli.phar") }
 
 // NeededExtensions are the PHP extensions Terminus needs beyond the core ones.
@@ -78,13 +78,13 @@ func MissingExtensions(phpBin string) []string {
 	return missing
 }
 
-// Installed reports whether SiteMan's Terminus is there.
+// Installed reports whether ForgeSites' Terminus is there.
 func Installed(root string) bool {
 	_, _, ok := terminusBin(root)
 	return ok
 }
 
-// Own reports whether SiteMan's copy is the one in use (not one the user
+// Own reports whether ForgeSites' copy is the one in use (not one the user
 // installed before).
 func Own(root string) bool {
 	_, own, ok := terminusBin(root)
@@ -97,7 +97,7 @@ func Path(root string) string {
 	return p
 }
 
-// terminusBin finds Terminus: SiteMan's copy, else one the user installed
+// terminusBin finds Terminus: ForgeSites' copy, else one the user installed
 // (composer, a phar in ~/.local/bin or /usr/local/bin ...).
 func terminusBin(root string) (path string, own, ok bool) {
 	if st, err := os.Stat(Phar(root)); err == nil && st.Size() > 0 {
@@ -116,8 +116,8 @@ func terminusBin(root string) (path string, own, ok bool) {
 var UserTools []string
 
 // findTool looks on PATH and in the usual spots in the home folder (a login
-// shell's PATH often lacks what .bashrc adds), skipping SiteMan's own
-// wrappers, which would call back into SiteMan.
+// shell's PATH often lacks what .bashrc adds), skipping ForgeSites' own
+// wrappers, which would call back into ForgeSites.
 func findTool(name string, inHome []string) string {
 	var cands []string
 	cands = append(cands, UserTools...)
@@ -157,7 +157,7 @@ func isWrapper(p string) bool {
 	return strings.Contains(string(head[:n]), "Added by SiteMan")
 }
 
-// WPBin is wp-cli: SiteMan's copy (run with the site's PHP), else the
+// WPBin is wp-cli: ForgeSites' copy (run with the site's PHP), else the
 // user's own wp. own reports which.
 func WPBin(root string) (path string, own bool) {
 	if _, err := os.Stat(WPCLI(root)); err == nil {
@@ -170,7 +170,7 @@ func WPBin(root string) (path string, own bool) {
 func Command(ctx context.Context, root string, args ...string) (*exec.Cmd, error) {
 	path, own, ok := terminusBin(root)
 	if !ok {
-		return nil, errors.New("Terminus isn't installed; install it from SiteMan's Pantheon page")
+		return nil, errors.New("Terminus isn't installed; install it from ForgeSites' Pantheon page")
 	}
 	if !own {
 		cmd := exec.CommandContext(ctx, path, args...)
@@ -241,7 +241,7 @@ func cleanMsg(msg string, err error) string {
 	return msg
 }
 
-// Install downloads Terminus and wp-cli into SiteMan's data folder.
+// Install downloads Terminus and wp-cli into ForgeSites' data folder.
 func Install(client *http.Client, root string, w io.Writer) error {
 	if w == nil {
 		w = io.Discard
@@ -317,7 +317,7 @@ func Version(root string) (string, error) {
 type Status struct {
 	Installed bool      `json:"installed"`
 	Path      string    `json:"path,omitempty"`
-	Own       bool      `json:"own"`                // SiteMan's copy, not one installed before
+	Own       bool      `json:"own"`                // ForgeSites' copy, not one installed before
 	Saved     []string  `json:"saved,omitempty"`    // emails with a machine token Terminus kept
 	Accounts  []Account `json:"accounts,omitempty"` // those, with the active one and each one's SSH key
 	Version   string    `json:"version,omitempty"`
@@ -325,7 +325,7 @@ type Status struct {
 	LoggedIn  bool      `json:"logged_in"`
 	Email     string    `json:"email,omitempty"`
 	SSHKey    string    `json:"ssh_key,omitempty"` // the local public key's file
-	KeyAdded  bool      `json:"key_added"`         // SiteMan added it to Pantheon
+	KeyAdded  bool      `json:"key_added"`         // ForgeSites added it to Pantheon
 	Missing   []string  `json:"missing,omitempty"` // tools or PHP extensions to install
 	Error     string    `json:"error,omitempty"`
 }

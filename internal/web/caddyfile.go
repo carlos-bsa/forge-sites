@@ -53,7 +53,7 @@ type Adminer struct {
 // Caddyfile renders the config for sites. Output is deterministic.
 func Caddyfile(opts Options, sites []Site) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, `# Managed by SiteMan. Regenerated whenever a site changes.
+	fmt.Fprintf(&b, `# Managed by ForgeSites. Regenerated whenever a site changes.
 {
 	admin off
 	http_port %d
@@ -84,7 +84,7 @@ func Caddyfile(opts Options, sites []Site) string {
 	}
 
 	// Anything else on .test gets a clear page instead of a connection error.
-	fmt.Fprintf(&b, "\nhttp://*.%s {\n\trespond \"No SiteMan site answers {host}. Add it in SiteMan.\" 404\n}\n", opts.TLD)
+	fmt.Fprintf(&b, "\nhttp://*.%s {\n\trespond \"No ForgeSites site answers {host}. Add it in ForgeSites.\" 404\n}\n", opts.TLD)
 	return b.String()
 }
 

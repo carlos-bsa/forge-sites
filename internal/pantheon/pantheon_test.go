@@ -178,7 +178,7 @@ func TestPullDB(t *testing.T) {
 	_ = runDB(client, pass, nil, nil, append(dbArgs("127.0.0.1", strings.Split(host, ":")[1], user), "-e", "DROP DATABASE siteman_pull_test")...)
 }
 
-// TestUsersTerminus uses a Terminus the user installed before SiteMan.
+// TestUsersTerminus uses a Terminus the user installed before ForgeSites.
 func TestUsersTerminus(t *testing.T) {
 	root, _ := setup(t)
 	sys, _ := exec.LookPath("php")
@@ -196,9 +196,9 @@ func TestUsersTerminus(t *testing.T) {
 	if v, err := Version(root); err != nil || v != "4.1.2" {
 		t.Fatalf("Version = %q, %v", v, err)
 	}
-	// A SiteMan wrapper is never taken for the user's Terminus.
+	// A ForgeSites wrapper is never taken for the user's Terminus.
 	os.WriteFile(own, []byte("#!/bin/sh\n# Added by SiteMan\nexec siteman terminus \"$@\"\n"), 0o755)
 	if p := findTool("terminus", nil); p == own {
-		t.Fatal("took SiteMan's wrapper")
+		t.Fatal("took ForgeSites' wrapper")
 	}
 }

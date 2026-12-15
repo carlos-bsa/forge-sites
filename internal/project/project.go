@@ -30,7 +30,7 @@ const (
 	NoHost   Host = ""
 )
 
-// Info is what SiteMan learns from a folder without changing it.
+// Info is what ForgeSites learns from a folder without changing it.
 type Info struct {
 	Path    string
 	Kind    Kind

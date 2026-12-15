@@ -1,4 +1,4 @@
-// Package multisite knows what SiteMan needs about WordPress multisite
+// Package multisite knows what ForgeSites needs about WordPress multisite
 // networks (subdomain ones): reading wp-config.php, and turning the network's
 // domains into the site's .test domain and back.
 //

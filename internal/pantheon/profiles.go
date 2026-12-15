@@ -14,18 +14,18 @@ import (
 )
 
 // Accounts ("profiles"): Terminus keeps one machine token per email in
-// ~/.terminus/cache/tokens and one logged-in session. SiteMan lists every
+// ~/.terminus/cache/tokens and one logged-in session. ForgeSites lists every
 // saved token as an account, switches between them with
 // `terminus auth:login --email=`, and gives each its own SSH key (a
 // Pantheon account and its key go together). Its choices live in
 // <root>/terminus/accounts.json.
 
-// Account is one Pantheon login SiteMan knows.
+// Account is one Pantheon login ForgeSites knows.
 type Account struct {
 	Email    string `json:"email"`
 	Active   bool   `json:"active"`              // Terminus is logged in as it
 	SSHKey   string `json:"ssh_key,omitempty"`   // its public key file
-	KeyAdded bool   `json:"key_added,omitempty"` // SiteMan added that key to this account
+	KeyAdded bool   `json:"key_added,omitempty"` // ForgeSites added that key to this account
 	OwnKey   bool   `json:"own_key,omitempty"`   // picked for this account (not the default key)
 }
 
@@ -210,7 +210,7 @@ func UseKey(w io.Writer, root, email, pub string) (string, error) {
 		}
 		if _, err := os.Stat(key); err != nil {
 			fmt.Fprintln(w, "Creating an SSH key for", email+":", key+".pub")
-			out, err := exec.Command("ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", email+" (SiteMan)", "-f", key).CombinedOutput()
+			out, err := exec.Command("ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", email+" (ForgeSites)", "-f", key).CombinedOutput()
 			if err != nil {
 				return "", fmt.Errorf("ssh-keygen: %v: %s", err, strings.TrimSpace(string(out)))
 			}

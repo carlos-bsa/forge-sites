@@ -26,7 +26,7 @@ func TestMain(m *testing.M) {
 	dir := flag.Arg(0)
 	a := app.NewWithID("agency.blacksmith.siteman.demo")
 	a.Settings().SetTheme(siteTheme{})
-	w := a.NewWindow("SiteMan")
+	w := a.NewWindow("ForgeSites")
 	u := &ui{app: a, win: w, content: container.NewStack(), last: "x"}
 	u.initPages()
 	u.st = fakeStatus()

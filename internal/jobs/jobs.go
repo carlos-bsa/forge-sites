@@ -69,7 +69,7 @@ func Open(dir string) (*Manager, error) {
 			continue
 		}
 		if j.State == Running {
-			j.State, j.Error, j.Ended = Interrupted, "SiteMan stopped while this was running", m.now()
+			j.State, j.Error, j.Ended = Interrupted, "ForgeSites stopped while this was running", m.now()
 			m.save(&j)
 		}
 		m.jobs[j.ID] = &j

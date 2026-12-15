@@ -33,7 +33,7 @@ type DB struct {
 type Snapshot struct {
 	File  string    `json:"file"` // base name
 	Label string    `json:"label,omitempty"`
-	Auto  bool      `json:"auto"` // taken by SiteMan before a pull
+	Auto  bool      `json:"auto"` // taken by ForgeSites before a pull
 	Time  time.Time `json:"time"`
 	Size  int64     `json:"size"`
 }
@@ -79,7 +79,7 @@ func List(root, site string) ([]Snapshot, error) {
 	return out, nil
 }
 
-// Take dumps the database into a new snapshot. auto marks the ones SiteMan
+// Take dumps the database into a new snapshot. auto marks the ones ForgeSites
 // takes by itself, of which only the newest KeepAuto stay.
 func Take(root, site string, db DB, label string, auto bool) (Snapshot, error) {
 	label = strings.Trim(labelRe.ReplaceAllString(label, "-"), "-")

@@ -54,9 +54,9 @@ func (u *ui) afterAI() {
 	u.loadAI()
 }
 
-// aiPage is Claude Code in WSL and SiteMan's tools for it.
+// aiPage is Claude Code in WSL and ForgeSites' tools for it.
 func (u *ui) aiPage() fyne.CanvasObject {
-	intro := "Connect Claude Code to SiteMan and it sees your sites the way SiteMan does: URLs, folders, PHP versions, databases, logs and caught mail. It can also read logs, take snapshots, run wp-cli and pull from Pantheon for you, asking you first."
+	intro := "Connect Claude Code to ForgeSites and it sees your sites the way ForgeSites does: URLs, folders, PHP versions, databases, logs and caught mail. It can also read logs, take snapshots, run wp-cli and pull from Pantheon for you, asking you first."
 	st := u.ai.status
 	if st == nil {
 		if u.ai.err != "" {
@@ -87,12 +87,12 @@ func (u *ui) aiPage() fyne.CanvasObject {
 		}
 	}
 
-	// SiteMan's tools in Claude Code.
+	// ForgeSites' tools in Claude Code.
 	var mcpRows []fyne.CanvasObject
 	if st.Installed {
 		if st.Connected {
 			off := widget.NewButton("Disconnect", func() {
-				dialog.ShowConfirm("Disconnect SiteMan from Claude Code?", "Claude Code stops seeing your sites. You can connect again any time.", func(ok bool) {
+				dialog.ShowConfirm("Disconnect ForgeSites from Claude Code?", "Claude Code stops seeing your sites. You can connect again any time.", func(ok bool) {
 					if ok {
 						u.runLong("Disconnecting", func() (string, error) {
 							out, err := wslRun(false, "siteman ai disconnect")
@@ -108,14 +108,14 @@ func (u *ui) aiPage() fyne.CanvasObject {
 				muted("For every project. Restart a running claude session to pick it up."))
 		} else {
 			on := widget.NewButton("Connect", func() {
-				u.runLong("Connecting SiteMan to Claude Code", func() (string, error) {
+				u.runLong("Connecting ForgeSites to Claude Code", func() (string, error) {
 					out, err := wslRun(false, "siteman ai connect")
 					fyne.Do(u.afterAI)
 					return out, err
 				})
 			})
 			on.Importance = widget.HighImportance
-			mcpRows = append(mcpRows, row("Not connected", "Adds SiteMan as an MCP server for all your projects", on))
+			mcpRows = append(mcpRows, row("Not connected", "Adds ForgeSites as an MCP server for all your projects", on))
 		}
 	} else {
 		mcpRows = append(mcpRows, muted("Install Claude Code first."))
@@ -137,7 +137,7 @@ func (u *ui) aiPage() fyne.CanvasObject {
 		off.Importance = widget.LowImportance
 		deskRows = append(deskRows, container.NewBorder(nil, nil,
 			container.NewHBox(dot(true), widget.NewLabelWithStyle("Connected to Claude Desktop", fyne.TextAlignLeading, fyne.TextStyle{Bold: true})), off),
-			muted("Quit Claude Desktop fully (from the tray icon) and open it again to pick it up. SiteMan's tools show under the tools button in a chat."))
+			muted("Quit Claude Desktop fully (from the tray icon) and open it again to pick it up. ForgeSites' tools show under the tools button in a chat."))
 	default:
 		on := widget.NewButton("Connect", func() {
 			if err := setDesktop(true); err != nil {
@@ -148,7 +148,7 @@ func (u *ui) aiPage() fyne.CanvasObject {
 			u.redraw()
 		})
 		on.Importance = widget.HighImportance
-		deskRows = append(deskRows, row("Not connected", "Claude Desktop runs SiteMan's tools in WSL", on))
+		deskRows = append(deskRows, row("Not connected", "Claude Desktop runs ForgeSites' tools in WSL", on))
 	}
 
 	can := muted("• List your sites with their URLs, folders, PHP and Node versions, and database logins\n" +
@@ -167,9 +167,9 @@ func (u *ui) aiPage() fyne.CanvasObject {
 	refresh.Importance = widget.LowImportance
 	return pageLayout("AI", intro, refresh,
 		section("Claude Code", ccRows...),
-		section("SiteMan in Claude Code (WSL)", mcpRows...),
-		section("SiteMan in Claude Desktop (Windows)", deskRows...),
-		section("What Claude can do with SiteMan", can),
+		section("ForgeSites in Claude Code (WSL)", mcpRows...),
+		section("ForgeSites in Claude Desktop (Windows)", deskRows...),
+		section("What Claude can do with ForgeSites", can),
 		section("Try asking", try),
 	)
 }

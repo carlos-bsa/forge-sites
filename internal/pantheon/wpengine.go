@@ -35,7 +35,7 @@ var GatewayHost = func(install string) string { return install + ".ssh.wpengine.
 
 func wpeFile(root string) string { return filepath.Join(root, "wpengine.json") }
 
-// WPEInstall is what SiteMan remembers about an install.
+// WPEInstall is what ForgeSites remembers about an install.
 type WPEInstall struct {
 	Key  string `json:"key"`            // private key that gets in
 	Home string `json:"home,omitempty"` // its WordPress address when linked
@@ -69,7 +69,7 @@ func WPEInstallInfo(root, install string) (WPEInstall, bool) {
 }
 
 // SSHKeys lists the user's private keys: every ~/.ssh file with a .pub
-// next to it, plus SiteMan's Pantheon keys.
+// next to it, plus ForgeSites' Pantheon keys.
 func SSHKeys() []string {
 	home, _ := os.UserHomeDir()
 	seen := map[string]bool{}
