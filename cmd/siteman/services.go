@@ -35,10 +35,10 @@ func searchCmd(root string, args []string) error {
 		if err != nil {
 			return err
 		}
-		return call(root, "POST", "/v1/search/version", map[string]string{"version": v}, "SiteMan uses Elasticsearch "+v)
+		return call(root, "POST", "/v1/search/version", map[string]string{"version": v}, "ForgeSites uses Elasticsearch "+v)
 	}
 	if len(args) == 2 && args[0] == "use" {
-		return call(root, "POST", "/v1/search/version", map[string]string{"version": args[1]}, "SiteMan uses Elasticsearch "+args[1])
+		return call(root, "POST", "/v1/search/version", map[string]string{"version": args[1]}, "ForgeSites uses Elasticsearch "+args[1])
 	}
 	if len(args) != 0 {
 		return errors.New("usage: siteman search [install 8|7] [use <version>]")

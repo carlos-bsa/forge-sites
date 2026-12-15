@@ -78,7 +78,7 @@ func (u *ui) nodePage() fyne.CanvasObject {
 		install.Importance = widget.HighImportance
 		return pageLayout("Node", intro, nil, group(
 			row("nvm isn't installed", "Looked in "+st.NVMDir, install),
-			muted("SiteMan runs nvm's official install script, which also adds nvm to your ~/.bashrc so terminals have it."),
+			muted("ForgeSites runs nvm's official install script, which also adds nvm to your ~/.bashrc so terminals have it."),
 		))
 	}
 

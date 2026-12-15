@@ -69,7 +69,7 @@ func pantheonCmd(root string, args []string) error {
 			fmt.Printf("Terminus %s (PHP %s), not logged in\n", st.Version, st.PHP)
 		}
 		if st.SSHKey != "" {
-			fmt.Printf("SSH key %s (added to Pantheon by SiteMan: %v)\n", st.SSHKey, st.KeyAdded)
+			fmt.Printf("SSH key %s (added to Pantheon by ForgeSites: %v)\n", st.SSHKey, st.KeyAdded)
 		}
 		if len(st.Missing) > 0 {
 			fmt.Println("Missing:", strings.Join(st.Missing, ", "))
@@ -201,7 +201,7 @@ func pantheonSync(root, verb string, args []string) error {
 	return pantheon.Push(os.Stdout, root, l, o)
 }
 
-// localSite gathers what a pull or push needs about a SiteMan site.
+// localSite gathers what a pull or push needs about a ForgeSites site.
 func localSite(root, name string) (pantheon.Local, string, error) {
 	l, pan, err := siteInfo(root, name)
 	if err == nil && pan == "" {
@@ -210,7 +210,7 @@ func localSite(root, name string) (pantheon.Local, string, error) {
 	return l, pan, err
 }
 
-// siteInfo describes a SiteMan site and the Pantheon site it is linked to.
+// siteInfo describes a ForgeSites site and the Pantheon site it is linked to.
 func siteInfo(root, name string) (pantheon.Local, string, error) {
 	c, err := client.Local(root)
 	if err != nil {
@@ -229,7 +229,7 @@ func siteInfo(root, name string) (pantheon.Local, string, error) {
 			continue
 		}
 		if st.DBUser == "" {
-			return pantheon.Local{}, "", errors.New("SiteMan has no MariaDB login yet; set up MariaDB first")
+			return pantheon.Local{}, "", errors.New("ForgeSites has no MariaDB login yet; set up MariaDB first")
 		}
 		info := project.Inspect(v.Path)
 		_, phpBin := shim.Resolve(root, v.Path)
@@ -313,7 +313,7 @@ func wpCmd(root string, args []string) error {
 	_, bin := shim.Resolve(root, dir)
 	wp, own := pantheon.WPBin(root)
 	if wp == "" {
-		return errors.New("wp-cli isn't installed; install it from SiteMan's Pantheon page")
+		return errors.New("wp-cli isn't installed; install it from ForgeSites' Pantheon page")
 	}
 	cmd := exec.Command(wp, args...)
 	if own {
@@ -334,7 +334,7 @@ func passthrough(cmd *exec.Cmd) error {
 }
 
 // siteHost is the site's address as its links use it: the domain, plus the
-// port when SiteMan serves on one other than 80/443.
+// port when ForgeSites serves on one other than 80/443.
 func siteHost(v api.SiteView) string {
 	if u, err := url.Parse(v.URL); err == nil && u.Host != "" {
 		return u.Host

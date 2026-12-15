@@ -143,13 +143,13 @@ func TestSystemServer(t *testing.T) {
 	if err != nil || !strings.Contains(string(out), "root@") {
 		t.Fatalf("tcp login: %v %s", err, out)
 	}
-	// The SiteMan login, as wp-config-local.php uses it.
+	// The ForgeSites login, as wp-config-local.php uses it.
 	out, err = exec.Command(r.Client, "--no-defaults", "-h", "127.0.0.1", "-P", "33306", "-u"+login.User, "-p"+login.Password,
 		"-e", "SELECT CURRENT_USER()").CombinedOutput()
 	if err != nil || !strings.Contains(string(out), "siteman@") {
 		t.Fatalf("siteman login: %v %s", err, out)
 	}
-	// Seen as a system server: SiteMan logs in with its own user and finds the port.
+	// Seen as a system server: ForgeSites logs in with its own user and finds the port.
 	old := SystemSockets
 	SystemSockets = []string{Socket(root, version)}
 	defer func() { SystemSockets = old }()

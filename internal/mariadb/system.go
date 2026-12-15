@@ -16,12 +16,12 @@ import (
 )
 
 // One MariaDB for every site: the server installed in Ubuntu (apt, from
-// Ubuntu or mariadb.org's repository) when there is one. SiteMan doesn't run
-// it; systemd does. SiteMan only logs in with its own user to create each
+// Ubuntu or mariadb.org's repository) when there is one. ForgeSites doesn't run
+// it; systemd does. ForgeSites only logs in with its own user to create each
 // site's database, and writes that user into the sites' wp-config-local.php.
 //
 // Ubuntu's root user logs in through the unix socket as the OS root only, so
-// `siteman setup` (which runs as root) creates the SiteMan user. Its password
+// `siteman setup` (which runs as root) creates the ForgeSites user. Its password
 // lives in <root>/mariadb-login.json, which the daemon reads.
 
 // SystemSockets are where the apt packages put the server's socket.
@@ -37,7 +37,7 @@ func SystemSocket() string {
 	return ""
 }
 
-// Login is the MariaDB user SiteMan and the sites use.
+// Login is the MariaDB user ForgeSites and the sites use.
 type Login struct {
 	User     string `json:"user"`
 	Password string `json:"password"`
@@ -72,7 +72,7 @@ func EnsureLogin(root string) (Login, error) {
 	return l, nil
 }
 
-// ValidPassword reports whether a password can be SiteMan's MariaDB
+// ValidPassword reports whether a password can be ForgeSites' MariaDB
 // password: letters, digits and _, up to 32.
 func ValidPassword(p string) bool { return safeWord.MatchString(p) }
 
@@ -113,7 +113,7 @@ func UserSQL(l Login) (string, error) {
 	return b.String(), nil
 }
 
-// SystemClient logs in to the system server with the SiteMan login.
+// SystemClient logs in to the system server with the ForgeSites login.
 func SystemClient(l Login) Client {
 	return Client{Bin: systemClientBin(), Socket: SystemSocket(), User: l.User, Password: l.Password}
 }
@@ -128,7 +128,7 @@ func systemClientBin() string {
 }
 
 // GrantSystem runs as root (from `siteman setup`): it starts the system
-// server if it is installed but stopped, then creates the SiteMan login.
+// server if it is installed but stopped, then creates the ForgeSites login.
 // It does nothing when there is no system MariaDB.
 func GrantSystem(root string, uid, gid int) (string, error) {
 	r, err := FindSystem()
@@ -158,7 +158,7 @@ func GrantSystem(root string, uid, gid int) (string, error) {
 	// As the OS root, root logs in through the socket with no password.
 	c := Client{Bin: systemClientBin(), Socket: SystemSocket(), User: "root"}
 	if _, err := c.Exec(context.Background(), sql); err != nil {
-		return "", fmt.Errorf("create the SiteMan user in MariaDB %s: %w", r.Version, err)
+		return "", fmt.Errorf("create the ForgeSites user in MariaDB %s: %w", r.Version, err)
 	}
 	return r.Version, nil
 }

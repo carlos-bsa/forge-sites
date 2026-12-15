@@ -8,12 +8,12 @@ import (
 	"fyne.io/fyne/v2/widget"
 )
 
-// SiteMan and Lando both want ports 80 and 443, so only one can serve at a
-// time. Stop turns SiteMan off and keeps it off (also after a restart of
+// ForgeSites and Lando both want ports 80 and 443, so only one can serve at a
+// time. Stop turns ForgeSites off and keeps it off (also after a restart of
 // WSL or Windows) until Start, so Lando can run; your sites, databases and
 // settings stay as they are.
 
-// serviceEnabled reports whether SiteMan's service is running in WSL.
+// serviceEnabled reports whether ForgeSites' service is running in WSL.
 func serviceEnabled() (bool, error) {
 	out, err := wsl("systemctl is-active siteman.service 2>/dev/null; true")
 	if err != nil {
@@ -28,16 +28,16 @@ func serviceEnabled() (bool, error) {
 
 const keepRunningKey = "keepRunning"
 
-// autoStartKey was 0.7's "Start SiteMan when the app opens"; now the
+// autoStartKey was 0.7's "Start ForgeSites when the app opens"; now the
 // default for General's per-part ticks (see startPart).
 const autoStartKey = "autoStartService"
 
-// keepRunning is General's "Start SiteMan with WSL" (the preference kept its
-// old name). Closing the app never stops SiteMan.
+// keepRunning is General's "Start ForgeSites with WSL" (the preference kept its
+// old name). Closing the app never stops ForgeSites.
 func (u *ui) keepRunning() bool { return u.app.Preferences().Bool(keepRunningKey) }
 
 // serviceScript starts or stops the service. Started by the app, it doesn't
-// start with WSL by itself, unless "Start SiteMan with WSL" is on.
+// start with WSL by itself, unless "Start ForgeSites with WSL" is on.
 func (u *ui) serviceScript(name string, on bool) string {
 	unit := "siteman.service"
 	switch {
@@ -50,9 +50,9 @@ func (u *ui) serviceScript(name string, on bool) string {
 }
 
 func (u *ui) setService(on bool) {
-	title, done := "Stopping SiteMan", "SiteMan is stopped, with all its parts. Press Start SiteMan (or reopen the app) to bring it back."
+	title, done := "Stopping ForgeSites", "ForgeSites is stopped, with all its parts. Press Start ForgeSites (or reopen the app) to bring it back."
 	if on {
-		title, done = "Starting SiteMan", "SiteMan is running."
+		title, done = "Starting ForgeSites", "ForgeSites is running."
 	}
 	u.runLong(title, func() (string, error) {
 		name, err := wslUser()
@@ -73,15 +73,15 @@ func (u *ui) setService(on bool) {
 	})
 }
 
-// onOffButton is Stop SiteMan when it runs, Start SiteMan when it is off.
+// onOffButton is Stop ForgeSites when it runs, Start ForgeSites when it is off.
 func (u *ui) onOffButton() fyne.CanvasObject {
 	if u.stopped {
-		b := widget.NewButton("Start SiteMan", func() { u.setService(true) })
+		b := widget.NewButton("Start ForgeSites", func() { u.setService(true) })
 		b.Importance = widget.HighImportance
 		return b
 	}
-	return widget.NewButton("Stop SiteMan", func() {
-		dialog.ShowConfirm("Stop SiteMan?", "SiteMan and all its parts stop until you start it again or reopen the app. To free ports for Lando, Stop All on Home is enough. Nothing is deleted.", func(ok bool) {
+	return widget.NewButton("Stop ForgeSites", func() {
+		dialog.ShowConfirm("Stop ForgeSites?", "ForgeSites and all its parts stop until you start it again or reopen the app. To free ports for Lando, Stop All on Home is enough. Nothing is deleted.", func(ok bool) {
 			if ok {
 				u.setService(false)
 			}

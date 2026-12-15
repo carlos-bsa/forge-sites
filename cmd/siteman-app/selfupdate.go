@@ -16,7 +16,7 @@ import (
 // keepWSLCurrent runs when the app opens. Once Setup has run, it brings WSL
 // in line with this copy of the app by itself, so a new build never needs a
 // terminal or a second Setup: it installs the siteman that ships next to
-// SiteMan.exe when WSL has an older one, re-runs the root part of setup and
+// ForgeSites.exe when WSL has an older one, re-runs the root part of setup and
 // (re)starts the agent. It reports whether it did.
 func (u *ui) keepWSLCurrent(s wslState) bool {
 	if s.SHA == "" {
@@ -32,7 +32,7 @@ func (u *ui) keepWSLCurrent(s wslState) bool {
 	}
 	var prog dialog.Dialog
 	fyne.Do(func() {
-		prog = dialog.NewCustomWithoutButtons("Updating SiteMan in WSL",
+		prog = dialog.NewCustomWithoutButtons("Updating ForgeSites in WSL",
 			container.NewVBox(widget.NewLabel("Installing the new version. This takes a few seconds."), widget.NewProgressBarInfinite()), u.win)
 		prog.Show()
 	})
@@ -45,7 +45,7 @@ func (u *ui) keepWSLCurrent(s wslState) bool {
 	fyne.Do(func() {
 		prog.Hide()
 		if err != nil {
-			dialog.ShowInformation("SiteMan", "The new version didn't install by itself ("+err.Error()+"). Open Setup and press Start to finish.", u.win)
+			dialog.ShowInformation("ForgeSites", "The new version didn't install by itself ("+err.Error()+"). Open Setup and press Start to finish.", u.win)
 		}
 	})
 	return err == nil

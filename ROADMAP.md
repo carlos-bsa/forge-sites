@@ -1,4 +1,4 @@
-# SiteMan roadmap
+# ForgeSites roadmap (formerly SiteMan)
 
 Future releases and ideas. Add a line whenever an idea comes up; move it up
 when it's decided, and to `CLAUDE.md` (decisions) once it's built.
@@ -7,10 +7,15 @@ redesign, which will be 1.0.
 
 ## Next release
 
-(Nothing picked yet.)
+- **0.22.0:** The rest of the ForgeSites rename (Carlos chose "everything,
+  inside WSL too"): the WSL command, service, data folders, `.test` helper,
+  local-config markers and update names, each moved over by the app itself.
 
 ## Released
 
+- **0.21.0:** SiteMan is now **ForgeSites**: the window, ForgeSites.exe, the
+  installer, Start menu and desktop shortcuts, every page and the guide.
+  Installed and portable copies of SiteMan update to it by themselves.
 - **0.20.1:** Output windows (pull/push jobs, installs, site logs) wrap long
   lines instead of scrolling sideways.
 - **0.20.0:** New, calmer look (the redesign from the Figma file): a slim

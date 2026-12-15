@@ -26,7 +26,7 @@ func TestNewer(t *testing.T) {
 func TestCheckAndDownload(t *testing.T) {
 	var zb bytes.Buffer
 	zw := zip.NewWriter(&zb)
-	w, _ := zw.Create("SiteMan.exe")
+	w, _ := zw.Create("ForgeSites.exe")
 	w.Write([]byte("new exe"))
 	w, _ = zw.Create("siteman")
 	w.Write([]byte("new cli"))
@@ -41,13 +41,13 @@ func TestCheckAndDownload(t *testing.T) {
 		switch r.URL.Path {
 		case "/repos/o/rel/releases/latest":
 			w.Write([]byte(`{"tag_name":"v99.0.0","body":"- new","assets":[
-				{"name":"SiteMan-windows-99.0.0.zip","url":"` + srv.URL + `/a/1"},
-				{"name":"SiteMan-Setup-99.0.0.exe","url":"` + srv.URL + `/a/2"},
+				{"name":"ForgeSites-windows-99.0.0.zip","url":"` + srv.URL + `/a/1"},
+				{"name":"ForgeSites-Setup-99.0.0.exe","url":"` + srv.URL + `/a/2"},
 				{"name":"SHA256SUMS.txt","url":"` + srv.URL + `/a/3"}]}`))
 		case "/a/1":
 			w.Write(zb.Bytes())
 		case "/a/3":
-			w.Write([]byte(hex.EncodeToString(sum[:]) + "  SiteMan-windows-99.0.0.zip\n" + "00  SiteMan-Setup-99.0.0.exe\n"))
+			w.Write([]byte(hex.EncodeToString(sum[:]) + "  ForgeSites-windows-99.0.0.zip\n" + "00  ForgeSites-Setup-99.0.0.exe\n"))
 		}
 	}))
 	defer srv.Close()
@@ -55,30 +55,52 @@ func TestCheckAndDownload(t *testing.T) {
 	defer func() { updateAPI, updateRepo, updateToken = "https://api.github.com", "", "" }()
 
 	r, err := checkUpdate()
-	if err != nil || r == nil || r.Version != "99.0.0" || r.Zip == "" || r.Setup == "" || r.Notes != "- new" {
+	if err != nil || r == nil || r.Version != "99.0.0" || r.Zip == "" || r.Setup == "" || r.Notes != "- new" || r.ZipName != "ForgeSites-windows-99.0.0.zip" {
 		t.Fatalf("checkUpdate = %+v, %v", r, err)
 	}
-	path, err := download(r.Zip, "SiteMan-windows-99.0.0.zip", r.SHA256["SiteMan-windows-99.0.0.zip"])
+	path, err := download(r.Zip, "ForgeSites-windows-99.0.0.zip", r.SHA256["ForgeSites-windows-99.0.0.zip"])
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := download(r.Setup, "x.exe", r.SHA256["SiteMan-Setup-99.0.0.exe"]); err == nil {
+	if _, err := download(r.Setup, "x.exe", r.SHA256["ForgeSites-Setup-99.0.0.exe"]); err == nil {
 		t.Fatal("want checksum error")
 	}
 	dir := t.TempDir()
-	os.WriteFile(filepath.Join(dir, "SiteMan.exe"), []byte("old"), 0o755)
-	if err := swapFiles(path, dir, "SiteMan.exe"); err != nil {
+	os.WriteFile(filepath.Join(dir, "ForgeSites.exe"), []byte("old"), 0o755)
+	if err := swapFiles(path, dir, "ForgeSites.exe"); err != nil {
 		t.Fatal(err)
 	}
-	if b, _ := os.ReadFile(filepath.Join(dir, "SiteMan.exe")); string(b) != "new exe" {
+	if b, _ := os.ReadFile(filepath.Join(dir, "ForgeSites.exe")); string(b) != "new exe" {
 		t.Fatalf("exe = %q", b)
 	}
-	if b, _ := os.ReadFile(filepath.Join(dir, "SiteMan.exe.old")); string(b) != "old" {
+	if b, _ := os.ReadFile(filepath.Join(dir, "ForgeSites.exe.old")); string(b) != "old" {
 		t.Fatalf("old = %q", b)
+	}
+
+	// A portable copy from before the rebrand keeps its SiteMan.exe name.
+	legacy := t.TempDir()
+	os.WriteFile(filepath.Join(legacy, "SiteMan.exe"), []byte("old"), 0o755)
+	if err := swapFiles(path, legacy, "SiteMan.exe"); err != nil {
+		t.Fatal(err)
+	}
+	if b, _ := os.ReadFile(filepath.Join(legacy, "SiteMan.exe")); string(b) != "new exe" {
+		t.Fatalf("legacy exe = %q", b)
+	}
+	if _, err := os.Stat(filepath.Join(legacy, "ForgeSites.exe")); err == nil {
+		t.Fatal("ForgeSites.exe written next to SiteMan.exe")
 	}
 
 	updateToken = "bad"
 	if _, err := checkUpdate(); err == nil {
 		t.Fatal("want token error")
+	}
+}
+
+func TestAssetNamesPreferForgeSites(t *testing.T) {
+	if n := setupAsset("1.2.3"); n[0] != "ForgeSites-Setup-1.2.3.exe" || n[1] != "SiteMan-Setup-1.2.3.exe" {
+		t.Fatal(n)
+	}
+	if n := zipAsset("1.2.3"); n[0] != "ForgeSites-windows-1.2.3.zip" || n[1] != "SiteMan-windows-1.2.3.zip" {
+		t.Fatal(n)
 	}
 }

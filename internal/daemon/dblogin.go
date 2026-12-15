@@ -11,8 +11,8 @@ import (
 	"siteman/internal/mariadb"
 )
 
-// handleDBPassword sets the password of SiteMan's MariaDB user (the one
-// every site uses), on every server SiteMan uses, then rewrites the sites'
+// handleDBPassword sets the password of ForgeSites' MariaDB user (the one
+// every site uses), on every server ForgeSites uses, then rewrites the sites'
 // local config and environment files with it.
 func (d *Daemon) handleDBPassword(w http.ResponseWriter, r *http.Request) {
 	var req struct {

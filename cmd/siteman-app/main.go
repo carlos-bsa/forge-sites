@@ -1,4 +1,4 @@
-// Command siteman-app is SiteMan's Windows control panel. Sites, PHP,
+// Command siteman-app is ForgeSites' Windows control panel. Sites, PHP,
 // MariaDB and the web server all run in WSL; this app talks to the daemon's
 // local API (WSL forwards 127.0.0.1) and sets up the Windows side.
 package main
@@ -34,7 +34,7 @@ type page struct {
 }
 
 type ui struct {
-	update        *release // a newer SiteMan, when there is one
+	update        *release // a newer ForgeSites, when there is one
 	uninstallMode bool     // started by the uninstaller with --uninstall
 	app           fyne.App
 	win           fyne.Window
@@ -58,7 +58,7 @@ type ui struct {
 	paletteEsc  func() // closes it
 
 	webProblem      string // another program holds the .test port on Windows
-	stopped         bool   // SiteMan's service is switched off (Stop SiteMan)
+	stopped         bool   // ForgeSites' service is switched off (Stop ForgeSites)
 	selectedSite    string
 	siteFilter      string
 	siteTab         string // the tab open on a site's page
@@ -86,11 +86,11 @@ func main() {
 	a.Settings().SetTheme(siteTheme{})
 	a.SetIcon(appIcon)
 	startTimes.mark("theme")
-	w := a.NewWindow("SiteMan")
+	w := a.NewWindow("ForgeSites")
 	startTimes.mark("new window")
 	w.SetIcon(appIcon)
 	u := &ui{app: a, win: w, content: container.NewStack()}
-	// --uninstall: the installer's uninstaller asks the app to remove SiteMan
+	// --uninstall: the installer's uninstaller asks the app to remove ForgeSites
 	// from WSL and Windows, then the app quits.
 	u.uninstallMode = slices.Contains(os.Args[1:], "--uninstall")
 	u.initPages()
@@ -109,7 +109,7 @@ func main() {
 	// Show the last known state at once; WSL can take a while to wake up.
 	if l, ok := loadLast(); ok {
 		u.st, u.sites, u.last = l.Status, l.Sites, "cached"
-		w.SetTitle("SiteMan (updating…)")
+		w.SetTitle("ForgeSites (updating…)")
 		u.redraw()
 		startTimes.mark("cached state")
 	}
@@ -117,6 +117,7 @@ func main() {
 		u.showCrash(crashed)
 	}
 	a.Lifecycle().SetOnStarted(func() { startTimes.mark("window") })
+	go refreshStartup()
 	go func() {
 		s, err := probe() // one WSL call for everything startup needs
 		startTimes.mark("WSL")
@@ -136,7 +137,7 @@ func main() {
 		}
 		u.refresh()
 		startTimes.mark("sites")
-		fyne.Do(func() { w.SetTitle("SiteMan") })
+		fyne.Do(func() { w.SetTitle("ForgeSites") })
 		if u.uninstallMode {
 			fyne.Do(u.uninstall)
 			return
@@ -150,7 +151,7 @@ func main() {
 		}
 	}()
 	w.ShowAndRun()
-	// Closing the app stops nothing: SiteMan keeps serving until you stop it.
+	// Closing the app stops nothing: ForgeSites keeps serving until you stop it.
 }
 
 // initPages lists the pages; the rail groups them into places (shell.go).
@@ -251,7 +252,7 @@ func (u *ui) refresh() {
 		u.mu.Unlock()
 		fyne.Do(func() {
 			if u.connErr != err.Error() {
-				u.connErr = "SiteMan isn't answering in WSL: " + err.Error()
+				u.connErr = "ForgeSites isn't answering in WSL: " + err.Error()
 				u.redraw()
 			}
 		})
@@ -285,9 +286,9 @@ func (u *ui) refresh() {
 	})
 }
 
-var errNotSetUp = fmt.Errorf("SiteMan isn't set up in WSL yet: open Setup and press Start")
+var errNotSetUp = fmt.Errorf("ForgeSites isn't set up in WSL yet: open Setup and press Start")
 
-var errStopped = fmt.Errorf("SiteMan isn't running in WSL. Press Start SiteMan to see your sites again.")
+var errStopped = fmt.Errorf("ForgeSites isn't running in WSL. Press Start ForgeSites to see your sites again.")
 
 // connected reports whether the daemon answered the last refresh.
 func (u *ui) connected() bool { return u.connErr == "" && u.last != "" }
@@ -299,7 +300,7 @@ func (u *ui) call(method, path string, body any) {
 		c := u.client
 		u.mu.Unlock()
 		if c == nil {
-			fyne.Do(func() { dialog.ShowError(fmt.Errorf("SiteMan isn't running in WSL"), u.win) })
+			fyne.Do(func() { dialog.ShowError(fmt.Errorf("ForgeSites isn't running in WSL"), u.win) })
 			return
 		}
 		if err := c.Do(method, path, body, nil); err != nil {
@@ -314,7 +315,7 @@ func (u *ui) getRaw(path string) ([]byte, error) {
 	c := u.client
 	u.mu.Unlock()
 	if c == nil {
-		return nil, fmt.Errorf("SiteMan isn't running in WSL")
+		return nil, fmt.Errorf("ForgeSites isn't running in WSL")
 	}
 	req, err := http.NewRequest("GET", c.Base+path, nil)
 	if err != nil {
@@ -411,7 +412,7 @@ func (u *ui) runLive(title string, asRoot bool, script string, then ...func()) {
 				status.Importance = widget.SuccessImportance
 				status.TextStyle = fyne.TextStyle{Bold: true}
 				status.Refresh()
-				u.app.SendNotification(fyne.NewNotification("SiteMan", title+": finished"))
+				u.app.SendNotification(fyne.NewNotification("ForgeSites", title+": finished"))
 			}
 			for _, f := range then {
 				f()
@@ -421,13 +422,13 @@ func (u *ui) runLive(title string, asRoot bool, script string, then ...func()) {
 	}()
 }
 
-// wslUser is the WSL user SiteMan runs as.
+// wslUser is the WSL user ForgeSites runs as.
 func wslUser() (string, error) {
 	out, err := wsl("id -un")
 	return strings.TrimSpace(out), err
 }
 
-// installed reports whether this SiteMan.exe came from the installer (it puts
+// installed reports whether this ForgeSites.exe came from the installer (it puts
 // uninstall.exe next to it), not from the zip.
 func installed() bool {
 	exe, err := os.Executable()

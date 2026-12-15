@@ -194,7 +194,7 @@ func (u *ui) showBranchDialog(s api.SiteView, b *api.GitBranches, create bool) {
 		body = container.NewBorder(
 			container.NewVBox(widget.NewLabelWithStyle("Name", fyne.TextAlignLeading, fyne.TextStyle{Bold: true}), name,
 				widget.NewLabelWithStyle("Start from", fyne.TextAlignLeading, fyne.TextStyle{Bold: true})),
-			muted("SiteMan creates the branch from the one you pick and switches the site to it."+changes+" Commit, pull and push stay in your editor."),
+			muted("ForgeSites creates the branch from the one you pick and switches the site to it."+changes+" Commit, pull and push stay in your editor."),
 			nil, nil, picker)
 		run = func() {
 			if v := strings.TrimSpace(name.Text); v != "" {

@@ -13,7 +13,7 @@ import (
 // distro. These helpers reach into it with wsl.exe. On Linux (for
 // development) the same commands run directly.
 
-// dataDirScript prints SiteMan's data directory the way paths.Root finds it.
+// dataDirScript prints ForgeSites' data directory the way paths.Root finds it.
 const dataDirScript = `printf %s "${SITEMAN_HOME:-${XDG_DATA_HOME:-$HOME/.local/share}/siteman}"`
 
 // wsl runs a shell script in the default distro and returns its stdout.

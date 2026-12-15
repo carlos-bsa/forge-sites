@@ -13,7 +13,7 @@ import (
 	"siteman/internal/api"
 )
 
-// SiteMan is one service in WSL with two layers: the agent (API, sites,
+// ForgeSites is one service in WSL with two layers: the agent (API, sites,
 // logs, snapshots, Pantheon), which holds no ports and starts with the app,
 // and the parts below, each switched on and off on Home. WSL remembers
 // their state; closing the app changes nothing.
@@ -26,7 +26,7 @@ type partInfo struct {
 }
 
 var partList = []partInfo{
-	{"web", "Web server (Caddy)", "Serves your .test sites on SiteMan's ports", false},
+	{"web", "Web server (Caddy)", "Serves your .test sites on ForgeSites' ports", false},
 	{"dns", ".test DNS", "Resolves .test names inside WSL", false},
 	{"php", "PHP", "One PHP-FPM per version your sites use", false},
 	{"mail", "Mailpit", "Catches the email your sites send", false},
@@ -37,7 +37,7 @@ var partList = []partInfo{
 const partKeyPrefix = "startPart."
 
 // startPart is General's "Start when the app opens" tick for a part. 0.7's
-// "Start SiteMan when the app opens" meant all of them.
+// "Start ForgeSites when the app opens" meant all of them.
 func (u *ui) startPart(key string) bool {
 	p := u.app.Preferences()
 	fallback := p.Bool(autoStartKey)
@@ -61,7 +61,7 @@ func (u *ui) partsConfigScript(user string) string {
 	return "su - " + shq(user) + " -c " + shq("siteman parts --config "+strings.Join(args, " "))
 }
 
-// startAgent starts SiteMan's agent as the app opens, with the parts ticked
+// startAgent starts ForgeSites' agent as the app opens, with the parts ticked
 // on General.
 func (u *ui) startAgent(s wslState) bool {
 	if !s.SystemdOK || !s.Unit || s.Active || s.User == "" {
@@ -77,7 +77,7 @@ func (u *ui) setParts(want map[string]bool, then func() error) {
 	c := u.client
 	u.mu.Unlock()
 	if c == nil {
-		dialog.ShowInformation("SiteMan", "SiteMan isn't answering yet. Try again in a moment.", u.win)
+		dialog.ShowInformation("ForgeSites", "ForgeSites isn't answering yet. Try again in a moment.", u.win)
 		return
 	}
 	go func() {
@@ -114,8 +114,8 @@ func (u *ui) webChoice() string {
 	return webOff
 }
 
-// webPicker picks the web server: SiteMan's Caddy, your own Apache or
-// nginx in WSL, or none. SiteMan only starts and stops them (the way
+// webPicker picks the web server: ForgeSites' Caddy, your own Apache or
+// nginx in WSL, or none. ForgeSites only starts and stops them (the way
 // systemctl does); it never touches their configs or virtual hosts. It is a
 // button with a small dialog, not a dropdown: the page redraws every few
 // seconds, and a dropdown's popup must not outlive it.
@@ -130,7 +130,7 @@ func (u *ui) webPicker() fyne.CanvasObject {
 		radio := widget.NewRadioGroup(opts, nil)
 		radio.Required = true
 		radio.SetSelected(current)
-		text := widget.NewLabel("Only one can serve ports 80 and 443. Picking Apache or nginx stops Caddy and starts yours; SiteMan never changes their settings.")
+		text := widget.NewLabel("Only one can serve ports 80 and 443. Picking Apache or nginx stops Caddy and starts yours; ForgeSites never changes their settings.")
 		text.Wrapping = fyne.TextWrapWord
 		d := dialog.NewCustomConfirm("Web server", "Use", "Cancel",
 			container.NewVBox(text, radio), func(ok bool) {

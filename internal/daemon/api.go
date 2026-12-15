@@ -232,7 +232,7 @@ func (d *Daemon) handleSettings(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if p != 0 && (p == cur.DNS || p == cur.API || p == cur.MariaDB || p == cur.SMTP || p == cur.MailUI) {
-			reply(w, nil, badRequest(fmt.Errorf("port %d is already used by another part of SiteMan", p)))
+			reply(w, nil, badRequest(fmt.Errorf("port %d is already used by another part of ForgeSites", p)))
 			return
 		}
 	}
@@ -370,7 +370,7 @@ func (d *Daemon) handlePHPReload(w http.ResponseWriter, r *http.Request) {
 	reply(w, nil, d.Sync())
 }
 
-// handleMariaDBPower stops or starts the MariaDB servers SiteMan runs. The
+// handleMariaDBPower stops or starts the MariaDB servers ForgeSites runs. The
 // system server (Ubuntu's) is switched by systemd as root, which the app
 // and `siteman db stop|start` do before calling this.
 func (d *Daemon) handleMariaDBPower(w http.ResponseWriter, r *http.Request) {
@@ -388,7 +388,7 @@ func (d *Daemon) handleMariaDBPower(w http.ResponseWriter, r *http.Request) {
 	reply(w, nil, err)
 }
 
-// handleParts switches SiteMan's parts on and off: {"web": false, "php": true}.
+// handleParts switches ForgeSites' parts on and off: {"web": false, "php": true}.
 // The choice is kept in config.json, so it lasts across restarts.
 func (d *Daemon) handleParts(w http.ResponseWriter, r *http.Request) {
 	var req map[string]bool

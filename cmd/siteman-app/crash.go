@@ -54,6 +54,6 @@ func (u *ui) showCrash(report string) {
 	scroll := container.NewVScroll(t)
 	scroll.SetMinSize(fyne.NewSize(640, 280))
 	cp := widget.NewButton("Copy Report", func() { u.app.Clipboard().SetContent(report) })
-	dialog.ShowCustom("SiteMan closed unexpectedly last time", "Close",
+	dialog.ShowCustom("ForgeSites closed unexpectedly last time", "Close",
 		container.NewBorder(widget.NewLabel("Sorry about that. Copy this report and paste it in the chat so it can be fixed."), container.NewHBox(cp), nil, nil, scroll), u.win)
 }

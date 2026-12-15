@@ -10,7 +10,7 @@ import (
 	"syscall"
 )
 
-// asOwner makes cmd run as the owner of dir when SiteMan runs as root.
+// asOwner makes cmd run as the owner of dir when ForgeSites runs as root.
 func asOwner(cmd *exec.Cmd, dir string) {
 	if os.Geteuid() != 0 {
 		return

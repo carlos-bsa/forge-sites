@@ -1,9 +1,9 @@
 // Package mariadb gives every site a database: on the system MariaDB when
-// there is one (see system.go), otherwise on a server SiteMan runs itself.
+// there is one (see system.go), otherwise on a server ForgeSites runs itself.
 //
 // Like PHP's ondrej builds, the server is a normal binary started by the
 // daemon as the user, with its own config and data directory under the
-// SiteMan data folder. A release can come from two places:
+// ForgeSites data folder. A release can come from two places:
 //
 //   - a tarball from mariadb.org unpacked into <root>/mariadb/<version>
 //     (`siteman db install`), so each version lives side by side;
@@ -41,10 +41,10 @@ type Release struct {
 	Install string // mariadb-install-db
 	Client  string // mariadb
 	Admin   string // mariadb-admin
-	System  bool   // from apt rather than a SiteMan download
+	System  bool   // from apt rather than a ForgeSites download
 }
 
-// Find returns the release for version ("10.6"): a SiteMan download first,
+// Find returns the release for version ("10.6"): a ForgeSites download first,
 // then the system install if its version matches.
 func Find(root, version string) (Release, error) {
 	dir := paths.MariaDB(root, version)
@@ -139,7 +139,7 @@ func DataDir(root, version string) string { return paths.MariaDBData(root, versi
 func cnf(root string, r Release, port int) string {
 	data := DataDir(root, r.Version)
 	var b strings.Builder
-	fmt.Fprintf(&b, "# Managed by SiteMan. Regenerated on every start.\n[mariadbd]\n")
+	fmt.Fprintf(&b, "# Managed by ForgeSites. Regenerated on every start.\n[mariadbd]\n")
 	fmt.Fprintf(&b, "basedir = %s\ndatadir = %s\nsocket = %s\n", r.Base, data, Socket(root, r.Version))
 	fmt.Fprintf(&b, "port = %d\nbind-address = 127.0.0.1\n", port)
 	fmt.Fprintf(&b, "pid-file = %s\nlog-error = %s\n",
@@ -276,11 +276,11 @@ func (c Client) WaitReady(timeout time.Duration) error {
 		}
 		time.Sleep(300 * time.Millisecond)
 	}
-	return errors.New("MariaDB did not start; see its mariadb-<version>.log in SiteMan's logs folder")
+	return errors.New("MariaDB did not start; see its mariadb-<version>.log in ForgeSites' logs folder")
 }
 
 // Bootstrap lets root log in over TCP from 127.0.0.1 and ::1 without a
-// password, and creates the SiteMan login the sites' wp-config-local.php
+// password, and creates the ForgeSites login the sites' wp-config-local.php
 // uses. Safe to run again.
 func (c Client) Bootstrap(ctx context.Context, l Login) error {
 	var b strings.Builder

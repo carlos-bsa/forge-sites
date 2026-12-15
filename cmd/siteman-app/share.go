@@ -42,7 +42,7 @@ var shareTimes = []struct {
 // shareDialog asks how to share the site, then starts it.
 func (u *ui) shareDialog(s api.SiteView) {
 	if !u.served() {
-		dialog.ShowInformation("Turn on the web server", "Sharing needs SiteMan's web server and PHP on. Turn them on on Home first.", u.win)
+		dialog.ShowInformation("Turn on the web server", "Sharing needs ForgeSites' web server and PHP on. Turn them on on Home first.", u.win)
 		return
 	}
 	usePass := widget.NewCheck("Ask for a password", nil)
@@ -68,7 +68,7 @@ func (u *ui) shareDialog(s api.SiteView) {
 
 	intro := muted("Anyone with the link can open " + s.Name + " from anywhere, through Cloudflare (free, no account). " +
 		"It gets a random https address that ends when sharing stops. Only this site is reachable; your database and files stay here, " +
-		"and SiteMan changes nothing in them.")
+		"and ForgeSites changes nothing in them.")
 	extra := ""
 	if s.Multisite {
 		extra = "Multisite: the main site and subdirectory subsites work; subdomain subsites stay local."
@@ -106,7 +106,7 @@ func (u *ui) shareDialog(s api.SiteView) {
 func (u *ui) startShare(s api.SiteView, req api.ShareRequest) {
 	bar := widget.NewProgressBarInfinite()
 	wait := dialog.NewCustomWithoutButtons("Sharing "+s.Name, container.NewVBox(
-		muted("Opening a tunnel through Cloudflare. The first time, SiteMan also downloads Cloudflare's small tunnel program."), bar), u.win)
+		muted("Opening a tunnel through Cloudflare. The first time, ForgeSites also downloads Cloudflare's small tunnel program."), bar), u.win)
 	wait.Resize(fyne.NewSize(460, 140))
 	wait.Show()
 	go func() {
@@ -114,7 +114,7 @@ func (u *ui) startShare(s api.SiteView, req api.ShareRequest) {
 		c := u.client
 		u.mu.Unlock()
 		var sh api.Share
-		err := fmt.Errorf("SiteMan isn't running in WSL")
+		err := fmt.Errorf("ForgeSites isn't running in WSL")
 		if c != nil {
 			long := *c // the first share downloads cloudflared and waits for Cloudflare
 			long.HTTP = &http.Client{Timeout: 4 * time.Minute, Transport: c.HTTP.Transport}

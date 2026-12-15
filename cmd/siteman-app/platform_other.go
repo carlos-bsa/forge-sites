@@ -33,6 +33,8 @@ func openTerminal(dir string) error {
 
 func startupEnabled() bool { return false }
 
+func refreshStartup() {}
+
 func setStartup(on bool) error {
 	if on {
 		return errors.New("starting at sign-in is set up on Windows")

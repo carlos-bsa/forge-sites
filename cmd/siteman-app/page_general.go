@@ -32,7 +32,7 @@ func (u *ui) generalPage() fyne.CanvasObject {
 		daemonState = u.connErr
 	}
 	restart := widget.NewButton("Restart", func() {
-		u.runLong("Restarting SiteMan", func() (string, error) {
+		u.runLong("Restarting ForgeSites", func() (string, error) {
 			return wslRun(true, "systemctl restart siteman.service && echo Restarted.")
 		})
 	})
@@ -52,19 +52,19 @@ func (u *ui) generalPage() fyne.CanvasObject {
 	editorSel.SetSelected(u.editor())
 	body := []fyne.CanvasObject{
 		section("Startup",
-			row("Open SiteMan at sign-in", "", startup),
+			row("Open ForgeSites at sign-in", "", startup),
 		),
 		section("Start when the app opens", u.partTicks()...),
-		muted("SiteMan itself always starts with the app, so you see your sites; it holds no ports. The parts ticked here start with it, the rest wait for Turn On on Home. Closing the app leaves everything as it is."),
+		muted("ForgeSites itself always starts with the app, so you see your sites; it holds no ports. The parts ticked here start with it, the rest wait for Turn On on Home. Closing the app leaves everything as it is."),
 		section("When WSL starts",
-			row("Start SiteMan with WSL", "On: SiteMan comes back by itself after a restart of WSL or Windows", keep),
+			row("Start ForgeSites with WSL", "On: ForgeSites comes back by itself after a restart of WSL or Windows", keep),
 		),
 		section("Code editor",
 			row("Open sites in", "The Code button on a site's page opens its folder here", container.NewGridWrap(fyne.NewSize(180, 38), editorSel)),
 		),
-		section("SiteMan in WSL",
+		section("ForgeSites in WSL",
 			container.NewBorder(nil, nil, container.NewHBox(dot(u.connected()), widget.NewLabel(shorten(daemonState, 60))), container.NewHBox(restart, u.onOffButton())),
-			muted("Switch the parts on Home; closing the app leaves them as they are. To use Lando, press Stop All on Home, or give SiteMan other ports below."),
+			muted("Switch the parts on Home; closing the app leaves them as they are. To use Lando, press Stop All on Home, or give ForgeSites other ports below."),
 		),
 	}
 	if u.connected() {
@@ -103,7 +103,7 @@ func (u *ui) generalPage() fyne.CanvasObject {
 			muted(fmt.Sprintf("Every folder inside a project folder is served as <folder>.%s.", u.st.Settings.TLD)),
 		)
 	}
-	return pageLayout("General", "SiteMan runs your sites, PHP and MariaDB in WSL in the background.", nil, body...)
+	return pageLayout("General", "ForgeSites runs your sites, PHP and MariaDB in WSL in the background.", nil, body...)
 }
 
 func (u *ui) setFolders(folders []string) {
@@ -130,7 +130,7 @@ func (u *ui) aboutPage() fyne.CanvasObject {
 	}
 	mark := canvas.NewImageFromResource(logo)
 	mark.FillMode = canvas.ImageFillContain
-	name := widget.NewLabelWithStyle("SiteMan", fyne.TextAlignCenter, fyne.TextStyle{Bold: true})
+	name := widget.NewLabelWithStyle("ForgeSites", fyne.TextAlignCenter, fyne.TextStyle{Bold: true})
 	tag := widget.NewLabelWithStyle("Local WordPress and PHP sites in WSL, without Lando.", fyne.TextAlignCenter, fyne.TextStyle{})
 	versions := container.NewGridWithColumns(2,
 		widget.NewLabelWithStyle("App", fyne.TextAlignTrailing, fyne.TextStyle{}), widget.NewLabelWithStyle(api.Version, fyne.TextAlignLeading, fyne.TextStyle{Bold: true}),
@@ -162,22 +162,22 @@ func (u *ui) aboutPage() fyne.CanvasObject {
 	return container.NewPadded(container.NewCenter(top))
 }
 
-// uninstall removes SiteMan from WSL and Windows after a confirmation.
+// uninstall removes ForgeSites from WSL and Windows after a confirmation.
 func (u *ui) uninstall() {
-	wipe := widget.NewCheck("Also delete SiteMan's databases and settings in WSL", nil)
-	msg := widget.NewLabel("This stops SiteMan, removes its service and files from WSL, the .test names from Windows (one admin prompt) and its HTTPS certificate.\n\nSite folders are never touched. PHP and MariaDB packages installed with apt stay.")
+	wipe := widget.NewCheck("Also delete ForgeSites' databases and settings in WSL", nil)
+	msg := widget.NewLabel("This stops ForgeSites, removes its service and files from WSL, the .test names from Windows (one admin prompt) and its HTTPS certificate.\n\nSite folders are never touched. PHP and MariaDB packages installed with apt stay.")
 	msg.Wrapping = fyne.TextWrapWord
 	quit := func() {
 		if u.uninstallMode {
 			u.app.Quit() // back to the uninstaller, which removes the program
 		}
 	}
-	d := dialog.NewCustomConfirm("Uninstall SiteMan?", "Uninstall", "Cancel", container.NewVBox(msg, wipe), func(ok bool) {
+	d := dialog.NewCustomConfirm("Uninstall ForgeSites?", "Uninstall", "Cancel", container.NewVBox(msg, wipe), func(ok bool) {
 		if !ok {
 			quit()
 			return
 		}
-		u.runLong("Uninstalling SiteMan", func() (string, error) {
+		u.runLong("Uninstalling ForgeSites", func() (string, error) {
 			var log strings.Builder
 			pem, _ := u.getRaw("/v1/ca") // read before the daemon stops
 			name, err := wslUser()
@@ -202,17 +202,17 @@ func (u *ui) uninstall() {
 				if err := untrustCA(pem); err != nil {
 					fmt.Fprintf(&log, "\nHTTPS certificate: %v", err)
 				} else {
-					log.WriteString("\nRemoved SiteMan's HTTPS certificate.")
+					log.WriteString("\nRemoved ForgeSites' HTTPS certificate.")
 				}
 			}
 			_ = setStartup(false)
 			switch {
 			case u.uninstallMode:
-				log.WriteString("\n\nSiteMan is removed from WSL. Close this to finish uninstalling.")
+				log.WriteString("\n\nForgeSites is removed from WSL. Close this to finish uninstalling.")
 			case installed():
-				log.WriteString("\n\nSiteMan is removed from WSL. To remove the app too, uninstall SiteMan in Windows Settings > Apps.")
+				log.WriteString("\n\nForgeSites is removed from WSL. To remove the app too, uninstall ForgeSites in Windows Settings > Apps.")
 			default:
-				log.WriteString("\n\nSiteMan is uninstalled. You can delete this SiteMan folder.")
+				log.WriteString("\n\nForgeSites is uninstalled. You can delete this ForgeSites folder.")
 			}
 			return log.String(), nil
 		}, quit)

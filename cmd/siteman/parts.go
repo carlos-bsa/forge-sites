@@ -11,9 +11,9 @@ import (
 	"siteman/internal/paths"
 )
 
-// partsCmd shows SiteMan's parts or switches them: siteman parts web=off.
+// partsCmd shows ForgeSites' parts or switches them: siteman parts web=off.
 // With --config it only writes config.json, which the app does before it
-// starts SiteMan, so parts you didn't ask for never start at all.
+// starts ForgeSites, so parts you didn't ask for never start at all.
 func partsCmd(root string, args []string) error {
 	want := map[string]bool{}
 	onlyConfig := false

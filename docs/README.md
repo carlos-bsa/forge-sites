@@ -1,10 +1,10 @@
-# SiteMan docs
+# ForgeSites docs
 
-SiteMan runs local WordPress and PHP sites inside WSL, without Lando. You use
-it from the Windows app (`SiteMan.exe`); it installs and fixes what it needs by
+ForgeSites runs local WordPress and PHP sites inside WSL, without Lando. You use
+it from the Windows app (`ForgeSites.exe`); it installs and fixes what it needs by
 itself, so you never have to open a WSL terminal.
 
-![SiteMan's Home page](img/home.png)
+![ForgeSites' Home page](img/home.png)
 
 ## For everyone
 
@@ -18,9 +18,9 @@ itself, so you never have to open a WSL terminal.
 8. [Settings](settings.md): General, Setup and About, plus the PHP and service pages
 9. [Troubleshooting](troubleshooting.md): what to do when something looks wrong
 
-## For people working on SiteMan
+## For people working on ForgeSites
 
 - [Development](development.md): how it's built, the code layout, making a release
 - [Command line](cli.md): every `siteman` command (the app runs these for you)
 - [Roadmap](../ROADMAP.md): future releases and ideas
-- [Project notes](../CLAUDE.md): what SiteMan is, every decision and the rules the code keeps
+- [Project notes](../CLAUDE.md): what ForgeSites is, every decision and the rules the code keeps

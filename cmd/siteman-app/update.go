@@ -35,13 +35,27 @@ var (
 	updateAPI   = "https://api.github.com" // tests point it elsewhere
 )
 
-// release is a newer SiteMan found on GitHub.
+// Release asset names. ForgeSites was called SiteMan up to 0.20.1: releases
+// still carry SiteMan-named copies for those versions' updaters, and this
+// one takes either, ForgeSites first.
+const appExe = "ForgeSites.exe"
+
+func setupAsset(v string) []string {
+	return []string{"ForgeSites-Setup-" + v + ".exe", "SiteMan-Setup-" + v + ".exe"}
+}
+
+func zipAsset(v string) []string {
+	return []string{"ForgeSites-windows-" + v + ".zip", "SiteMan-windows-" + v + ".zip"}
+}
+
+// release is a newer ForgeSites found on GitHub.
 type release struct {
-	Version string
-	Notes   string
-	Setup   string // API URL of SiteMan-Setup-<v>.exe
-	Zip     string // API URL of SiteMan-windows-<v>.zip
-	SHA256  map[string]string
+	Version            string
+	Notes              string
+	Setup              string // API URL of ForgeSites-Setup-<v>.exe
+	Zip                string // API URL of ForgeSites-windows-<v>.zip
+	SetupName, ZipName string
+	SHA256             map[string]string
 }
 
 // newer reports whether version a is newer than b ("0.10.0" > "0.9.2").
@@ -83,7 +97,7 @@ func updateGet(u, accept string, timeout time.Duration) (*http.Response, error) 
 		return resp, nil
 	case resp.StatusCode == http.StatusUnauthorized:
 		resp.Body.Close()
-		return nil, errors.New("this build's update token was refused (it may have expired). Install the newest SiteMan by hand once")
+		return nil, errors.New("this build's update token was refused (it may have expired). Install the newest ForgeSites by hand once")
 	}
 	resp.Body.Close()
 	return nil, fmt.Errorf("GitHub answered %s", resp.Status)
@@ -116,14 +130,21 @@ func checkUpdate() (*release, error) {
 	}
 	r := &release{Version: v, Notes: gh.Body}
 	sums := ""
+	urls := map[string]string{}
 	for _, a := range gh.Assets {
-		switch a.Name {
-		case "SiteMan-Setup-" + v + ".exe":
-			r.Setup = a.URL
-		case "SiteMan-windows-" + v + ".zip":
-			r.Zip = a.URL
-		case "SHA256SUMS.txt":
+		urls[a.Name] = a.URL
+		if a.Name == "SHA256SUMS.txt" {
 			sums = a.URL
+		}
+	}
+	for _, n := range setupAsset(v) {
+		if r.Setup == "" && urls[n] != "" {
+			r.Setup, r.SetupName = urls[n], n
+		}
+	}
+	for _, n := range zipAsset(v) {
+		if r.Zip == "" && urls[n] != "" {
+			r.Zip, r.ZipName = urls[n], n
 		}
 	}
 	if sums == "" {
@@ -185,19 +206,19 @@ func download(assetURL, name, sum string) (string, error) {
 	return path, nil
 }
 
-// installUpdate puts r in place. An installed SiteMan runs the new installer
-// silently (it closes this app, upgrades and opens SiteMan again); the
+// installUpdate puts r in place. An installed ForgeSites runs the new installer
+// silently (it closes this app, upgrades and opens ForgeSites again); the
 // portable zip swaps its files and restarts.
 func installUpdate(r *release) (restart func(), err error) {
 	if installed() {
-		name := "SiteMan-Setup-" + r.Version + ".exe"
+		name := r.SetupName
 		path, err := download(r.Setup, name, r.SHA256[name])
 		if err != nil {
 			return nil, err
 		}
 		return func() { _ = exec.Command(path, "/S", "/RELAUNCH").Start() }, nil
 	}
-	name := "SiteMan-windows-" + r.Version + ".zip"
+	name := r.ZipName
 	path, err := download(r.Zip, name, r.SHA256[name])
 	if err != nil {
 		return nil, err
@@ -219,7 +240,10 @@ func installUpdate(r *release) (restart func(), err error) {
 
 // swapFiles unpacks a flat zip into dir. Windows lets a running .exe be
 // renamed, so each old file becomes <name>.old (removed on the next start).
-// Everything is written as .new first, so a failure changes nothing.
+// Everything is written as .new first, so a failure changes nothing. The
+// app's own .exe (ForgeSites.exe, or SiteMan.exe in an older zip) is written
+// under self's name, so a portable copy keeps its name and the shortcuts
+// people made to it.
 func swapFiles(zipPath, dir, self string) error {
 	zr, err := zip.OpenReader(zipPath)
 	if err != nil {
@@ -231,6 +255,9 @@ func swapFiles(zipPath, dir, self string) error {
 		name := filepath.Base(f.Name)
 		if f.FileInfo().IsDir() || name != f.Name || name == "." || name == ".." {
 			continue // flat zips only; never write outside the folder
+		}
+		if strings.EqualFold(name, appExe) || strings.EqualFold(name, "SiteMan.exe") {
+			name = self
 		}
 		rc, err := f.Open()
 		if err != nil {
@@ -299,9 +326,9 @@ func (u *ui) watchUpdates() {
 	}
 }
 
-// updateNow installs r and restarts SiteMan.
+// updateNow installs r and restarts ForgeSites.
 func (u *ui) updateNow(r *release) {
-	notes := widget.NewLabel("SiteMan " + r.Version + " downloads and replaces this version, then opens again. Your sites keep running.")
+	notes := widget.NewLabel("ForgeSites " + r.Version + " downloads and replaces this version, then opens again. Your sites keep running.")
 	notes.Wrapping = fyne.TextWrapWord
 	body := container.NewVBox(notes)
 	if n := strings.TrimSpace(r.Notes); n != "" {
@@ -314,7 +341,7 @@ func (u *ui) updateNow(r *release) {
 		if !ok {
 			return
 		}
-		prog := dialog.NewCustomWithoutButtons("Updating SiteMan",
+		prog := dialog.NewCustomWithoutButtons("Updating ForgeSites",
 			container.NewVBox(widget.NewLabel("Downloading "+r.Version+"..."), widget.NewProgressBarInfinite()), u.win)
 		prog.Show()
 		go func() {
@@ -347,7 +374,7 @@ func (u *ui) checkUpdatesButton() fyne.CanvasObject {
 				case err != nil:
 					dialog.ShowError(fmt.Errorf("couldn't check for updates: %w", err), u.win)
 				case r == nil:
-					dialog.ShowInformation("SiteMan is up to date", "You have the newest version, "+api.Version+".", u.win)
+					dialog.ShowInformation("ForgeSites is up to date", "You have the newest version, "+api.Version+".", u.win)
 				default:
 					u.update = r
 					u.redraw()

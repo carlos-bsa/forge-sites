@@ -1,4 +1,4 @@
-// Package claude installs Claude Code in WSL and connects it to SiteMan's
+// Package claude installs Claude Code in WSL and connects it to ForgeSites'
 // MCP server (`siteman mcp`), so Claude can see and work with the sites.
 package claude
 
@@ -16,7 +16,7 @@ import (
 // InstallURL is Claude Code's official native installer.
 var InstallURL = "https://claude.ai/install.sh"
 
-// ServerName is SiteMan's name in Claude Code's MCP list.
+// ServerName is ForgeSites' name in Claude Code's MCP list.
 const ServerName = "siteman"
 
 // Find returns the claude binary: on PATH, else where its installers put it
@@ -47,13 +47,13 @@ type Status struct {
 	Installed bool   `json:"installed"`
 	Path      string `json:"path,omitempty"`
 	Version   string `json:"version,omitempty"`
-	Connected bool   `json:"connected"` // SiteMan is in its MCP servers
+	Connected bool   `json:"connected"` // ForgeSites is in its MCP servers
 	Error     string `json:"error,omitempty"`
 }
 
 var versionRe = regexp.MustCompile(`\d+\.\d+\.\d+`)
 
-// GetStatus checks Claude Code and whether SiteMan is connected.
+// GetStatus checks Claude Code and whether ForgeSites is connected.
 func GetStatus() Status {
 	st := Status{Path: Find()}
 	st.Installed = st.Path != ""
@@ -95,7 +95,7 @@ func Update(w io.Writer) error {
 	return cmd.Run()
 }
 
-// Connect adds SiteMan's MCP server to Claude Code for every project.
+// Connect adds ForgeSites' MCP server to Claude Code for every project.
 func Connect(w io.Writer, siteman string) error {
 	p := Find()
 	if p == "" {
@@ -110,7 +110,7 @@ func Connect(w io.Writer, siteman string) error {
 	return nil
 }
 
-// Disconnect removes SiteMan from Claude Code.
+// Disconnect removes ForgeSites from Claude Code.
 func Disconnect(w io.Writer) error {
 	p := Find()
 	if p == "" {

@@ -55,7 +55,7 @@ func Parse(s string) (Repo, error) {
 	r.Path = strings.TrimSuffix(strings.TrimSuffix(r.Path, "/"), ".git")
 	if !safeHost.MatchString(r.Host) || !safePath.MatchString(r.Path) || strings.HasPrefix(r.Path, "-") ||
 		(r.User != "" && !regexp.MustCompile(`^[A-Za-z0-9._-]+$`).MatchString(r.User)) {
-		return Repo{}, fmt.Errorf("%q isn't a repository address SiteMan can use", s)
+		return Repo{}, fmt.Errorf("%q isn't a repository address ForgeSites can use", s)
 	}
 	return r, nil
 }

@@ -16,11 +16,11 @@ import (
 	"siteman/internal/web"
 )
 
-// WP Engine is pull only: link installs to a site (SiteMan finds the SSH
+// WP Engine is pull only: link installs to a site (ForgeSites finds the SSH
 // key that gets in), then pull the database and files as a job. Sites can
 // also load uploads missing here from the live site (WP Engine or Pantheon).
 
-// fillRemote adds what SiteMan knows about linked WP Engine installs and
+// fillRemote adds what ForgeSites knows about linked WP Engine installs and
 // works out where missing media comes from.
 func fillRemote(root string, views []SiteView) {
 	for i := range views {
@@ -32,7 +32,7 @@ func fillRemote(root string, views []SiteView) {
 		}
 		v.MediaOrigin = mediaOrigin(*v)
 		if v.MediaProxy && v.MediaOrigin == "" {
-			v.Problems = append(v.Problems, "Load media from live is on, but SiteMan doesn't know the live address: link WP Engine or Pantheon, or type the address")
+			v.Problems = append(v.Problems, "Load media from live is on, but ForgeSites doesn't know the live address: link WP Engine or Pantheon, or type the address")
 		}
 	}
 }
@@ -127,7 +127,7 @@ func (d *Daemon) handleWPEPull(w http.ResponseWriter, r *http.Request) {
 
 func (d *Daemon) startWPEPull(site, install string, db, uploads, code bool) (jobs.Job, error) {
 	if d.Jobs == nil {
-		return jobs.Job{}, errors.New("SiteMan is still starting; try again in a moment")
+		return jobs.Job{}, errors.New("ForgeSites is still starting; try again in a moment")
 	}
 	if !pantheon.ValidInstall(install) {
 		return jobs.Job{}, badRequest(fmt.Errorf("invalid install %q", install))

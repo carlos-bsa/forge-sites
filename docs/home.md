@@ -25,18 +25,18 @@ The app opens on **Home**:
 - **Connections**: Pantheon, Claude Code, Claude Desktop, Node.
 - **Latest mail** caught by Mailpit.
 
-## SiteMan and its parts
+## ForgeSites and its parts
 
-SiteMan in WSL has two layers:
+ForgeSites in WSL has two layers:
 
-- **SiteMan itself** (the "agent") always starts when the app opens. It knows
+- **ForgeSites itself** (the "agent") always starts when the app opens. It knows
   your sites, settings, logs and snapshots, and it holds no ports, so it never
   gets in the way of anything else.
 - **The parts** are what actually serve your sites. Each has a card on Home:
 
 | Part | What it does |
 | --- | --- |
-| Web | Serves `<site>.test`. Pick **Caddy** (SiteMan's own), **your Apache or nginx**, or **Off**. |
+| Web | Serves `<site>.test`. Pick **Caddy** (ForgeSites' own), **your Apache or nginx**, or **Off**. |
 | .test DNS | Makes `.test` names reach WSL. |
 | PHP | Runs PHP-FPM for every site, each with its own version. |
 | Mailpit | Catches every email the sites send. |
@@ -47,7 +47,7 @@ Flip a card's switch, or press **Start All** / **Stop All**.
 Start All leaves Redis and Elasticsearch alone; Stop All stops them too.
 Turning Redis or Elasticsearch on the first time (on **Services**) installs it (see
 [Redis and Elasticsearch](services.md)).
-SiteMan remembers each switch, also after a restart.
+ForgeSites remembers each switch, also after a restart.
 
 **Closing the app stops nothing.** Turn parts off on Home when you're done.
 To have some parts start whenever the app opens, tick them on **General >
@@ -56,12 +56,12 @@ Start when the app opens** (all off by default).
 ## Your own Apache or nginx
 
 If you already run Apache or nginx in WSL for other projects, choose it on the
-Web card. SiteMan then only stops Caddy and starts yours, to free the ports.
-**SiteMan never writes or changes your Apache or nginx configuration**, so
+Web card. ForgeSites then only stops Caddy and starts yours, to free the ports.
+**ForgeSites never writes or changes your Apache or nginx configuration**, so
 those projects stay exactly as you set them up.
 
 ## Using Lando at the same time
 
 Press **Stop All** on Home before starting Lando; that frees every port.
-Or give SiteMan other ports under **Services** (the site addresses
+Or give ForgeSites other ports under **Services** (the site addresses
 then include the port, like `http://acme.test:8080`).

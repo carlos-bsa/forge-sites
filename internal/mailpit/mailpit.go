@@ -26,10 +26,10 @@ import (
 // Release is where the latest build comes from. Tests point it elsewhere.
 var Release = "https://github.com/axllent/mailpit/releases/latest/download"
 
-// Dir is where SiteMan keeps the binary and the mail database.
+// Dir is where ForgeSites keeps the binary and the mail database.
 func Dir(root string) string { return filepath.Join(root, "mailpit") }
 
-// Find returns the Mailpit binary: SiteMan's copy, else one on PATH.
+// Find returns the Mailpit binary: ForgeSites' copy, else one on PATH.
 func Find(root string) (string, error) {
 	p := filepath.Join(Dir(root), "mailpit")
 	if st, err := os.Stat(p); err == nil && !st.IsDir() {

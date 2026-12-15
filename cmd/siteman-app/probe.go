@@ -16,11 +16,11 @@ import (
 
 // wslState is what one probe of WSL tells the app.
 type wslState struct {
-	User      string // WSL user SiteMan runs as
+	User      string // WSL user ForgeSites runs as
 	Unit      bool   // siteman.service is installed
 	Active    bool   // siteman.service is running (true on a WSL without systemd)
 	SHA       string // sha256 of /usr/local/bin/siteman, "" when not installed
-	Dir       string // SiteMan's data directory
+	Dir       string // ForgeSites' data directory
 	Token     string // API token, "" before setup
 	APIPort   int
 	SystemdOK bool
@@ -89,7 +89,7 @@ func parseProbe(out string) wslState {
 func (s wslState) base() string { return fmt.Sprintf("http://127.0.0.1:%d", s.APIPort) }
 
 // The last data the app showed, kept on Windows so a new window shows your
-// sites at once while WSL wakes up and SiteMan answers.
+// sites at once while WSL wakes up and ForgeSites answers.
 
 func cacheFile() string {
 	dir, err := os.UserCacheDir()

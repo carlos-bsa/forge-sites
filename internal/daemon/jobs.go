@@ -36,7 +36,7 @@ func (d *Daemon) handleSync(w http.ResponseWriter, r *http.Request) {
 
 func (d *Daemon) startSync(site, verb, env string, db, files, backup bool) (jobs.Job, error) {
 	if d.Jobs == nil {
-		return jobs.Job{}, errors.New("SiteMan is still starting; try again in a moment")
+		return jobs.Job{}, errors.New("ForgeSites is still starting; try again in a moment")
 	}
 	if verb != "pull" && verb != "push" {
 		return jobs.Job{}, badRequest(fmt.Errorf("verb must be pull or push, not %q", verb))
@@ -45,7 +45,7 @@ func (d *Daemon) startSync(site, verb, env string, db, files, backup bool) (jobs
 		return jobs.Job{}, badRequest(fmt.Errorf("invalid environment %q", env))
 	}
 	if verb == "push" && env == "live" {
-		return jobs.Job{}, badRequest(errors.New("SiteMan never pushes to live; push to dev, test or a multidev and deploy from Pantheon"))
+		return jobs.Job{}, badRequest(errors.New("ForgeSites never pushes to live; push to dev, test or a multidev and deploy from Pantheon"))
 	}
 	if !db && !files {
 		return jobs.Job{}, badRequest(errors.New("pick the database, the files or both"))

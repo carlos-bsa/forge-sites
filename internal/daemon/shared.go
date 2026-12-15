@@ -22,8 +22,8 @@ import (
 )
 
 // sharedMariaDB settles the one MariaDB every site uses: Ubuntu's own
-// server when it is installed (unless a SiteMan version was picked), else
-// the version SiteMan downloaded. It records the choice in config.json and
+// server when it is installed (unless a ForgeSites version was picked), else
+// the version ForgeSites downloaded. It records the choice in config.json and
 // returns "system", "siteman" or "" when there is none yet.
 func (d *Daemon) sharedMariaDB(cfg *config.Config) string {
 	source, version := "", cfg.MariaDB
@@ -96,8 +96,8 @@ func (d *Daemon) localConfig(v *SiteView, cfg config.Config, login mariadb.Login
 		return err
 	}
 	v.WPConfig = &WPConfig{State: string(res.State), File: res.File, Note: res.Note}
-	if res.State == wpconfig.Theirs && !v.PantheonEnv && !siteenv.UsesSiteMan(res.File) {
-		v.Problems = append(v.Problems, res.Note+": its database settings may not match SiteMan's")
+	if res.State == wpconfig.Theirs && !v.PantheonEnv && !siteenv.UsesForgeSites(res.File) {
+		v.Problems = append(v.Problems, res.Note+": its database settings may not match ForgeSites'")
 	}
 	return nil
 }
@@ -119,7 +119,7 @@ func (d *Daemon) secret() ([]byte, error) {
 }
 
 // handleLocalConfig writes one site's local config now; with replace it
-// takes over a local file SiteMan didn't write (keeping a copy).
+// takes over a local file ForgeSites didn't write (keeping a copy).
 func (d *Daemon) handleLocalConfig(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		Replace bool `json:"replace"`

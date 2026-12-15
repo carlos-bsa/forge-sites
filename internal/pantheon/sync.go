@@ -146,7 +146,7 @@ func Domains(root, siteEnv string) ([]string, error) {
 
 // Local is the site on this computer that a pull or push works on.
 type Local struct {
-	Name      string // SiteMan site
+	Name      string // ForgeSites site
 	Dir       string // web root (docroot)
 	WordPress bool
 	Domain    string // acme.test
@@ -190,7 +190,7 @@ func EnsureLogin(root string) error {
 			return nil
 		}
 	}
-	return errors.New("Terminus isn't logged in to Pantheon; log in on SiteMan's Pantheon page")
+	return errors.New("Terminus isn't logged in to Pantheon; log in on ForgeSites' Pantheon page")
 }
 
 func (o Options) checkArgs() error {
@@ -356,7 +356,7 @@ func Push(w io.Writer, root string, l Local, o Options) error {
 		return err
 	}
 	if o.Env == "live" {
-		return errors.New("SiteMan never pushes to live; push to dev, test or a multidev and deploy from Pantheon")
+		return errors.New("ForgeSites never pushes to live; push to dev, test or a multidev and deploy from Pantheon")
 	}
 	if err := EnsureLogin(root); err != nil {
 		return err

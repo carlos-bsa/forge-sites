@@ -62,7 +62,7 @@ func (u *ui) mailPage() fyne.CanvasObject {
 	))
 	body = append(body, u.smtpSettings(m))
 	body = append(body, problem...)
-	body = append(body, muted("Other apps can send to the SMTP address too. Mail is kept in SiteMan's data folder."))
+	body = append(body, muted("Other apps can send to the SMTP address too. Mail is kept in ForgeSites' data folder."))
 	return pageLayout("Mail", intro, open, body...)
 }
 
@@ -84,6 +84,6 @@ func (u *ui) smtpSettings(m api.Mail) fyne.CanvasObject {
 		copyRow("Port", port),
 		kv("Encryption", widget.NewLabel("None")),
 		kv("Authentication", widget.NewLabel("None (any username and password work)")),
-		muted("From your sites in WSL use "+host+". From Windows apps use localhost:"+port+". SiteMan's WordPress sites are already set up through WP Mail SMTP's WPMS_* constants, so they need nothing."),
+		muted("From your sites in WSL use "+host+". From Windows apps use localhost:"+port+". ForgeSites' WordPress sites are already set up through WP Mail SMTP's WPMS_* constants, so they need nothing."),
 	)
 }

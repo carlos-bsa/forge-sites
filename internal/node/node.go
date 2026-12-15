@@ -1,5 +1,5 @@
 // Package node manages Node.js through nvm, which the team already uses:
-// SiteMan checks nvm is there (and can install it), lists the installed
+// ForgeSites checks nvm is there (and can install it), lists the installed
 // versions, installs and uninstalls them and sets nvm's default. nvm is a
 // shell function, so each action runs bash with nvm.sh sourced.
 package node

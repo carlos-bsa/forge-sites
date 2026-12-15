@@ -1,5 +1,5 @@
 // Package gitstat reads a site folder's git state (branch, uncommitted
-// changes, ahead/behind its remote) and creates branches. SiteMan never
+// changes, ahead/behind its remote) and creates branches. ForgeSites never
 // commits, pulls or pushes: that stays in the editor or terminal.
 //
 // The daemon runs as root, so git runs as the folder's owner: no
@@ -30,7 +30,7 @@ func Read(dir string) (*Status, error) {
 	if _, err := os.Stat(filepath.Join(dir, ".git")); err != nil {
 		return nil, nil
 	}
-	// --no-optional-locks: a status from SiteMan never takes index.lock, so it
+	// --no-optional-locks: a status from ForgeSites never takes index.lock, so it
 	// can't get in the way of the developer's own git.
 	out, err := run(dir, 10*time.Second, "--no-optional-locks", "status", "--porcelain=v2", "--branch", "--untracked-files=normal")
 	if err != nil {

@@ -19,10 +19,10 @@ import (
 // Release is where cloudflared comes from. Tests point it elsewhere.
 var Release = "https://github.com/cloudflare/cloudflared/releases/latest/download"
 
-// Dir is where SiteMan keeps cloudflared.
+// Dir is where ForgeSites keeps cloudflared.
 func Dir(root string) string { return filepath.Join(root, "cloudflared") }
 
-// Find returns cloudflared: SiteMan's copy, else one on PATH.
+// Find returns cloudflared: ForgeSites' copy, else one on PATH.
 func Find(root string) (string, bool) {
 	p := filepath.Join(Dir(root), "cloudflared")
 	if st, err := os.Stat(p); err == nil && !st.IsDir() {

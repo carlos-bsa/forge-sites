@@ -15,7 +15,7 @@ import (
 )
 
 // checkWeb asks Windows' 127.0.0.1:port for a .test name no site uses. When
-// SiteMan's web server in WSL answers, it says "No SiteMan site answers";
+// ForgeSites' web server in WSL answers, it says "No ForgeSites site answers";
 // anything else means another program on Windows holds the port (Lando's
 // proxy, IIS, XAMPP...), and every .test page goes there instead.
 func checkWeb(port int, tld string) string {
@@ -27,11 +27,12 @@ func checkWeb(port int, tld string) string {
 	c := &http.Client{Timeout: 3 * time.Second, Transport: &http.Transport{Proxy: nil}}
 	resp, err := c.Do(req)
 	if err != nil {
-		return fmt.Sprintf("Nothing answers .%s pages on port %d. SiteMan's web server in WSL isn't reachable from Windows.", tld, port)
+		return fmt.Sprintf("Nothing answers .%s pages on port %d. ForgeSites' web server in WSL isn't reachable from Windows.", tld, port)
 	}
 	defer resp.Body.Close()
 	body, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
-	if strings.Contains(string(body), "No SiteMan site answers") {
+	// An older daemon still says SiteMan.
+	if strings.Contains(string(body), "No ForgeSites site answers") || strings.Contains(string(body), "No SiteMan site answers") {
 		return ""
 	}
 	who := resp.Header.Get("Server")
@@ -41,10 +42,10 @@ func checkWeb(port int, tld string) string {
 	if who == "" {
 		who = "unknown"
 	}
-	return fmt.Sprintf("Another program on Windows is answering .%s pages on port %d (%s), so your browser never reaches SiteMan. Stop it and the sites and mailpit.%s work.", tld, port, who, tld)
+	return fmt.Sprintf("Another program on Windows is answering .%s pages on port %d (%s), so your browser never reaches ForgeSites. Stop it and the sites and mailpit.%s work.", tld, port, who, tld)
 }
 
-// webBanner warns about checkWeb's finding, with a fix when SiteMan knows one.
+// webBanner warns about checkWeb's finding, with a fix when ForgeSites knows one.
 func (u *ui) webBanner() []fyne.CanvasObject {
 	if u.webProblem == "" {
 		return nil
@@ -105,6 +106,6 @@ func (u *ui) landoProblem() []problem {
 	if len(apps) > 0 {
 		detail = "Running: " + strings.Join(apps, ", ") + "."
 	}
-	detail += " SiteMan doesn't need it, and its proxy can hold ports 80 and 443. Import a Lando site's database first (site > Database > Import Database), then power it off."
+	detail += " ForgeSites doesn't need it, and its proxy can hold ports 80 and 443. Import a Lando site's database first (site > Database > Import Database), then power it off."
 	return []problem{{"Lando is running", detail, u.stopLandoButton()}}
 }

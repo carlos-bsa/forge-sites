@@ -1,6 +1,6 @@
 // Package mcp is a small Model Context Protocol server over stdio
 // (newline-delimited JSON-RPC 2.0), enough for Claude Code and other AI
-// tools to list and call SiteMan's tools.
+// tools to list and call ForgeSites' tools.
 package mcp
 
 import (

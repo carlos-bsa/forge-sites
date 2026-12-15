@@ -1,7 +1,10 @@
-; SiteMan installer (NSIS). Built by build.sh / the Release workflow:
-;   makensis -DVERSION=0.10.0 -DDIST=../dist -DOUT=../dist/SiteMan-Setup-0.10.0.exe installer/siteman.nsi
-; Per user: no admin prompt, installs to %LOCALAPPDATA%\Programs\SiteMan.
-; Installing a newer version over an older one upgrades it in place.
+; ForgeSites installer (NSIS). Built by build.sh / the Release workflow:
+;   makensis -DVERSION=0.21.0 -DDIST=../dist -DOUT=../dist/ForgeSites-Setup-0.21.0.exe installer/siteman.nsi
+; Per user: no admin prompt, installs to %LOCALAPPDATA%\Programs\ForgeSites.
+; Installing a newer version over an older one upgrades it in place. The app
+; was called SiteMan up to 0.20.1: an install from then is upgraded where it
+; is (its folder comes from the same Uninstall key), its SiteMan.exe and
+; SiteMan shortcuts are replaced by ForgeSites ones.
 ; Unsigned for now (Windows SmartScreen says "unknown publisher").
 
 Unicode true
@@ -17,16 +20,17 @@ Unicode true
   !define DIST "..\dist"
 !endif
 !ifndef OUT
-  !define OUT "${DIST}\SiteMan-Setup-${VERSION}.exe"
+  !define OUT "${DIST}\ForgeSites-Setup-${VERSION}.exe"
 !endif
 
-!define APP "SiteMan"
+!define APP "ForgeSites"
 !define PUBLISHER "Blacksmith Agency"
+; The key keeps its old name so an install from before the rebrand is found.
 !define UNINST "Software\Microsoft\Windows\CurrentVersion\Uninstall\SiteMan"
 
 Name "${APP} ${VERSION}"
 OutFile "${OUT}"
-InstallDir "$LOCALAPPDATA\Programs\SiteMan"
+InstallDir "$LOCALAPPDATA\Programs\ForgeSites"
 InstallDirRegKey HKCU "${UNINST}" "InstallLocation"
 RequestExecutionLevel user
 SetCompressor /SOLID lzma
@@ -43,8 +47,8 @@ VIAddVersionKey "LegalCopyright" "${PUBLISHER}"
 !define MUI_ICON "..\assets\siteman.ico"
 !define MUI_UNICON "..\assets\siteman.ico"
 !define MUI_ABORTWARNING
-!define MUI_FINISHPAGE_RUN "$INSTDIR\SiteMan.exe"
-!define MUI_FINISHPAGE_RUN_TEXT "Open SiteMan"
+!define MUI_FINISHPAGE_RUN "$INSTDIR\ForgeSites.exe"
+!define MUI_FINISHPAGE_RUN_TEXT "Open ForgeSites"
 
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_COMPONENTS
@@ -54,30 +58,36 @@ VIAddVersionKey "LegalCopyright" "${PUBLISHER}"
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "English"
 
-; A running SiteMan.exe would lock its file. Closing the app stops nothing in
-; WSL, so this is safe.
+; A running app would lock its file (SiteMan.exe before the rebrand).
+; Closing the app stops nothing in WSL, so this is safe.
 !macro CloseApp
-  nsExec::Exec 'taskkill /IM SiteMan.exe'
+  nsExec::Exec 'taskkill /IM ForgeSites.exe /IM SiteMan.exe'
   Sleep 1500
-  nsExec::Exec 'taskkill /F /IM SiteMan.exe'
+  nsExec::Exec 'taskkill /F /IM ForgeSites.exe /IM SiteMan.exe'
   Sleep 500
 !macroend
 
-Section "SiteMan" SecApp
+Var HadDesktop
+
+Section "ForgeSites" SecApp
   SectionIn RO
   !insertmacro CloseApp
   SetOutPath "$INSTDIR"
-  File "${DIST}\SiteMan.exe"
+  ; Left from SiteMan (0.20.1 and older).
+  Delete "$INSTDIR\SiteMan.exe"
+  Delete "$SMPROGRAMS\SiteMan.lnk"
+  Delete "$DESKTOP\SiteMan.lnk"
+  File "${DIST}\ForgeSites.exe"
   File "${DIST}\siteman-helper.exe"
   File "${DIST}\siteman"
   WriteUninstaller "$INSTDIR\uninstall.exe"
 
-  CreateShortcut "$SMPROGRAMS\SiteMan.lnk" "$INSTDIR\SiteMan.exe"
+  CreateShortcut "$SMPROGRAMS\ForgeSites.lnk" "$INSTDIR\ForgeSites.exe"
 
   WriteRegStr HKCU "${UNINST}" "DisplayName" "${APP}"
   WriteRegStr HKCU "${UNINST}" "DisplayVersion" "${VERSION}"
   WriteRegStr HKCU "${UNINST}" "Publisher" "${PUBLISHER}"
-  WriteRegStr HKCU "${UNINST}" "DisplayIcon" "$INSTDIR\SiteMan.exe"
+  WriteRegStr HKCU "${UNINST}" "DisplayIcon" "$INSTDIR\ForgeSites.exe"
   WriteRegStr HKCU "${UNINST}" "InstallLocation" "$INSTDIR"
   WriteRegStr HKCU "${UNINST}" "UninstallString" '"$INSTDIR\uninstall.exe"'
   WriteRegStr HKCU "${UNINST}" "QuietUninstallString" '"$INSTDIR\uninstall.exe" /S'
@@ -89,15 +99,20 @@ Section "SiteMan" SecApp
 SectionEnd
 
 Section "Desktop shortcut" SecDesktop
-  CreateShortcut "$DESKTOP\SiteMan.lnk" "$INSTDIR\SiteMan.exe"
+  CreateShortcut "$DESKTOP\ForgeSites.lnk" "$INSTDIR\ForgeSites.exe"
 SectionEnd
 
 ; Silent install (the app's own updater runs "Setup.exe /S /RELAUNCH"): keep
-; the desktop shortcut only if there already is one, and open SiteMan again
-; when done.
+; the desktop shortcut only if there already is one (a SiteMan one counts),
+; and open ForgeSites again when done.
 Function .onInit
+  StrCpy $HadDesktop "0"
+  ${If} ${FileExists} "$DESKTOP\ForgeSites.lnk"
+  ${OrIf} ${FileExists} "$DESKTOP\SiteMan.lnk"
+    StrCpy $HadDesktop "1"
+  ${EndIf}
   ${If} ${Silent}
-  ${AndIfNot} ${FileExists} "$DESKTOP\SiteMan.lnk"
+  ${AndIf} $HadDesktop == "0"
     !insertmacro UnselectSection ${SecDesktop}
   ${EndIf}
 FunctionEnd
@@ -107,29 +122,32 @@ Function .onInstSuccess
   ClearErrors
   ${GetOptions} $0 "/RELAUNCH" $1
   ${IfNot} ${Errors}
-    Exec '"$INSTDIR\SiteMan.exe"'
+    Exec '"$INSTDIR\ForgeSites.exe"'
   ${EndIf}
 FunctionEnd
 
 !insertmacro MUI_FUNCTION_DESCRIPTION_BEGIN
-  !insertmacro MUI_DESCRIPTION_TEXT ${SecApp} "The SiteMan app. It installs SiteMan into WSL by itself when it opens."
-  !insertmacro MUI_DESCRIPTION_TEXT ${SecDesktop} "A SiteMan icon on the desktop."
+  !insertmacro MUI_DESCRIPTION_TEXT ${SecApp} "The ForgeSites app. It installs ForgeSites into WSL by itself when it opens."
+  !insertmacro MUI_DESCRIPTION_TEXT ${SecDesktop} "A ForgeSites icon on the desktop."
 !insertmacro MUI_FUNCTION_DESCRIPTION_END
 
 Section "Uninstall"
-  ; The app's own Uninstall removes SiteMan from WSL, the .test names and its
+  ; The app's own Uninstall removes ForgeSites from WSL, the .test names and its
   ; HTTPS certificate. Site folders and databases are never touched.
   IfSilent files
-  MessageBox MB_YESNO|MB_ICONQUESTION "Also remove SiteMan from WSL (its service, the .test names and its HTTPS certificate)?$\n$\nYour site folders are never touched. Choose No to keep it in WSL, for example before reinstalling." IDNO files
+  MessageBox MB_YESNO|MB_ICONQUESTION "Also remove ForgeSites from WSL (its service, the .test names and its HTTPS certificate)?$\n$\nYour site folders are never touched. Choose No to keep it in WSL, for example before reinstalling." IDNO files
   !insertmacro CloseApp
-  ExecWait '"$INSTDIR\SiteMan.exe" --uninstall'
+  ExecWait '"$INSTDIR\ForgeSites.exe" --uninstall'
 files:
   !insertmacro CloseApp
+  Delete "$INSTDIR\ForgeSites.exe"
   Delete "$INSTDIR\SiteMan.exe"
   Delete "$INSTDIR\siteman-helper.exe"
   Delete "$INSTDIR\siteman"
   Delete "$INSTDIR\uninstall.exe"
   RMDir "$INSTDIR"
+  Delete "$SMPROGRAMS\ForgeSites.lnk"
+  Delete "$DESKTOP\ForgeSites.lnk"
   Delete "$SMPROGRAMS\SiteMan.lnk"
   Delete "$DESKTOP\SiteMan.lnk"
   DeleteRegKey HKCU "${UNINST}"

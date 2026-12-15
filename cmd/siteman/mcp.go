@@ -15,9 +15,9 @@ import (
 	"siteman/internal/mcp"
 )
 
-const mcpInstructions = `SiteMan serves the user's local WordPress and PHP sites in WSL (nginx-free: Caddy, PHP-FPM per version, one MariaDB, Mailpit for mail). Use list_sites first: it gives each site's URL, folder, PHP version, database and login. When a page errors or shows a white screen, read site_logs (kind php) before guessing; switch WordPress debug mode on with set_wp_debug for notices. Email the sites send never leaves the computer: read it with list_mail and read_mail. Take a snapshot before risky database work. Pantheon pulls replace the local database (SiteMan saves a snapshot first). SiteMan never pushes to Pantheon from here.`
+const mcpInstructions = `ForgeSites serves the user's local WordPress and PHP sites in WSL (nginx-free: Caddy, PHP-FPM per version, one MariaDB, Mailpit for mail). Use list_sites first: it gives each site's URL, folder, PHP version, database and login. When a page errors or shows a white screen, read site_logs (kind php) before guessing; switch WordPress debug mode on with set_wp_debug for notices. Email the sites send never leaves the computer: read it with list_mail and read_mail. Take a snapshot before risky database work. Pantheon pulls replace the local database (ForgeSites saves a snapshot first). ForgeSites never pushes to Pantheon from here.`
 
-// mcpCmd runs SiteMan's MCP server on stdin/stdout.
+// mcpCmd runs ForgeSites' MCP server on stdin/stdout.
 func mcpCmd(root string) error {
 	self, err := os.Executable()
 	if err != nil {
@@ -84,7 +84,7 @@ func mcpCmd(root string) error {
 		}
 		return json.NewDecoder(resp.Body).Decode(v)
 	}
-	site := mcp.Param{Type: "string", Description: "The SiteMan site's name (from list_sites), e.g. acme", Required: true}
+	site := mcp.Param{Type: "string", Description: "The ForgeSites site's name (from list_sites), e.g. acme", Required: true}
 
 	s := &mcp.Server{Name: "siteman", Version: api.Version, Instructions: mcpInstructions, Tools: []mcp.Tool{
 		{
@@ -115,7 +115,7 @@ func mcpCmd(root string) error {
 		},
 		{
 			Name:        "siteman_status",
-			Description: "SiteMan's own state: version, running services (PHP-FPM, MariaDB, Mailpit), installed PHP versions, the shared MariaDB, Mailpit's inbox address and the last error.",
+			Description: "ForgeSites' own state: version, running services (PHP-FPM, MariaDB, Mailpit), installed PHP versions, the shared MariaDB, Mailpit's inbox address and the last error.",
 			Run: func(map[string]any) (string, error) {
 				var st api.Status
 				if err := apiGet("/v1/status", &st); err != nil {
@@ -283,7 +283,7 @@ func mcpCmd(root string) error {
 		},
 		{
 			Name:        "pantheon_pull",
-			Description: "Pull a linked site's database and/or files from a Pantheon environment (dev, test, live or a multidev). Replaces the local database; SiteMan saves a snapshot first. Takes minutes.",
+			Description: "Pull a linked site's database and/or files from a Pantheon environment (dev, test, live or a multidev). Replaces the local database; ForgeSites saves a snapshot first. Takes minutes.",
 			Params: map[string]mcp.Param{
 				"site":  site,
 				"env":   {Type: "string", Description: "Pantheon environment", Required: true},

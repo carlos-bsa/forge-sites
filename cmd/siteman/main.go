@@ -1,4 +1,4 @@
-// Command siteman is SiteMan's CLI. `siteman daemon` runs the daemon itself;
+// Command siteman is ForgeSites' CLI. `siteman daemon` runs the daemon itself;
 // every other command talks to it over the local API.
 package main
 
@@ -32,7 +32,7 @@ import (
 	"siteman/internal/shim"
 )
 
-const usage = `SiteMan: local WordPress and PHP sites in WSL, without Lando.
+const usage = `ForgeSites: local WordPress and PHP sites in WSL, without Lando.
 
 Usage:
   siteman sites                         list every site
@@ -49,14 +49,14 @@ Usage:
   siteman php ext <version>             extensions installed and available for a version
   siteman php ext install <version> <ext...>
                                         install extensions (redis, xdebug...) with apt
-  siteman db list                       MariaDB versions SiteMan can use
+  siteman db list                       MariaDB versions ForgeSites can use
   siteman db install <version>          download a MariaDB release from mariadb.org (no sudo)
   siteman db use <version>              use that MariaDB for every site
   siteman db use <version> <site>       move one site to another version ("default" to undo)
   siteman db stop | start               stop MariaDB (it stays off) or start it again
   siteman wpconfig <site> [--replace]   write the site's wp-config-local.php now
   siteman parts [web=on|off dns=... php=... mail=... redis=... search=...] [--config]
-                                        show or switch SiteMan's parts (--config: only
+                                        show or switch ForgeSites' parts (--config: only
                                         write the choice, for the next start)
   siteman mail                          Mailpit's state and inbox address
   siteman mail install                  download Mailpit, which catches the sites' email
@@ -64,8 +64,8 @@ Usage:
   siteman search [install 8|7] [use <version>]
                                         Elasticsearch's state; install downloads Elastic's build
   siteman ai status|install|update|connect|disconnect
-                                        Claude Code, and SiteMan's tools in it
-  siteman mcp                           SiteMan's MCP server for AI tools (stdio)
+                                        Claude Code, and ForgeSites' tools in it
+  siteman mcp                           ForgeSites' MCP server for AI tools (stdio)
   siteman snapshot list|take|restore|delete <site> ...
                                         save and restore a site's database
   siteman node ...                      Node versions with nvm: status, install, uninstall, default
@@ -73,7 +73,7 @@ Usage:
                                         (siteman pantheon help for the details)
   siteman wpengine ...                  link WP Engine installs and pull from them (pull only)
   siteman media <site> on [addr] | off  load uploads missing here from the live site
-  siteman terminus <args...>            run Terminus (installed by SiteMan)
+  siteman terminus <args...>            run Terminus (installed by ForgeSites)
   siteman wp <args...>                  run wp-cli with the site's PHP
   siteman secure <site> / unsecure <site>
   siteman status                        daemon, processes and last error
@@ -81,7 +81,7 @@ Usage:
   siteman setup                         install the systemd unit and DNS drop-in (asks for sudo)
   siteman start | stop | restart        control the daemon's systemd unit
   siteman uninstall --for <user> [--delete-data]
-                                        remove SiteMan's service and files (as root)
+                                        remove ForgeSites' service and files (as root)
   siteman daemon                        run the daemon in this terminal
 `
 
@@ -441,13 +441,13 @@ func dbCmd(root string, args []string) error {
 		}
 		return call(root, "POST", "/v1/mariadb/power", map[string]bool{"on": on}, map[bool]string{true: "MariaDB started", false: "MariaDB stopped (it stays off until you start it)"}[on])
 	case "grant":
-		// As root, from setup: create SiteMan's user in the system MariaDB.
+		// As root, from setup: create ForgeSites' user in the system MariaDB.
 		if len(args) != 3 || args[1] != "--for" {
 			return errors.New("usage: siteman db grant --for <user> (as root)")
 		}
 		v, err := setup.GrantMariaDB(args[2])
 		if err == nil && v != "" {
-			fmt.Printf("MariaDB %s (system): SiteMan's user is ready\n", v)
+			fmt.Printf("MariaDB %s (system): ForgeSites' user is ready\n", v)
 		}
 		return err
 	case "import":

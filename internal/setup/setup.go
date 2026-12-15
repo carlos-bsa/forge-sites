@@ -29,7 +29,7 @@ const (
 	UnitPath = "/etc/systemd/system/siteman.service"
 	// OldUnitPath is the per-user template (siteman@<user>) used before 0.7.1.
 	OldUnitPath = "/etc/systemd/system/siteman@.service"
-	// UnitName is SiteMan's service: one per WSL distro, run as its user.
+	// UnitName is ForgeSites' service: one per WSL distro, run as its user.
 	UnitName     = "siteman.service"
 	PolkitPath   = "/etc/polkit-1/rules.d/50-siteman.rules"
 	ResolvedPath = "/etc/systemd/resolved.conf.d/siteman.conf"
@@ -38,9 +38,9 @@ const (
 
 // Unit is the systemd unit, siteman.service, running as username.
 func Unit(binary, username string) string {
-	return fmt.Sprintf(`# Managed by SiteMan
+	return fmt.Sprintf(`# Managed by ForgeSites
 [Unit]
-Description=SiteMan local sites for %s
+Description=ForgeSites local sites for %s
 After=network.target
 
 [Service]
@@ -55,9 +55,9 @@ WantedBy=multi-user.target
 `, username, username, binary)
 }
 
-// Polkit lets SiteMan's user start, stop and restart siteman.service.
+// Polkit lets ForgeSites' user start, stop and restart siteman.service.
 func Polkit(username string) string {
-	return fmt.Sprintf(`// Managed by SiteMan
+	return fmt.Sprintf(`// Managed by ForgeSites
 polkit.addRule(function(action, subject) {
     if (action.id == "org.freedesktop.systemd1.manage-units" &&
         action.lookup("unit") == "siteman.service" && subject.user == %q &&
@@ -78,9 +78,9 @@ func dropOldUnit(username string) {
 	_ = sudo("rm", "-f", OldUnitPath)
 }
 
-// Resolved sends only .<tld> lookups to SiteMan's DNS server.
+// Resolved sends only .<tld> lookups to ForgeSites' DNS server.
 func Resolved(tld string, port int) string {
-	return fmt.Sprintf("# Managed by SiteMan\n[Resolve]\nDNS=127.0.0.1:%d\nDomains=~%s\n", port, tld)
+	return fmt.Sprintf("# Managed by ForgeSites\n[Resolve]\nDNS=127.0.0.1:%d\nDomains=~%s\n", port, tld)
 }
 
 // IsWSL reports whether we run inside WSL.
@@ -121,7 +121,7 @@ func RunFor(username string) error {
 		return err
 	}
 	if u.Uid == "0" {
-		return errors.New("SiteMan runs as a normal user, not root")
+		return errors.New("ForgeSites runs as a normal user, not root")
 	}
 	return run(filepath.Join(u.HomeDir, ".local", "share", "siteman"), u)
 }
@@ -131,7 +131,7 @@ func run(root string, u *user.User) error {
 		if IsWSL() {
 			return errors.New("systemd isn't running in this WSL distro. Add\n\n  [boot]\n  systemd=true\n\nto /etc/wsl.conf, run `wsl --shutdown` in Windows, reopen WSL and run `siteman setup` again")
 		}
-		return errors.New("SiteMan needs systemd")
+		return errors.New("ForgeSites needs systemd")
 	}
 	bin, err := os.Executable()
 	if err != nil {
@@ -153,7 +153,7 @@ func run(root string, u *user.User) error {
 		}
 	}
 
-	fmt.Println("SiteMan setup. These steps need root:")
+	fmt.Println("ForgeSites setup. These steps need root:")
 	steps := []struct {
 		path, body string
 	}{
@@ -185,19 +185,19 @@ func run(root string, u *user.User) error {
 			return err
 		}
 	}
-	// One MariaDB for every site: when Ubuntu has one, give SiteMan a user in it.
+	// One MariaDB for every site: when Ubuntu has one, give ForgeSites a user in it.
 	if os.Geteuid() == 0 {
 		if v, err := GrantMariaDB(u.Username); err != nil {
 			fmt.Println("MariaDB:", err)
 		} else if v != "" {
-			fmt.Printf("MariaDB %s (system): SiteMan's user is ready\n", v)
+			fmt.Printf("MariaDB %s (system): ForgeSites' user is ready\n", v)
 		}
 	} else if _, err := mariadb.FindSystem(); err == nil {
 		if err := sudo(bin, "db", "grant", "--for", u.Username); err != nil {
 			fmt.Println("MariaDB:", err)
 		}
 	}
-	fmt.Printf("\nDone. SiteMan runs as %s. Next: `siteman doctor`, then `siteman sites`.\n", unit)
+	fmt.Printf("\nDone. ForgeSites runs as %s. Next: `siteman doctor`, then `siteman sites`.\n", unit)
 	if len(php.Installed()) == 0 {
 		fmt.Printf("No PHP found yet: `siteman php install %s`.\n", cfg.DefaultPHP)
 	}
@@ -205,8 +205,8 @@ func run(root string, u *user.User) error {
 }
 
 // GrantMariaDB runs as root: it starts the system MariaDB if it is stopped
-// and creates SiteMan's user in it, with the password kept in username's
-// SiteMan folder. It returns the system version, "" when there is none.
+// and creates ForgeSites' user in it, with the password kept in username's
+// ForgeSites folder. It returns the system version, "" when there is none.
 func GrantMariaDB(username string) (string, error) {
 	if os.Geteuid() != 0 {
 		return "", errors.New("needs root")
@@ -227,7 +227,7 @@ func GrantMariaDB(username string) (string, error) {
 
 // InstallPHP adds the ondrej PPA when needed, installs a version with the
 // WordPress extensions, and disables Ubuntu's own FPM service for it so only
-// SiteMan runs it.
+// ForgeSites runs it.
 func InstallPHP(version string) error {
 	if !ppaPresent() {
 		if err := sudo("add-apt-repository", "-y", "ppa:ondrej/php"); err != nil {
@@ -238,11 +238,11 @@ func InstallPHP(version string) error {
 		return err
 	}
 	_ = sudo("systemctl", "disable", "--now", "php"+version+"-fpm")
-	fmt.Printf("PHP %s installed. SiteMan picks it up within a few seconds.\n", version)
+	fmt.Printf("PHP %s installed. ForgeSites picks it up within a few seconds.\n", version)
 	return nil
 }
 
-// AptInstall installs packages without extras SiteMan doesn't need.
+// AptInstall installs packages without extras ForgeSites doesn't need.
 // apt-get update fetches every package list; it is skipped when the PPA's
 // list is fresh, and run anyway if the install can't find a package.
 func AptInstall(pkgs []string) error {
@@ -403,7 +403,7 @@ func withSystemd(conf string) string {
 
 // Uninstall removes what setup added, as root, for username: the service,
 // the polkit rule, the DNS drop-in and /usr/local/bin/siteman. Sites, their
-// databases and SiteMan's data folder stay unless deleteData is set. PHP and
+// databases and ForgeSites' data folder stay unless deleteData is set. PHP and
 // apt packages are left installed.
 func Uninstall(username string, deleteData bool) error {
 	if os.Geteuid() != 0 {
@@ -429,7 +429,7 @@ func Uninstall(username string, deleteData bool) error {
 		if err := os.RemoveAll(data); err != nil {
 			return err
 		}
-		fmt.Println("  removed", data, "(SiteMan's settings and every database it ran)")
+		fmt.Println("  removed", data, "(ForgeSites' settings and every database it ran)")
 	}
 	if target, err := os.Readlink(shim.Link); err == nil && filepath.Base(target) == "siteman" {
 		_ = os.Remove(shim.Link)
@@ -438,14 +438,14 @@ func Uninstall(username string, deleteData bool) error {
 	if err := os.Remove("/usr/local/bin/siteman"); err == nil {
 		fmt.Println("  removed /usr/local/bin/siteman")
 	}
-	fmt.Println("SiteMan is uninstalled from WSL. Your site folders were not touched.")
+	fmt.Println("ForgeSites is uninstalled from WSL. Your site folders were not touched.")
 	return nil
 }
 
 // InstallRedis installs Ubuntu's Redis (when missing), the phpredis
 // extension for every PHP version installed (Pantheon's WP Redis needs it;
 // Redis Object Cache uses it when there), and switches off Ubuntu's own
-// redis-server service, so SiteMan's daemon can run Redis on the port while
+// redis-server service, so ForgeSites' daemon can run Redis on the port while
 // it is switched on.
 func InstallRedis() error {
 	var pkgs []string
@@ -470,6 +470,6 @@ func InstallRedis() error {
 		}
 	}
 	_ = sudo("systemctl", "disable", "--now", "redis-server")
-	fmt.Println("Redis is ready. SiteMan runs it while it is switched on.")
+	fmt.Println("Redis is ready. ForgeSites runs it while it is switched on.")
 	return nil
 }

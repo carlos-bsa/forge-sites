@@ -86,15 +86,15 @@ type Pull struct {
 	Files bool      `json:"files"`
 }
 
-// WPConfig is what SiteMan did with a WordPress site's local config file.
+// WPConfig is what ForgeSites did with a WordPress site's local config file.
 type WPConfig struct {
 	State string `json:"state"` // written, theirs, no-local, none
 	File  string `json:"file,omitempty"`
 	Note  string `json:"note,omitempty"`
 }
 
-// Version is SiteMan's version, shared by the daemon, CLI and app.
-const Version = "0.20.1"
+// Version is ForgeSites' version, shared by the daemon, CLI and app.
+const Version = "0.21.0"
 
 // Settings is the part of config.json the app edits (POST /v1/settings sets
 // the fields that are not empty).
@@ -121,7 +121,7 @@ type Status struct {
 	MariaDB  []DBStatus  `json:"mariadb"`
 	// MariaDBInstalled lists the versions that can run (downloaded or apt).
 	MariaDBInstalled []string `json:"mariadb_installed"`
-	// MariaDBSource is "system" (Ubuntu's server), "siteman" (one SiteMan
+	// MariaDBSource is "system" (Ubuntu's server), "siteman" (one ForgeSites
 	// runs) or "" (none yet: Setup asks which version to install).
 	MariaDBSource string  `json:"mariadb_source"`
 	MariaDBSystem string  `json:"mariadb_system,omitempty"` // Ubuntu's version, if installed
@@ -134,9 +134,9 @@ type Status struct {
 	// Leftovers are removed sites' databases and snapshots.
 	Leftovers []Leftover `json:"leftovers,omitempty"`
 	// OtherWeb lists Apache, nginx and friends installed in WSL, which
-	// can hold the ports SiteMan wants.
+	// can hold the ports ForgeSites wants.
 	OtherWeb []WebService `json:"other_web,omitempty"`
-	// Parts says which of SiteMan's parts are switched on.
+	// Parts says which of ForgeSites' parts are switched on.
 	Parts Parts `json:"parts"`
 	// Jobs are the Pantheon pulls and pushes, running and recent, newest first.
 	Jobs []Job `json:"jobs,omitempty"`
@@ -191,7 +191,7 @@ type ImportRequest struct {
 // Job is a background pull or push (see internal/jobs).
 type Job = jobs.Job
 
-// Parts are the pieces SiteMan runs besides the agent, each switched on and
+// Parts are the pieces ForgeSites runs besides the agent, each switched on and
 // off by itself (POST /v1/parts with {"web": false}, say).
 type Parts struct {
 	Web  bool `json:"web"`
@@ -238,7 +238,7 @@ type SiteServices struct {
 	IndexPrefix string `json:"index_prefix,omitempty"`
 }
 
-// Leftover is what SiteMan keeps of a site whose folder is gone: its
+// Leftover is what ForgeSites keeps of a site whose folder is gone: its
 // database and snapshots, deleted a day after the folder went (or sooner,
 // with Delete Now). Its logs, env file, jobs, Redis keys and search
 // indexes go after an hour.
@@ -248,7 +248,7 @@ type Leftover struct {
 	MariaDB   string    `json:"mariadb,omitempty"` // the version it is on
 	Snapshots int       `json:"snapshots"`
 	Since     time.Time `json:"since"`     // when the folder was last seen
-	DeleteAt  time.Time `json:"delete_at"` // when SiteMan deletes them by itself
+	DeleteAt  time.Time `json:"delete_at"` // when ForgeSites deletes them by itself
 }
 
 // Mail is Mailpit's state.

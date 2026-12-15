@@ -186,7 +186,7 @@ func (p *progressReader) Read(b []byte) (int, error) {
 	return n, err
 }
 
-// skipped are tarball folders SiteMan never uses (the test suite alone is
+// skipped are tarball folders ForgeSites never uses (the test suite alone is
 // most of the files).
 var skipped = []string{"mysql-test/", "sql-bench/", "man/", "docs/", "include/"}
 
@@ -258,7 +258,7 @@ func untar(r io.Reader, dir string) error {
 	}
 }
 
-// Installed lists the versions SiteMan has downloaded.
+// Installed lists the versions ForgeSites has downloaded.
 func Installed(root string) []string {
 	entries, _ := os.ReadDir(filepath.Dir(paths.MariaDB(root, "x")))
 	var out []string

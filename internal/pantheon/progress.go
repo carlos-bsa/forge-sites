@@ -10,7 +10,7 @@ import (
 	"time"
 )
 
-// Progress lines end with "\r" so a terminal, and SiteMan's live window,
+// Progress lines end with "\r" so a terminal, and ForgeSites' live window,
 // write each update over the last one; the final one ends with "\n".
 
 // heartbeat prints how long a quiet step has been running, every 15
@@ -125,7 +125,7 @@ func downloadShowing(w io.Writer, url, file string) error {
 var errNoBackup = errors.New("no backups available")
 
 // getBackup downloads the environment's latest database backup to file:
-// Terminus gives the backup's address and SiteMan downloads it, so the
+// Terminus gives the backup's address and ForgeSites downloads it, so the
 // download shows its progress. Old Terminus versions that don't print the
 // address download it themselves.
 func getBackup(w io.Writer, root, siteEnv, file string) error {
