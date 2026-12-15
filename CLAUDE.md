@@ -412,7 +412,8 @@ quits). The app knows it was installed by `uninstall.exe` next to it.
 
 **App updates (2026-12-11).** Carlos chose a **private releases-only repo**
 (`carlos-bsa/forge-sites-releases`, override with the `UPDATE_REPO` Actions
-variable): no source in it, so the read-only token baked into the app
+variable; one releases repo per app, e.g. `forge-git-releases`,
+`forge-db-releases`, because `releases/latest` is per repo): no source in it, so the read-only token baked into the app
 (`-X main.updateToken`, from the `UPDATE_TOKEN` secret, limited to that repo)
 can only download builds. The Release workflow also publishes each release
 there with `RELEASES_TOKEN`, plus `SHA256SUMS.txt` (release notes come from
