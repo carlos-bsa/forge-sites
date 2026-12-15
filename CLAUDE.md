@@ -65,7 +65,9 @@ says SiteMan installs are gone:
   carries those (the same installer; a zip whose exe is named `SiteMan.exe`).
   The updater takes ForgeSites-* first; a portable copy keeps its own exe
   name (`swapFiles`). The releases repo keeps its name (`siteman-releases`):
-  old builds have it baked in.
+  old builds have it baked in, and the Release workflow's `UPDATE_REPO`
+  default must stay `carlos-bsa/siteman-releases` (0.22.0 was built with a
+  wrong default and never published there; 0.22.1 fixed it).
 - **Installer.** Uninstall key `...\Uninstall\ForgeSites`; an old
   `...\Uninstall\SiteMan` install's folder (SiteMan.exe, siteman,
   siteman-helper.exe) and key are removed, SiteMan shortcuts too, and a
