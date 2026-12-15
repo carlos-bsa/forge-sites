@@ -74,7 +74,7 @@ func (u *ui) drawRail() {
 		return
 	}
 	cur := placeOf(u.pages[u.current].name).name
-	top := container.NewVBox(railLogo(), gap(10))
+	top := container.NewVBox(gap(4))
 	for _, p := range places {
 		p := p
 		top.Add(railItem(p.icon, p.name, p.name == cur, func() { u.goTo(p.pages[0]) }))
@@ -96,6 +96,7 @@ func (u *ui) drawRail() {
 			u.goTo("Services")
 		}),
 		railItem("search", "Search", false, u.palette),
+		railItem("info", "About", false, func() { u.goTo("About") }),
 		container.NewCenter(faintText(api.Version, 10)),
 		gap(6),
 	)
@@ -106,16 +107,6 @@ func (u *ui) drawRail() {
 		container.New(layout.NewCustomPaddedLayout(10, 6, 8, 8), container.NewBorder(top, bottom, nil, nil)))
 	u.rail.Objects = []fyne.CanvasObject{bg, body}
 	u.rail.Refresh()
-}
-
-// railLogo is ForgeSites' gold mark at the top of the rail.
-func railLogo() fyne.CanvasObject {
-	bg := canvas.NewRectangle(colGold)
-	bg.CornerRadius = 9
-	s := canvas.NewText("F", colBackground)
-	s.TextSize = 16
-	s.TextStyle = fyne.TextStyle{Bold: true}
-	return container.NewCenter(container.NewGridWrap(fyne.NewSize(34, 34), container.NewStack(bg, container.NewCenter(s))))
 }
 
 // railItem is an icon with its name under it.

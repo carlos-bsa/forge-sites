@@ -11,6 +11,9 @@ redesign, which will be 1.0.
 
 ## Released
 
+- **0.22.2:** The rail loses the logo at the top and gains an About button
+  between Search and the version. The `.test` helper banner and Windows'
+  file details (Task Manager, Properties) say ForgeSites instead of SiteMan.
 - **0.22.1:** ForgeSites 0.22.0 as it should have shipped: 0.22.0 was built
   to look for updates in a releases repo that doesn't exist, so it was never
   offered as an update. This one finds updates again.

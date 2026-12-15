@@ -94,8 +94,9 @@ says SiteMan installs are gone:
   (`agency.blacksmith.siteman`) are renamed on start (`rename.go`); the Run
   value `SiteMan` becomes `ForgeSites`. The `.test` helper is now
   `ForgeSitesHelper` (Program Files/ProgramData `ForgeSites`, NRPT comment
-  `ForgeSites`); while the old one is installed Home shows "The .test helper
-  still has SiteMan's name" with Rename It (one UAC prompt; the new
+  `ForgeSites`); while the old one is installed Home shows "Update the .test
+  helper" with Update It (0.22.2: Carlos saw "SiteMan" in 0.22.1, so the
+  banner no longer names it) (one UAC prompt; the new
   `install` removes the old service, rule and folders and keeps sites.txt),
   and the app keeps feeding the old sites.txt. Claude Code/Desktop: an old
   `siteman` MCP entry counts as connected and Connect replaces it.
@@ -342,8 +343,8 @@ layout was drawn first in Figma ("SiteMan redesign",
 https://www.figma.com/design/pnMlWzE9Wu8e2anBQDqVH1), inspired by lerd's
 dashboard (layout only, no branding). `cmd/forgesites-app/shell.go`:
 - A slim **icon rail** (`drawRail`) with five places: Home, Sites, Services,
-  Hosting, Settings; at its foot Inbox (Mailpit), Adminer and Search, and the
-  version. The old pages still exist in `u.pages`; `places` groups them and
+  Hosting, Settings; at its foot Inbox (Mailpit), Adminer, Search, About and
+  the version. No logo at the top (Carlos removed it in 0.22.2). The old pages still exist in `u.pages`; `places` groups them and
   `u.goTo("PHP")` etc. opens the place a page lives in (use goTo, there is no
   `u.nav` any more).
 - Sites, Services, Hosting and Settings are **list on the left (250px,
@@ -386,6 +387,9 @@ now.
   (go.mod `replace`). It made the window take 21s on Carlos's machine.
   LandoMan (also Fyne) may need the same.
 - Taskbar icon: the resource must be named `GLFW_ICON`.
+- `assets/forgesites.rc` also has a VERSIONINFO (FileDescription
+  "ForgeSites", version from `api.Version` via build.sh): Task Manager shows
+  ForgeSites even for a portable copy still named SiteMan.exe.
 - No Fyne Select dropdown for the web picker (it crashed); a dialog is used.
 - RadioGroups must set `Required = true`: a second tap clears the choice
   and calls OnChanged with "" (crashed Import Database until 0.14.3).

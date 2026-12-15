@@ -195,8 +195,8 @@ func (u *ui) problems() []problem {
 		out = append(out, problem{"Mailpit isn't running", "Email from your sites fails until it runs.", b})
 	}
 	if oldHelper() {
-		b := widget.NewButton("Rename It", func() {
-			u.runLong("Renaming the .test helper", func() (string, error) {
+		b := widget.NewButton("Update It", func() {
+			u.runLong("Updating the .test helper", func() (string, error) {
 				if err := installHelper(); err != nil {
 					return "", err
 				}
@@ -204,8 +204,8 @@ func (u *ui) problems() []problem {
 			})
 		})
 		b.Importance = widget.HighImportance
-		out = append(out, problem{"The .test helper still has SiteMan's name",
-			"It works as it is. Renaming it removes SiteMan's service from Windows; Windows asks for permission once.", b})
+		out = append(out, problem{"Update the .test helper",
+			"It works as it is, but still runs under the app's old name. Updating it gives it the ForgeSites name; Windows asks for permission once.", b})
 	}
 	out = append(out, u.serviceProblems()...)
 	out = append(out, u.leftoverProblems()...)
