@@ -13,7 +13,8 @@ redesign, which will be 1.0.
 
 - **0.22.3:** Updates work again: 0.22.2 was built without its update
   check (no Check for Updates on About, no update banner). Install this
-  one by hand once if you're on 0.22.2.
+  one by hand once if you're on 0.22.2. The app icon is the S again
+  (the rename had changed it to an F).
 - **0.22.2:** The rail loses the logo at the top and gains an About button
   between Search and the version. The `.test` helper banner and Windows'
   file details (Task Manager, Properties) say ForgeSites instead of SiteMan.

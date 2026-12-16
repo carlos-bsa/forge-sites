@@ -387,6 +387,9 @@ now.
   (go.mod `replace`). It made the window take 21s on Carlos's machine.
   LandoMan (also Fyne) may need the same.
 - Taskbar icon: the resource must be named `GLFW_ICON`.
+- The app icon stays the gold-framed **S** (Carlos, 0.22.3; the rename had
+  made it an F): `assets/forgesites.ico`, `cmd/forgesites-app/icon.png`,
+  source `assets/icon.svg.html`.
 - `assets/forgesites.rc` also has a VERSIONINFO (FileDescription
   "ForgeSites", version from `api.Version` via build.sh): Task Manager shows
   ForgeSites even for a portable copy still named SiteMan.exe.
