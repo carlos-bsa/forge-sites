@@ -426,7 +426,10 @@ the version's line in ROADMAP.md). `cmd/forgesites-app/update.go`: GitHub
 Updates"; installed copies run `ForgeSites-Setup-<v>.exe /S /RELAUNCH` (silent,
 keeps the desktop shortcut only if it exists, reopens ForgeSites); portable
 copies swap files (`.old`, removed next start). A refused token (expired)
-says so; then the next version is installed by hand once.
+says so; then the next version is installed by hand once. The Release
+workflow **fails when `UPDATE_TOKEN` is empty**: 0.22.2 was built after the
+secret went missing and shipped without an updater (no Check for Updates, no
+banner), so it has to be replaced by hand once.
 
 ## Not done yet / parked
 

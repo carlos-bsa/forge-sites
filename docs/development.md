@@ -66,8 +66,8 @@ repo's Settings > Secrets and variables > Actions:
 - `RELEASES_TOKEN` (secret): a fine-grained token with Contents read and
   write on `forge-sites-releases`, used to publish there.
 - `UPDATE_TOKEN` (secret): a fine-grained token with Contents read-only on
-  `forge-sites-releases`, built into the app. Without it the build has no
-  updater.
+  `forge-sites-releases`, built into the app. Without it the release stops
+  (a build without it could never update itself).
 - `UPDATE_REPO` (variable, optional): another releases repo.
 
 Builds up to 0.22.1 look for updates in `carlos-bsa/siteman-releases`, the
