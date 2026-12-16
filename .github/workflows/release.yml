@@ -66,7 +66,7 @@ jobs:
           cat notes.md
         env:
           UPDATE_REPO: ${{ vars.UPDATE_REPO || 'carlos-bsa/forge-sites-releases' }}
-          UPDATE_TOKEN: ${{ secrets.UPDATE_TOKEN }}
+          UPDATE_TOKEN: ${{ secrets.UPDATE_TOKEN || secrets.UPDATES_TOKEN }}
 
       - name: Publish
         if: steps.v.outputs.exists != 'true'
