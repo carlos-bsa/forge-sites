@@ -65,7 +65,7 @@ repo's Settings > Secrets and variables > Actions:
 
 - `RELEASES_TOKEN` (secret): a fine-grained token with Contents read and
   write on `forge-sites-releases`, used to publish there.
-- `UPDATE_TOKEN` (secret): a fine-grained token with Contents read-only on
+- `UPDATE_TOKEN` (secret; `UPDATES_TOKEN` also works): a fine-grained token with Contents read-only on
   `forge-sites-releases`, built into the app. Without it the release stops
   (a build without it could never update itself).
 - `UPDATE_REPO` (variable, optional): another releases repo.
