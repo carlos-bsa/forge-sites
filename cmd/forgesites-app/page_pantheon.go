@@ -537,7 +537,7 @@ func (u *ui) pantheonSection(s api.SiteView) fyne.CanvasObject {
 		kv("Environments", container.NewBorder(nil, nil, nil, refresh, envLabel)),
 		container.NewHBox(pull, push, widget.NewHyperlink("Pantheon dashboard", dash)),
 	}
-	if r := u.jobRow(s.Name); r != nil {
+	if r := u.jobRow(s.Name, pantheonJob); r != nil {
 		body = append(body, r)
 	}
 	return section("Pantheon", body...)
