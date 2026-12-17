@@ -352,6 +352,8 @@ dashboard (layout only, no branding). `cmd/forgesites-app/shell.go`:
   MariaDB, Mail, .test DNS / Redis, Elasticsearch / Node. Hosting: Pantheon,
   WP Engine (all linked installs, `wpenginePage`). Settings: General, Setup
   and repair, AI assistants, About and updates.
+  A Sites row is the name over "PHP x.y · branch": no `.test` address
+  (Carlos, 0.22.4: the list was too crowded; the site page shows it).
 - **Switches** (`toggle`) instead of Turn On/Off buttons, in each Home card's
   header. Home shows the five core cards; Redis/Elasticsearch get a card
   only while on, otherwise one "Also available" line.
