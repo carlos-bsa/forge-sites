@@ -364,9 +364,15 @@ dashboard (layout only, no branding). `cmd/forgesites-app/shell.go`:
   header. Home shows the five core cards; Redis/Elasticsearch get a card
   only while on, otherwise one "Also available" line.
 - Site page: name and tags, address and folder, Open Site / WP Admin, one
-  row of quiet actions (Folder, Terminal, Code, Adminer, Share, Pull; Pull
-  asks Pantheon or WP Engine when both are linked; Push lives on the Hosting
-  tab). Tabs: **Overview, Database (with snapshots), Hosting (Pantheon + WP
+  row of quiet actions (Folder, Terminal, Code, Adminer, ForgeDB, ForgeGIT,
+  Share, Pull; Pull asks Pantheon or WP Engine when both are linked; Push
+  lives on the Hosting tab). **ForgeDB and ForgeGIT (0.22.6, Carlos):** the
+  sibling apps. ForgeDB opens `forgedb://open?name&driver=mysql&host&port&user&password&database`
+  (ForgeDB 0.36.3+ accepts it only for MySQL on this computer, then reuses
+  or saves a connection); shown when the `forgedb` link is registered.
+  ForgeGIT runs `forgegit.exe <\\wsl.localhost\...>` from the
+  `Uninstall\ForgeGIT` key's InstallLocation (HKCU, then HKLM); shown for
+  git sites when it's installed. `apps_windows.go`. Tabs: **Overview, Database (with snapshots), Hosting (Pantheon + WP
   Engine), Logs**; old tab names in `u.siteTab` map to the new ones.
 - **Ctrl+K** (and the rail's Search) opens a command palette
   (`palette`, `commands`): open/show/pull/code a site, add a site, start/stop
