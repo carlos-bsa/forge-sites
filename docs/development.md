@@ -52,8 +52,7 @@ window for 20 seconds or more. Keep it.
 ## Releases
 
 Bump `const Version` in `internal/api/api.go` and push to `main`. The
-`Release` workflow (`.github/workflows/release.yml`, run by a self-hosted
-runner in WSL on Carlos's computer, labels `self-hosted, Linux`) builds the Windows zip and
+`Release` workflow (`.github/workflows/release.yml`) builds the Windows zip and
 publishes release `v<version>` with `ForgeSites-Setup-<version>.exe` (the NSIS
 installer from `installer/forgesites.nsi`), the same zipped, and
 `ForgeSites-windows-<version>.zip`. A version
