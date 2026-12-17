@@ -81,7 +81,7 @@ func (u *ui) sitesPage() fyne.CanvasObject {
 			b := o.(*fyne.Container)
 			v := b.Objects[0].(*fyne.Container).Objects[0].(*fyne.Container)
 			v.Objects[0].(*widget.Label).SetText(s.Name)
-			sub := s.Domains[0] + " · PHP " + s.PHP.Version
+			sub := "PHP " + s.PHP.Version
 			if b := branchName(s.Git); b != "" {
 				sub += " · " + b
 				if s.Git.Changed > 0 {

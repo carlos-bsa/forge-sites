@@ -11,6 +11,9 @@ redesign, which will be 1.0.
 
 ## Released
 
+- **0.22.4:** The Sites list shows each site's PHP version and branch
+  without its `.test` address, so the list is less crowded (the address
+  is still on the site's page).
 - **0.22.3:** Updates work again: 0.22.2 was built without its update
   check (no Check for Updates on About, no update banner). Install this
   one by hand once if you're on 0.22.2. The app icon is the S again
