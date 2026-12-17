@@ -463,22 +463,46 @@ func (u *ui) syncPick(s api.SiteView, verb string) {
 		u.showJob(*j)
 		return
 	}
-	u.loadEnvs(s.Pantheon)
-	envs := u.pan.envs[s.Pantheon]
-	if envs == nil {
+	// Push never offers live.
+	usable := func(all []string) []string {
+		if verb == "push" {
+			return slices.DeleteFunc(slices.Clone(all), func(e string) bool { return e == "live" })
+		}
+		return all
+	}
+	envs := u.envsFor(s.Pantheon)
+	fetch := len(envs) == 0
+	if fetch {
 		envs = []string{"dev", "test", "live"}
 	}
-	if verb == "push" {
-		envs = slices.DeleteFunc(slices.Clone(envs), func(e string) bool { return e == "live" })
+	pick := widget.NewSelect(usable(envs), nil)
+	// choose keeps what's picked if it's still there, else the one used last
+	// time for this site, else live for a pull, else the first.
+	choose := func() {
+		opts := pick.Options
+		switch {
+		case pick.Selected != "" && slices.Contains(opts, pick.Selected):
+		case u.pan.envSel != nil && slices.Contains(opts, u.pan.envSel[s.Name]):
+			pick.SetSelected(u.pan.envSel[s.Name])
+		case verb == "pull" && slices.Contains(opts, "live"):
+			pick.SetSelected("live")
+		case len(opts) > 0:
+			pick.SetSelected(opts[0])
+		}
 	}
-	pick := widget.NewSelect(envs, nil)
-	if verb == "pull" && slices.Contains(envs, "live") {
-		pick.SetSelected("live")
-	} else if len(envs) > 0 {
-		pick.SetSelected(envs[0])
-	}
-	if u.pan.envSel != nil && slices.Contains(envs, u.pan.envSel[s.Name]) {
-		pick.SetSelected(u.pan.envSel[s.Name])
+	choose()
+	// The kept list is offered as it is (Hosting > Refresh Environments asks
+	// again). The first time, it's fetched, and the open dialog takes the
+	// answer when it comes.
+	if fetch {
+		u.loadEnvs(s.Pantheon, func(all []string) {
+			if all == nil {
+				return
+			}
+			pick.Options = usable(all)
+			choose()
+			pick.Refresh()
+		})
 	}
 	title := map[string]string{"pull": "Pull " + s.Name + " from Pantheon", "push": "Push " + s.Name + " to Pantheon"}[verb]
 	question := map[string]string{"pull": "From which environment of ", "push": "To which environment of "}[verb] + s.Pantheon + "?"
