@@ -518,6 +518,7 @@ func (u *ui) pantheonSection(s api.SiteView) fyne.CanvasObject {
 	}
 	envLabel := widget.NewLabel(envText)
 	envLabel.Wrapping = fyne.TextWrapWord
+	envLabel.Alignment = fyne.TextAlignTrailing
 	var refresh *widget.Button
 	refresh = widget.NewButtonWithIcon("Refresh Environments", theme.ViewRefreshIcon(), func() {
 		refresh.Disable()
@@ -534,7 +535,9 @@ func (u *ui) pantheonSection(s api.SiteView) fyne.CanvasObject {
 	refresh.Importance = widget.LowImportance
 	body := []fyne.CanvasObject{
 		kv("Site", container.NewHBox(widget.NewLabel(s.Pantheon), unlink)),
-		kv("Environments", container.NewBorder(nil, nil, nil, refresh, envLabel)),
+		// Not kv: its value sits in an HBox, which gives a wrapping label no
+		// width, so the text wrapped one letter per line (0.22.6).
+		container.NewBorder(nil, nil, widget.NewLabel("Environments"), container.NewCenter(refresh), envLabel),
 		container.NewHBox(pull, push, widget.NewHyperlink("Pantheon dashboard", dash)),
 	}
 	if r := u.jobRow(s.Name, pantheonJob); r != nil {
