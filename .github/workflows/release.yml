@@ -1,7 +1,10 @@
 # Builds the Windows zip and publishes it as a GitHub release whenever main
 # carries a version (internal/api/api.go) that has no release yet.
-# To use: in the forgesites repo on GitHub, Add file > Create new file, name it
-# .github/workflows/release.yml, paste this, and commit.
+# Runs on Carlos's own computer, a self-hosted runner in WSL Ubuntu (labels
+# self-hosted, Linux), since 2026-12-17: GitHub-hosted minutes for private
+# repos cost money and self-hosted ones don't. The runner needs go's
+# prerequisites, gcc-mingw-w64-x86-64, nsis, zip and the GitHub CLI (gh)
+# installed once; a push to main waits until the runner is online.
 name: Release
 
 on:
@@ -20,7 +23,7 @@ concurrency:
 
 jobs:
   release:
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, Linux]
     steps:
       - uses: actions/checkout@v5
 
@@ -43,8 +46,12 @@ jobs:
       - name: Build
         if: steps.v.outputs.exists != 'true'
         run: |
-          sudo apt-get update -q
-          sudo apt-get install -yq gcc-mingw-w64-x86-64 zip nsis
+          # Installed once on the runner (no sudo here):
+          # sudo apt install gcc-mingw-w64-x86-64 nsis zip gh
+          for tool in x86_64-w64-mingw32-gcc makensis zip gh; do
+            command -v "$tool" >/dev/null || { echo "::error::$tool is missing on the runner: sudo apt install gcc-mingw-w64-x86-64 nsis zip gh"; exit 1; }
+          done
+          rm -rf dist
           # The app checks the releases repo for updates, with a read-only
           # token limited to that repo. Without it the build would have no
           # updater and could never update itself (0.22.2 shipped like that),
