@@ -158,6 +158,7 @@ func (d *Daemon) startWPEPull(site, install string, db, uploads, code bool) (job
 	}
 	cmd := exec.Command(exe, args...)
 	cmd.Env = append(os.Environ(), "FORGESITES_HOME="+d.Root)
+	// The app tells WP Engine jobs by this title (wpeJobTitle in cmd/forgesites-app/jobs.go).
 	job, err := d.Jobs.Start(site, "pull", "Pull from WP Engine "+install, cmd)
 	if errors.Is(err, jobs.ErrBusy) {
 		return job, httpError{http.StatusConflict, err}

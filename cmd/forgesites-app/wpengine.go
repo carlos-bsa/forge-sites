@@ -73,7 +73,7 @@ func (u *ui) siteWPEngine(s api.SiteView) fyne.CanvasObject {
 		container.NewBorder(nil, nil, widget.NewLabel("Install"), link, install),
 		status,
 		muted("Type the install's name as the User Portal shows it (production, staging and development are separate installs). ForgeSites tries every SSH key in WSL and remembers the one that gets in."))
-	if r := u.jobRow(s.Name); r != nil {
+	if r := u.jobRow(s.Name, wpeJob); r != nil {
 		rows = append(rows, r)
 	}
 

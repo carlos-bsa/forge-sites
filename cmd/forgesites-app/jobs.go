@@ -198,10 +198,27 @@ func (u *ui) watchJobs() {
 	}
 }
 
-// jobRow is a line about a site's running or last job, with a button that
-// opens its window.
-func (u *ui) jobRow(site string) fyne.CanvasObject {
-	j := u.siteJob(site)
+// wpeJobTitle starts the title of a WP Engine pull (internal/daemon/wpengine.go).
+const wpeJobTitle = "Pull from WP Engine "
+
+// pantheonJob and wpeJob tell the Hosting tab's jobs apart, so a Pantheon
+// push isn't shown under WP Engine (Carlos, 0.22.6).
+func pantheonJob(j api.Job) bool {
+	return (j.Kind == "pull" || j.Kind == "push") && !strings.HasPrefix(j.Title, wpeJobTitle)
+}
+
+func wpeJob(j api.Job) bool { return strings.HasPrefix(j.Title, wpeJobTitle) }
+
+// jobRow is a line about the site's running or last job of a kind (which),
+// with a button that opens its window.
+func (u *ui) jobRow(site string, which func(api.Job) bool) fyne.CanvasObject {
+	var j *api.Job
+	for i := range u.st.Jobs { // newest first
+		if u.st.Jobs[i].Site == site && which(u.st.Jobs[i]) {
+			j = &u.st.Jobs[i]
+			break
+		}
+	}
 	if j == nil {
 		return nil
 	}

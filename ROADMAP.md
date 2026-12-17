@@ -13,7 +13,9 @@ redesign, which will be 1.0.
 
 - **0.22.6:** A site's quick actions open its database in **ForgeDB**
   and the site in **ForgeGIT** (each button shows when that app is
-  installed; ForgeDB needs 0.36.3).
+  installed; ForgeDB needs 0.36.3). The Hosting tab shows a Pantheon
+  push or pull under Pantheon only, and a WP Engine pull under WP Engine
+  only (a Pantheon push showed under both).
 - **0.22.5:** Push to Pantheon offers every environment, multidevs
   included, without opening Pull first. ForgeSites keeps each site's
   environments (also after a restart), and the site's Hosting tab lists
