@@ -228,6 +228,22 @@ func (u *ui) siteDetail(s api.SiteView) fyne.CanvasObject {
 	if dbURL := u.adminerURL(s); dbURL != "" {
 		quick.Add(smallButton("Adminer", theme.StorageIcon(), func() { u.noteRecent(s.Name); _ = openPath(dbURL) }))
 	}
+	if link := u.forgeDBLink(s); link != "" && forgeDBInstalled() {
+		quick.Add(smallButton("ForgeDB", theme.StorageIcon(), func() {
+			u.noteRecent(s.Name)
+			if err := openForgeDB(link); err != nil {
+				dialog.ShowError(err, u.win)
+			}
+		}))
+	}
+	if s.Git != nil && forgeGITExe() != "" {
+		quick.Add(smallButton("ForgeGIT", gitIcon, func() {
+			u.noteRecent(s.Name)
+			if err := openForgeGIT(toWindowsPath(s.Path)); err != nil {
+				dialog.ShowError(err, u.win)
+			}
+		}))
+	}
 	if u.siteShare(s.Name) == nil {
 		quick.Add(smallButton("Share", theme.MailForwardIcon(), func() { u.noteRecent(s.Name); u.shareDialog(s) }))
 	}
@@ -841,6 +857,25 @@ func (u *ui) changeDBPassword() {
 }
 
 var dbPasswordRe = regexp.MustCompile(`^[A-Za-z0-9_]{1,32}$`)
+
+// forgeDBLink opens the site's database in ForgeDB (forgedb://open, which
+// ForgeDB accepts only for MySQL on this computer), "" when it has none.
+func (u *ui) forgeDBLink(s api.SiteView) string {
+	if s.DB == "" || u.st.DBUser == "" {
+		return ""
+	}
+	host, port := splitHostPort(s.DBHost)
+	q := url.Values{
+		"name":     {s.Name},
+		"driver":   {"mysql"},
+		"host":     {host},
+		"port":     {port},
+		"user":     {u.st.DBUser},
+		"password": {u.st.DBPassword},
+		"database": {s.DB},
+	}
+	return "forgedb://open?" + q.Encode()
+}
 
 // adminerURL opens the site's database in Adminer, "" when there's no
 // Adminer or no database.

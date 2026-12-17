@@ -19,6 +19,12 @@ var codeSVG []byte
 // codeIcon is "<>", for the button that opens a site in your editor.
 var codeIcon = fyne.NewStaticResource("code.svg", codeSVG)
 
+//go:embed icons/git.svg
+var gitSVG []byte
+
+// gitIcon is a branch, for the button that opens a site in ForgeGIT.
+var gitIcon = fyne.NewStaticResource("git.svg", gitSVG)
+
 // editors are the code editors ForgeSites can open a site in.
 var editors = []string{"VS Code", "PhpStorm", "Cursor"}
 
