@@ -17,7 +17,8 @@ LandoMan (Carlos's Lando GUI); it shares code ideas, not the app.
 - Sites live in `/var/www/websites/<folder>` and open as `<folder>.test`.
 - Staging/hosting is mostly **Pantheon**, plus many **WP Engine** sites.
 - Code lives in **Bitbucket**; the team clones into WSL and pushes there.
-  ForgeSites' own repo is `carlos-bsa/forge-sites` on GitHub (private; was
+  ForgeSites' own repo is `carlos-bsa/forge-sites` on GitHub (public since
+  2026-12-17 so GitHub Actions is free, never commit a secret; was
   `carlos-bsa/siteman`, renamed 2026-12-15, GitHub redirects the old name).
   The releases repo is `carlos-bsa/forge-sites-releases` (was `siteman-releases`; see Name).
 
