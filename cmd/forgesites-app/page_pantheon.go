@@ -115,23 +115,42 @@ func (u *ui) loadPantheonSites() {
 	}()
 }
 
-func (u *ui) loadEnvs(site string) {
+// envsKey is where a Pantheon site's environments are kept between starts.
+func envsKey(site string) string { return "pantheon.envs." + site }
+
+// envsFor is the Pantheon site's environments as last fetched (kept in the
+// app's preferences), or nil if they never were.
+func (u *ui) envsFor(site string) []string {
+	if envs := u.pan.envs[site]; len(envs) > 0 {
+		return envs
+	}
+	return u.app.Preferences().StringList(envsKey(site))
+}
+
+// loadEnvs asks Pantheon for site's environments (multidevs included) in the
+// background, keeps them (Pull and Push offer them from then on, also after
+// a restart) and hands them to then on the UI thread. It runs the first time
+// a site's environments are needed and when Refresh Environments is pressed
+// on the Hosting tab. then gets nil if Pantheon couldn't be asked; the kept
+// list stays.
+func (u *ui) loadEnvs(site string, then func([]string)) {
 	if u.pan.envs == nil {
 		u.pan.envs = map[string][]string{}
 	}
-	if _, ok := u.pan.envs[site]; ok {
-		return
-	}
-	u.pan.envs[site] = nil // loading
 	go func() {
 		out, err := wsl("forgesites pantheon envs " + shq(site) + " --json")
 		var envs []string
-		if err != nil || json.Unmarshal([]byte(out), &envs) != nil || len(envs) == 0 {
-			envs = []string{"dev", "test", "live"}
+		if err != nil || json.Unmarshal([]byte(out), &envs) != nil {
+			envs = nil
 		}
 		fyne.Do(func() {
-			u.pan.envs[site] = envs
-			u.redraw()
+			if len(envs) > 0 {
+				u.pan.envs[site] = envs
+				u.app.Preferences().SetStringList(envsKey(site), envs)
+			}
+			if then != nil {
+				then(envs)
+			}
 		})
 	}()
 }
@@ -491,8 +510,31 @@ func (u *ui) pantheonSection(s api.SiteView) fyne.CanvasObject {
 		push.Disable()
 	}
 	dash, _ := url.Parse("https://dashboard.pantheon.io/sites")
+	// The environments Pull and Push offer, kept between starts; Refresh asks
+	// Pantheon again (a new multidev, one that was deleted).
+	envText := "Not fetched yet: Pull or Push fetches them"
+	if envs := u.envsFor(s.Pantheon); len(envs) > 0 {
+		envText = strings.Join(envs, ", ")
+	}
+	envLabel := widget.NewLabel(envText)
+	envLabel.Wrapping = fyne.TextWrapWord
+	var refresh *widget.Button
+	refresh = widget.NewButtonWithIcon("Refresh Environments", theme.ViewRefreshIcon(), func() {
+		refresh.Disable()
+		envLabel.SetText("Asking Pantheon...")
+		u.loadEnvs(s.Pantheon, func(envs []string) {
+			refresh.Enable()
+			if envs == nil {
+				envLabel.SetText("Couldn't reach Pantheon. Still offering: " + strings.Join(u.envsFor(s.Pantheon), ", "))
+				return
+			}
+			envLabel.SetText(strings.Join(envs, ", "))
+		})
+	})
+	refresh.Importance = widget.LowImportance
 	body := []fyne.CanvasObject{
 		kv("Site", container.NewHBox(widget.NewLabel(s.Pantheon), unlink)),
+		kv("Environments", container.NewBorder(nil, nil, nil, refresh, envLabel)),
 		container.NewHBox(pull, push, widget.NewHyperlink("Pantheon dashboard", dash)),
 	}
 	if r := u.jobRow(s.Name); r != nil {

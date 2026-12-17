@@ -329,6 +329,12 @@ lists). The active account's key is used through an `ssh` wrapper in
 `<root>/terminus/sshbin` put first on Terminus's PATH (`-i key -o
 IdentitiesOnly=yes`) and rsync's `-e ssh -i`; the default key needs neither.
 Pull/push switch to the site's account first (`useAccountFor`).
+**Environments (0.22.5):** Pull and Push offer the Pantheon site's
+environments as last fetched (`forgesites pantheon envs`), kept in the
+app's preferences (`pantheon.envs.<site>`) so they survive a restart;
+fetched the first time they're needed, and again only with Refresh
+Environments on the site's Hosting tab (Carlos: Push showed only
+dev/test/live until Pull had loaded the list).
 Push's environment list never contains live (0.8.8; the daemon and CLI also
 refuse it). Pull/push from the app run as **jobs in the daemon** (0.8.8,
 `internal/jobs`, `POST /v1/sites/{name}/pantheon/sync`, `GET /v1/jobs/{id}?from=`):

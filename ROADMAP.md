@@ -11,6 +11,10 @@ redesign, which will be 1.0.
 
 ## Released
 
+- **0.22.5:** Push to Pantheon offers every environment, multidevs
+  included, without opening Pull first. ForgeSites keeps each site's
+  environments (also after a restart), and the site's Hosting tab lists
+  them with Refresh Environments to ask Pantheon again.
 - **0.22.4:** The Sites list shows each site's PHP version and branch
   without its `.test` address, so the list is less crowded (the address
   is still on the site's page).
