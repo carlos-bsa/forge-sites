@@ -416,9 +416,7 @@ now.
 - Startup: one WSL probe, cached last state shown at once, then the agent.
 
 **Releases.** Bump `Version` in `internal/api/api.go`, push to main; the
-Release workflow (on Carlos's own PC since 2026-12-17: a self-hosted runner in
-WSL, because GitHub-hosted minutes for private repos cost money and Carlos has
-no budget for them; it waits until that runner is online) publishes `v<version>` with `ForgeSites-Setup-<version>.exe`,
+Release workflow publishes `v<version>` with `ForgeSites-Setup-<version>.exe`,
 the same in a zip (Carlos can't download bare .exe files) and the portable
 `ForgeSites-windows-<version>.zip`. **Versions stay 0.x** (0.9 -> 0.10 -> 0.11...):
 1.0 was kept for the redesign (Carlos, 2026-12-10); the redesign shipped as
