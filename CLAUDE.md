@@ -370,7 +370,8 @@ dashboard (layout only, no branding). `cmd/forgesites-app/shell.go`:
   lives on the Hosting tab). **ForgeDB and ForgeGIT (0.22.6, Carlos):** the
   sibling apps. ForgeDB opens `forgedb://open?name&driver=mysql&host&port&user&password&database`
   (ForgeDB 0.36.3+ accepts it only for MySQL on this computer, then reuses
-  or saves a connection); shown when the `forgedb` link is registered.
+  or saves a connection), run with the program in `HKCR\forgedb\shell\open\command`
+  (0.22.8: rundll32's URL handler opened nothing); shown when that program exists.
   ForgeGIT runs `forgegit.exe <\\wsl.localhost\...>` from the
   `Uninstall\ForgeGIT` key's InstallLocation (HKCU, then HKLM); shown for
   git sites when it's installed. `apps_windows.go`. Tabs: **Overview, Database (with snapshots), Hosting (Pantheon + WP
