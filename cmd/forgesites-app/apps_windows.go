@@ -12,20 +12,36 @@ import (
 	"golang.org/x/sys/windows/registry"
 )
 
-// forgeDBInstalled: ForgeDB's setup registers its forgedb:// links.
-func forgeDBInstalled() bool {
+// forgeDBExe is the program ForgeDB's setup registered for forgedb://
+// links, "" when it isn't installed.
+func forgeDBExe() string {
 	k, err := registry.OpenKey(registry.CLASSES_ROOT, `forgedb\shell\open\command`, registry.QUERY_VALUE)
 	if err != nil {
-		return false
+		return ""
 	}
+	cmd, _, err := k.GetStringValue("")
 	k.Close()
-	return true
+	if err != nil {
+		return ""
+	}
+	exe := commandProgram(cmd)
+	if _, err := os.Stat(exe); exe == "" || err != nil {
+		return ""
+	}
+	return exe
 }
 
-// openForgeDB opens a forgedb://open?... link. The URL handler keeps the
-// query (explorer.exe can drop it).
+func forgeDBInstalled() bool { return forgeDBExe() != "" }
+
+// openForgeDB hands a forgedb://open?... link to ForgeDB's program itself, as
+// its registered command does (a running ForgeDB takes it). Going through
+// rundll32's URL handler opened nothing on Carlos's machine (0.22.7).
 func openForgeDB(link string) error {
-	return exec.Command("rundll32.exe", "url.dll,FileProtocolHandler", link).Start()
+	exe := forgeDBExe()
+	if exe == "" {
+		return errors.New("ForgeDB isn't installed")
+	}
+	return exec.Command(exe, link).Start()
 }
 
 // forgeGITExe is ForgeGIT's program as its setup recorded it (just for you,

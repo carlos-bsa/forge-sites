@@ -11,6 +11,9 @@ redesign, which will be 1.0.
 
 ## Released
 
+- **0.22.8:** The ForgeDB button opens ForgeDB again: ForgeSites runs
+  the program ForgeDB registered for its links instead of Windows' URL
+  handler, which opened nothing.
 - **0.22.7:** The Hosting tab's Environments line shows on one line
   again (it ran down the page one letter per line).
 - **0.22.6:** A site's quick actions open its database in **ForgeDB**
