@@ -4,7 +4,8 @@
 
 On the **Pantheon** page:
 
-1. **Install Terminus** (wp-cli comes with it).
+1. **Install Terminus** (wp-cli comes with it). Set up this computer already
+   installs both, so this is only needed if you skipped it.
 2. **Log In** with a Pantheon machine token
    (Pantheon dashboard > Personal Settings > Machine Tokens).
 3. Your SSH key (needed to copy files) is shown on your account's row;

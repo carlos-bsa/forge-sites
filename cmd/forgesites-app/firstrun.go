@@ -30,6 +30,13 @@ type step struct {
 }
 
 func (u *ui) setupSteps() []step {
+	return append(u.baseSteps(), u.toolSteps()...)
+}
+
+// baseSteps are WSL, the service, PHP, MariaDB, Mailpit and the Windows side;
+// toolSteps (Terminus, Claude Code, nvm) come after them, so a failed
+// download there never holds up the sites themselves.
+func (u *ui) baseSteps() []step {
 	return []step{
 		{"WSL is installed", func(log func(string)) error {
 			out, err := wslRun(true, "cat /etc/os-release | grep PRETTY_NAME")
@@ -214,6 +221,7 @@ func (u *ui) buildSetup() fyne.CanvasObject {
 					start.Enable()
 				})
 				u.refresh()
+				fyne.Do(func() { u.afterPantheon(); u.afterAI(); u.afterNode() })
 			}
 		}()
 	}
