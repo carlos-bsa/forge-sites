@@ -18,6 +18,10 @@ redesign, which will be 1.0.
   saved next to the original as `<name>-optimized.mp4`, with a progress
   bar, Cancel, and Play / Show Folder when it's done. ForgeSites installs
   ffmpeg in WSL on the first click.
+- **0.22.9:** Set up this computer also installs **Terminus** (with
+  wp-cli), **Claude Code** and **nvm** in WSL, so a new teammate has
+  them from the start. Redis, Elasticsearch and Node versions stay on
+  demand. Running Setup again skips the ones already there.
 - **0.22.8:** The ForgeDB button opens ForgeDB again: ForgeSites runs
   the program ForgeDB registered for its links instead of Windows' URL
   handler, which opened nothing.

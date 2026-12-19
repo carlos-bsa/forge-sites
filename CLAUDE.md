@@ -138,6 +138,17 @@ must not define them again. Settings appear only while the part is on.
 Services page and Home cards show Connect a tool (host, port, URL, copy
 buttons) for Navicat, RedisInsight, Elasticvue and the like.
 
+**First-run setup tools (0.22.9).** Carlos: Set up this computer also
+installs **Terminus (with wp-cli), Claude Code and nvm**; "the rest are on
+demand only" (Redis, Elasticsearch, Node versions stay on their switches and
+pages). `cmd/forgesites-app/firstrun_tools.go`: three steps after the
+Windows ones (a failed download never holds up the sites), each reading the
+tool's own `status --json` first and skipping what's there. Terminus runs
+`pantheon prepare` as root and `pantheon install` as the user only when
+Terminus or wp-cli is missing (a user's own Terminus is kept); a Claude Code
+the step installed is also connected (`ai connect`), one already there is
+left as it is.
+
 **PHP.** ondrej/php PPA via apt; Ubuntu's `phpX.Y-fpm` services are disabled;
 the daemon runs the `php-fpmX.Y` binaries with its own pools and ini. No own
 PHP builds. A site's version comes from `pantheon.yml` or is pinned. The

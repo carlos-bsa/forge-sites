@@ -43,10 +43,19 @@ On first run ForgeSites shows **Set up this computer**. Press **Start**. It:
    MariaDB, or asks which MariaDB version to install if there is none,
 6. installs Mailpit, which catches outgoing mail,
 7. sets up `.test` addresses in Windows (**one admin prompt**),
-8. trusts ForgeSites' local HTTPS certificate (**Windows asks to confirm**).
+8. trusts ForgeSites' local HTTPS certificate (**Windows asks to confirm**),
+9. installs **Terminus** and **wp-cli** for Pantheon (and rsync and the PHP
+   extensions they need); a Terminus you installed yourself is kept,
+10. installs **Claude Code** (Anthropic's official installer) and connects it
+    to ForgeSites (see [AI](tools.md#ai-claude-code)),
+11. installs **nvm**, which manages Node versions.
 
 No sudo password is needed. Setup is safe to run again from the **Setup** page;
-finished steps are skipped.
+finished steps are skipped, and so are tools you already have.
+
+Redis, Elasticsearch and Node versions aren't installed by Setup: add them when
+a site needs them (Redis and Elasticsearch from their switches on Home or
+Services, Node versions from **Services > Node**).
 
 When it's done, every folder in `/var/www/websites` opens in your browser as
 `http://<folder>.test` once the services are on (see [Home](home.md)).
