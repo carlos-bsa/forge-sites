@@ -10,7 +10,7 @@ is missing, Home offers to install it.
 ## Node
 
 Node versions come from **nvm**, which the team already uses. The **Node**
-page installs nvm if it's missing, lists, installs and uninstalls versions,
+page installs nvm if it's missing (Set up this computer installs it too), lists, installs and uninstalls versions,
 sets the default, and shows which sites ask for a version (`.nvmrc`,
 `.node-version`).
 
@@ -18,7 +18,8 @@ sets the default, and shows which sites ask for a version (`.nvmrc`,
 
 The **AI** page:
 
-- installs or updates **Claude Code** in WSL,
+- installs or updates **Claude Code** in WSL (Set up this computer installs
+  and connects it too),
 - connects ForgeSites to it (and to Claude Desktop), so Claude can list your
   sites, read their logs and caught mail, take and restore snapshots, run
   wp-cli and Terminus, switch PHP and pull from Pantheon. It can never push.
