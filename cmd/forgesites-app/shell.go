@@ -1,7 +1,7 @@
 package main
 
 // The window's frame since the redesign (0.20): a slim icon rail with five
-// places (Home, Sites, Services, Hosting, Settings) and shortcuts at its
+// places (Home, Sites, Services, Hosting, Tools, Settings) and shortcuts at its
 // foot; Services and Settings show a short list on the left and the picked
 // item's details beside it. The pages themselves still come from u.pages, so
 // goTo("PHP") and the like keep working: goTo finds the place a page lives in.
@@ -34,6 +34,7 @@ var places = []place{
 	{"Sites", "sites", []string{"Sites"}},
 	{"Services", "services", []string{"Services", "PHP", "Mail", "Node"}},
 	{"Hosting", "hosting", []string{"Pantheon", "WP Engine"}},
+	{"Tools", "tools", []string{"Video"}},
 	{"Settings", "settings", []string{"General", "Setup", "AI", "About"}},
 }
 
@@ -400,6 +401,7 @@ var iconPaths = map[string]string{
 	"mail":     `<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>`,
 	"database": `<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>`,
 	"search":   `<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>`,
+	"tools":    `<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/>`,
 	"power":    `<path d="M12 3v8"/><path d="M6.3 6.3a8 8 0 1 0 11.4 0"/>`,
 	"ai":       `<path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/>`,
 	"info":     `<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>`,
@@ -590,7 +592,7 @@ func (u *ui) commands() []command {
 	}
 	for _, p := range []struct{ page, label string }{
 		{"Home", "Home"}, {"Sites", "Sites"}, {"Services", "Services"}, {"PHP", "PHP versions"}, {"Mail", "Mail"},
-		{"Node", "Node"}, {"Pantheon", "Hosting: Pantheon"}, {"WP Engine", "Hosting: WP Engine"}, {"General", "Settings"}, {"Setup", "Setup and repair"},
+		{"Node", "Node"}, {"Video", "Tools: Compress a video"}, {"Pantheon", "Hosting: Pantheon"}, {"WP Engine", "Hosting: WP Engine"}, {"General", "Settings"}, {"Setup", "Setup and repair"},
 		{"AI", "AI assistants"}, {"About", "About and updates"},
 	} {
 		p := p

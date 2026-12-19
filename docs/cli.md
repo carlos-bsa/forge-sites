@@ -23,6 +23,9 @@ forgesites redis [install]               Redis's state; install it (as root)
 forgesites search [install 8|7]          Elasticsearch's state; download it
 forgesites parts redis=on search=off     switch Redis and Elasticsearch
 forgesites node help                     nvm versions
+forgesites video install                 install ffmpeg (as root)
+forgesites video compress <file> [--format mp4|webm] [--quality high|balanced|small] [--no-audio] [--width 1920]
+                                         a smaller copy next to the file (<name>-optimized.mp4)
 forgesites pantheon help                 pull and push
 forgesites wpengine link|unlink|pull     WP Engine installs (pull only; forgesites wpengine for usage)
 forgesites media <site> on [addr] | off  load uploads missing here from live

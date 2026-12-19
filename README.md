@@ -150,6 +150,16 @@ nvm when it's missing, lists the installed versions, installs and uninstalls
 them and sets nvm's default, and shows which sites ask for a version (.nvmrc,
 .node-version). `forgesites node help` does the same from a terminal.
 
+## Tools: video compression
+
+The rail's **Tools** place has **Video compression**: choose a video (on
+Windows or in WSL), pick MP4 (H.264, plays everywhere) or WebM (VP9, smaller,
+good for hero loops), a quality, an optional largest width and whether to keep
+the sound, then press Compress. The copy is saved next to the original as
+`<name>-optimized.mp4` (or `.webm`); the original is never changed. ffmpeg comes
+from Ubuntu's apt, installed by the page on the first click.
+`forgesites video help` does the same from a terminal.
+
 ## Pantheon
 
 The app's Pantheon page installs Terminus (and wp-cli), logs in with your

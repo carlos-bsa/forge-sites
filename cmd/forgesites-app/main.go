@@ -65,6 +65,7 @@ type ui struct {
 	siteFilterEntry *widget.Entry
 	pan             pantheonState
 	node            nodeState
+	video           videoState
 	snaps           snapState
 	ai              aiState
 	mail            *mailSummary // newest Mailpit messages, for Home
@@ -164,6 +165,7 @@ func (u *ui) initPages() {
 		{"PHP", phpIcon, u.phpPage},
 		{"Services", theme.StorageIcon(), u.servicesPage},
 		{"Node", theme.ListIcon(), u.nodePage},
+		{"Video", theme.MediaVideoIcon(), u.videoPage},
 		{"Mail", theme.MailComposeIcon(), u.mailPage},
 		{"Pantheon", theme.UploadIcon(), u.pantheonPage},
 		{"WP Engine", theme.DownloadIcon(), u.wpenginePage},
@@ -187,6 +189,8 @@ func (u *ui) redraw() {
 		o = u.settingsPlace(name)
 	case "Hosting":
 		o = u.hostingPlace(name)
+	case "Tools":
+		o = u.toolsPlace(name)
 	default:
 		o = u.pages[u.current].build()
 	}

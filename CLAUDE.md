@@ -305,6 +305,23 @@ dropped up, Set-Cookie dropped down. Origin: typed address (checked by
 `https://live-<pantheon>.pantheonsite.io`. Nothing saved locally. Tested
 with real Caddy in `internal/web/media_test.go`.
 
+**Tools: video compression (0.23.0, Carlos).** A sixth rail place,
+**Tools** (`toolsPlace`, list and detail like Hosting), holds tools that
+aren't services; the first is Video compression (`page_video.go`,
+`internal/video`). ffmpeg/ffprobe from Ubuntu's apt (`forgesites video
+install`, run as root on the user's click; no own builds). `forgesites video
+compress <file>` runs as the user (the new file is theirs) and writes
+`<name>-optimized.<ext>` next to the original (never overwrites it; `-2`,
+`-3`...), removing a half-made file on failure or Cancel (`video cancel`
+SIGTERMs the pid in `<root>/video.pid`). Presets are the commands Carlos
+used by hand: MP4 = libx264 slow, CRF 23, high@4.2, yuv420p, faststart,
+AAC 128k; WebM = VP9 CRF 35 `-b:v 0 -row-mt 1`, Opus 128k; quality moves
+the CRF (MP4 20/23/28, WebM 31/35/40); `--no-audio` = `-an`; `--width`
+only scales down, and MP4 always rounds sizes to even (yuv420p). Progress
+lines are "Compressing N% · m:ss of m:ss" ended by `\r`
+(`video.ParseProgress` feeds the app's bar). Tested against real ffmpeg in
+`internal/video/video_test.go`.
+
 **HTTPS.** Caddy internal CA, trusted per user on Windows (`certutil -user`).
 
 **Mail.** Mailpit at `mailpit.test`; PHP `mail()` via `forgesites sendmail`;
@@ -360,8 +377,8 @@ job running when the daemon stops shows as "interrupted". The app runs
 layout was drawn first in Figma ("SiteMan redesign",
 https://www.figma.com/design/pnMlWzE9Wu8e2anBQDqVH1), inspired by lerd's
 dashboard (layout only, no branding). `cmd/forgesites-app/shell.go`:
-- A slim **icon rail** (`drawRail`) with five places: Home, Sites, Services,
-  Hosting, Settings; at its foot Inbox (Mailpit), Adminer, Search, About and
+- A slim **icon rail** (`drawRail`) with six places: Home, Sites, Services,
+  Hosting, Tools (0.23.0), Settings; at its foot Inbox (Mailpit), Adminer, Search, About and
   the version. No logo at the top (Carlos removed it in 0.22.2). The old pages still exist in `u.pages`; `places` groups them and
   `u.goTo("PHP")` etc. opens the place a page lives in (use goTo, there is no
   `u.nav` any more).

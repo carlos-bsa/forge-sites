@@ -11,6 +11,13 @@ redesign, which will be 1.0.
 
 ## Released
 
+- **0.23.0:** A new **Tools** place in the rail, with **Video
+  compression**: choose a video, pick MP4 (H.264) or WebM (VP9), a
+  quality (High quality, Balanced, Smallest file), an optional largest
+  width and whether to keep the sound, then Compress. The smaller copy is
+  saved next to the original as `<name>-optimized.mp4`, with a progress
+  bar, Cancel, and Play / Show Folder when it's done. ForgeSites installs
+  ffmpeg in WSL on the first click.
 - **0.22.9:** Set up this computer also installs **Terminus** (with
   wp-cli), **Claude Code** and **nvm** in WSL, so a new teammate has
   them from the start. Redis, Elasticsearch and Node versions stay on
