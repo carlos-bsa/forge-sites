@@ -69,6 +69,7 @@ Usage:
   forgesites snapshot list|take|restore|delete <site> ...
                                         save and restore a site's database
   forgesites node ...                      Node versions with nvm: status, install, uninstall, default
+  forgesites video ...                     compress a video with ffmpeg (forgesites video help)
   forgesites pantheon ...                  Terminus login, and pull/push a site's database and files
                                         (forgesites pantheon help for the details)
   forgesites wpengine ...                  link WP Engine installs and pull from them (pull only)
@@ -143,6 +144,8 @@ func run(args []string) error {
 		return snapshotCmd(root, args[1:])
 	case "node":
 		return nodeCmd(args[1:])
+	case "video":
+		return videoCmd(root, args[1:])
 	case "pantheon":
 		return pantheonCmd(root, args[1:])
 	case "wpengine":

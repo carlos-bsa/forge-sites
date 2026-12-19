@@ -14,6 +14,7 @@ import (
 
 	"forgesites/internal/api"
 	"forgesites/internal/project"
+	"forgesites/internal/video"
 )
 
 // TestShots draws every place with made-up data into $FORGESITES_SHOTS, to
@@ -30,6 +31,8 @@ func TestShots(t *testing.T) {
 	u.initPages()
 	u.st = fakeStatus()
 	u.sites = fakeSites()
+	u.video = videoState{status: &video.Status{Installed: true, Version: "6.1.1-3ubuntu5"}, file: `C:\Users\carlos\Videos\Website Hero Loop V1.webm`,
+		lastOut: `C:\Users\carlos\Videos\vrad-ai-animation-1-optimized.mp4`, lastSaved: "48.2 MB -> 9.7 MB (79% smaller)"}
 	w.SetContent(u.shell())
 	w.Resize(fyne.NewSize(1100, 720))
 	for _, s := range shotList {
@@ -65,6 +68,7 @@ var shotList = []struct{ file, page, svc, tab string }{
 	{"services-mail", "Mail", "", ""},
 	{"hosting", "Pantheon", "", ""},
 	{"hosting-wpe", "WP Engine", "", ""},
+	{"tools-video", "Video", "", ""},
 	{"settings", "General", "", ""},
 	{"setup", "Setup", "", ""},
 	{"about", "About", "", ""},
