@@ -27,6 +27,8 @@ The **AI** page:
 
 **Tools > Video compression** makes a smaller copy of a video for a website.
 
+![Video compression](img/tools-video.png)
+
 1. Press **Choose Video...** (or type a path, on Windows or in WSL).
 2. Pick the **format**: **MP4 (H.264)** plays everywhere; **WebM (VP9)** is
    smaller, good for hero loops, and slower to make.
